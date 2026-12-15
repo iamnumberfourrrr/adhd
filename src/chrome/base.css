@@ -17,6 +17,12 @@ body {
  *  - Default (phones, tablets, and Pages without a TOC): one centered column; wide content bleeds both ways.
  *  - Wide screens with a TOC: TOC rail on the left, prose beside it, wide content bleeds right into the free track.
  */
+/*
+ * Registered as lengths so they compute once, on .adhd-layout, against the body font. Unregistered, a `ch` inside
+ * them would resolve on each wide element instead (a monospace code block measures `ch` smaller) and overshoot.
+ */
+@property --adhd-bleed-start { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --adhd-bleed-end { syntax: "<length>"; inherits: true; initial-value: 0px; }
 .adhd-layout {
   --adhd-gutter: clamp(1rem, 4vw, 3rem);
   --adhd-bleed: clamp(0px, (100vw - 1rem - var(--measure) - 2 * var(--adhd-gutter)) / 2, 10rem);

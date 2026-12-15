@@ -100,16 +100,29 @@ Rotate it today.
 });
 
 describe("component-map", () => {
-  test("links between services become anchors and a connection list", () => {
+  test("services sit in layers that follow uses=: callers first, what they use below", () => {
     const { html, errors } = render(`<x-component-map>
-<x-service name="Orders API" uses="Orders DB (writes), Payments">Owns orders.</x-service>
 <x-service name="Orders DB" kind="database" />
+<x-service name="Orders API" uses="Orders DB (writes), Payments">Owns orders.</x-service>
 <x-service name="Payments" kind="external" />
+<x-service name="Web" uses="Orders API" />
+<x-service name="Admin" uses="Orders DB (reads)" />
 </x-component-map>`);
     expect(errors).toEqual([]);
-    expect(html).toContain('id="x-service-orders-db"');
-    expect(html).toMatch(/<li><a href="#x-service-orders-api">Orders API<\/a> <span[^>]*>→<\/span> <a href="#x-service-orders-db">Orders DB<\/a><span class="x-component-map-label">writes<\/span><\/li>/);
-    expect(html).toContain('<a href="#x-service-payments">Payments</a></li>');
+    const rows = [...html.matchAll(/<div class="x-component-map-row">([\s\S]*?)<\/div>\n(?=<div class="x-component-map-(?:step|row)"|<\/div>)/g)].map(
+      (m) => [...m[1]!.matchAll(/data-name="([^"]+)"/g)].map((n) => n[1]),
+    );
+    // Orders DB is used by Admin (layer 0) and by Orders API (layer 1), so it sits below both.
+    expect(rows).toEqual([["Web", "Admin"], ["Orders API"], ["Orders DB", "Payments"]]);
+    expect(html.match(/class="x-component-map-step"/g)).toHaveLength(2);
+    // Each link keeps its reason inside the card that uses it.
+    expect(html).toContain('<li><a href="#x-service-orders-db">Orders DB</a> <span class="x-service-use-why">writes</span></li>');
+  });
+
+  test("a uses= cycle still renders every service once", () => {
+    const { html, errors } = render(`<x-component-map>\n<x-service name="A" uses="B" />\n<x-service name="B" uses="A" />\n</x-component-map>`);
+    expect(errors).toEqual([]);
+    expect(html.match(/<article class="x-service/g)).toHaveLength(2);
   });
 
   test("a link to an unknown service or a duplicate name is an error naming the choices", () => {

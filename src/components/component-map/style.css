@@ -1,34 +1,49 @@
 .x-component-map { margin: var(--space-5) 0; }
 .x-component-map-caption {
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-3);
   font-family: var(--font-heading);
   font-weight: var(--font-weight-heading);
   font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
-.x-component-map-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+/* One row per layer: callers on top, what they use below. Cards keep their own height (no stretching). */
+.x-component-map-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
   gap: var(--space-3);
 }
-.x-component-map-links {
-  margin-top: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-width) dashed var(--color-border-strong);
-  border-radius: var(--radius-md);
-  font-size: var(--text-sm);
+.x-component-map-row > .x-service { flex: 1 1 18rem; max-width: 26rem; }
+/* The connector between layers: a short drawn line with an arrowhead, labelled "uses". */
+.x-component-map-step {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  height: var(--space-6);
 }
-.x-component-map-links-title {
-  margin-bottom: var(--space-1);
-  font-family: var(--font-heading);
-  font-weight: var(--font-weight-heading);
+.x-component-map-step::before {
+  content: "";
+  width: var(--border-width);
+  margin-bottom: var(--space-2);
+  background: var(--color-border-strong);
+}
+.x-component-map-step::after {
+  content: "";
+  position: absolute;
+  bottom: var(--space-1);
+  left: 50%;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-right: var(--border-width) solid var(--color-border-strong);
+  border-bottom: var(--border-width) solid var(--color-border-strong);
+  transform: translateX(-50%) rotate(45deg);
+}
+.x-component-map-step span {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + var(--space-2));
+  transform: translateY(-60%);
   font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
+  color: var(--color-text-subtle);
 }
-.adhd-doc .x-component-map-links ul { margin: 0; padding: 0; list-style: none; }
-.x-component-map-links li { padding: var(--space-1) 0; }
-.x-component-map-arrow { color: var(--color-accent); font-weight: var(--font-weight-heading); }
-.x-component-map-label { margin-left: var(--space-2); color: var(--color-text-muted); }
-.x-component-map-label::before { content: "— "; }

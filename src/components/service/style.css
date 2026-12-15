@@ -4,38 +4,46 @@
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
   border: var(--border-width) solid var(--color-border-strong);
-  border-top: calc(var(--border-width) * 3) solid var(--color-accent);
   border-radius: var(--radius-md);
   background: var(--color-surface-raised);
-  box-shadow: var(--shadow-sm);
   font-size: var(--text-sm);
   scroll-margin-top: var(--space-6);
 }
-.x-service:target { outline: calc(var(--border-width) * 2) solid var(--color-accent); }
-.x-service--external { border-style: dashed; border-top-style: solid; border-top-color: var(--color-border-strong); background: var(--color-surface); }
-.x-service--database, .x-service--storage, .x-service--cache { border-top-color: var(--chart-2); }
-.x-service--queue, .x-service--worker { border-top-color: var(--chart-3); }
-.x-service--library, .x-service--module { border-top-color: var(--chart-4); }
-.x-service-head { display: flex; flex-direction: column; gap: 0; }
-.x-service-kind {
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-subtle);
-}
-.adhd-doc .x-service-name {
-  margin: 0;
+.x-service:target { outline: calc(var(--border-width) * 2) solid var(--color-accent); outline-offset: 2px; }
+/* External systems are outside the team's code: a dashed edge and the flatter surface say so. */
+.x-service--external { border-style: dashed; background: var(--color-surface); }
+.x-service-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+.x-service-name {
   font-family: var(--font-heading);
   font-weight: var(--font-weight-heading);
   font-size: var(--text-base);
   line-height: var(--line-height-heading);
+  color: var(--color-text);
 }
-.adhd-doc .x-service-meta { margin: 0; display: grid; gap: 0; color: var(--color-text-muted); }
-.x-service-meta div { display: flex; gap: var(--space-2); }
-.x-service-meta dt { font-weight: var(--font-weight-heading); }
-.x-service-meta dd { margin: 0; }
+.x-service-kind {
+  padding: 0 var(--space-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+/* Owner and Tech share one value column, so the values line up. */
+.adhd-doc .x-service-meta {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0 var(--space-3);
+  color: var(--color-text-muted);
+}
+.x-service-meta dt { font-weight: var(--font-weight-heading); color: var(--color-text); }
+.x-service-meta dd { margin: 0; overflow-wrap: anywhere; }
 .x-service-body > :first-child { margin-top: 0; }
 .x-service-body > :last-child { margin-bottom: 0; }
 .adhd-doc .x-service-body ul { padding-left: var(--space-4); }
-.x-service-uses { margin-top: auto; padding-top: var(--space-2); border-top: var(--border-width) solid var(--color-border); color: var(--color-text-muted); }
+/* A code span that wraps keeps its box on both lines instead of tearing. */
+.x-service code { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.x-service-uses { display: flex; gap: var(--space-2); padding-top: var(--space-2); border-top: var(--border-width) solid var(--color-border); }
 .x-service-uses-label { font-weight: var(--font-weight-heading); }
+.adhd-doc .x-service-uses ul { margin: 0; padding: 0; list-style: none; }
+.adhd-doc .x-service-uses li + li { margin-top: var(--space-1); }
+.x-service-use-why { color: var(--color-text-muted); }

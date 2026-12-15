@@ -33,24 +33,22 @@ export default defineComponent({
   example: map.example,
   render: ({ props, children }) => {
     const uses = props.uses ?? [];
-    return html`<section class="x-service x-service--${props.kind}" id="${serviceId(props.name)}" data-name="${props.name}" data-uses="${JSON.stringify(uses)}">
-<header class="x-service-head">
-<span class="x-service-kind">${KINDS[props.kind]}</span>
-<h4 class="x-service-name">${props.name}</h4>
-</header>
+    // The kind is shown only when it says something: "service" is the default most cards share.
+    return html`<article class="x-service x-service--${props.kind}" id="${serviceId(props.name)}" data-name="${props.name}" data-uses="${JSON.stringify(uses)}">
+<header class="x-service-head"><span class="x-service-name">${props.name}</span>${props.kind === "service" ? null : html` <span class="x-service-kind">${KINDS[props.kind]}</span>`}</header>
 ${
   props.owner || props.tech
-    ? html`<dl class="x-service-meta">${props.owner ? html`<div><dt>Owner</dt><dd>${props.owner}</dd></div>` : null}${props.tech ? html`<div><dt>Tech</dt><dd>${props.tech}</dd></div>` : null}</dl>`
+    ? html`<dl class="x-service-meta">${props.owner ? html`<dt>Owner</dt><dd>${props.owner}</dd>` : null}${props.tech ? html`<dt>Tech</dt><dd>${props.tech}</dd>` : null}</dl>`
     : null
 }
 ${children.value.trim() === "" ? null : html`<div class="x-service-body">${children}</div>`}
 ${
   uses.length === 0
     ? null
-    : html`<div class="x-service-uses"><span class="x-service-uses-label">Uses</span> ${uses.map(
-        (u, i) => html`${i > 0 ? ", " : ""}<a href="#${serviceId(u.name)}">${u.name}</a>`,
-      )}</div>`
+    : html`<div class="x-service-uses"><span class="x-service-uses-label">Uses</span><ul>${uses.map(
+        (u) => html`<li><a href="#${serviceId(u.name)}">${u.name}</a>${u.label ? html` <span class="x-service-use-why">${u.label}</span>` : null}</li>`,
+      )}</ul></div>`
 }
-</section>`;
+</article>`;
   },
 });
