@@ -84,7 +84,7 @@ This compiles to CSS custom properties under `[data-mode=light|dark]`, with a `p
 
 ### 6. Diagrams, charts and reports
 
-- A headless renderer (Playwright Chromium, one long-lived page) running `mermaid@13.0.0-beta.6` and `@mermaid-js/plugin-hand-drawn@13.0.0-beta.6` (pinned exactly, see ADR 0004). Mermaid colours come from semantic Tokens. Cache key: source + Theme + Mode + `diagrams` setting + Mermaid version. Output: light and dark SVG.
+- An in-process renderer (no browser; see ADR 0001) running `mermaid@13.0.0-beta.6` and `@mermaid-js/plugin-hand-drawn@13.0.0-beta.6` (pinned exactly, see ADR 0004), with a roughjs pass that sketches the shapes the plugin leaves plain. Mermaid colours become semantic Tokens, so one SVG serves every Theme and Mode. Cache key: source + `diagrams` setting + Mermaid, plugin and renderer versions.
 - `diagrams: sketch | mermaid` in the cascade, default `sketch`, using Excalifont for sketch.
 - `diagram`, `component-map`, `chart` (a Markdown table rendered to bar, line or pie SVG by our own code), `stats`, `finding`.
 - Recipes for **architecture** and **report**.
@@ -103,5 +103,5 @@ This compiles to CSS custom properties under `[data-mode=light|dark]`, with a `p
 | --- | --- |
 | Custom-tag pre-pass misparses (tags inside code, inline tags inside paragraphs) | A dedicated parser test file covering fences, inline code, nesting, self-closing tags and unclosed tags; `check` reports positions |
 | Mermaid v13 beta API churn | One renderer module, an exact pin, and the version in the cache key |
-| Chromium install friction | Installed on the first diagram render with a clear message; Pages without diagrams never need it |
+| Sketch SVGs are 10–20× larger than plain ones (roughjs strokes every shape twice and hatches fills) | Accepted for now; a lighter sketch (single strokes, solid fills) would change the look |
 | SKILL.md growing back into a fat catalog | The routing table is generated from Recipes, and details stay behind `adhd components` |
