@@ -1,6 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { parse as parseYaml } from "yaml";
+import { parseDocument, parse as parseYaml } from "yaml";
 import { z } from "zod";
 import { adhdHome, locateProject, projectName, resolveConfigPath } from "./paths.ts";
 
@@ -181,4 +181,28 @@ export function applyDocOverrides(
     chrome: applyChrome(config.chrome, doc.chrome),
     diagrams: doc.diagrams ?? config.diagrams,
   };
+}
+
+export type ConfigScope = "global" | "project";
+
+/** The file a scope writes to: `$ADHD_HOME/config.yaml`, or the nearest existing project `.adhd.yaml` (else one at the project root). */
+export function configFileForScope(cwd: string, scope: ConfigScope): string {
+  const candidates = configFileCandidates(cwd);
+  if (scope === "global") return candidates.global;
+  return candidates.project.find((f) => existsSync(f)) ?? join(locateProject(cwd).root, PROJECT_CONFIG_FILE);
+}
+
+/**
+ * Set top-level `key: value` in a config file, keeping every other key and comment.
+ * Creates the file (and its directory) when missing; returns the path written.
+ */
+export function writeConfigValue(file: string, key: keyof ConfigFile, value: unknown): string {
+  const doc = parseDocument(existsSync(file) ? readFileSync(file, "utf8") : "");
+  if (doc.errors.length > 0) throw new ConfigError(file, `invalid YAML: ${doc.errors[0]!.message}`);
+  doc.set(key, value);
+  const parsed = ConfigFile.safeParse(doc.toJS() ?? {});
+  if (!parsed.success) throw new ConfigError(file, formatZodIssues(parsed.error));
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, doc.toString());
+  return file;
 }

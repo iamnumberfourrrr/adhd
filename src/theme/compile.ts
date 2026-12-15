@@ -54,72 +54,99 @@ export function listThemes(dir: string = THEMES_DIR): string[] {
     .sort();
 }
 
-function readThemeFile(name: string, dir: string): ThemeFile {
-  const file = join(dir, `${name}.yaml`);
+export function themeFilePath(name: string, dir: string = THEMES_DIR): string {
+  return join(dir, `${name}.yaml`);
+}
+
+interface LoadedThemeFile {
+  data: ThemeFile;
+  /** Absolute path of the YAML file. */
+  file: string;
+}
+
+/** Reads and schema-checks one Theme file; `from` names the file whose `extends` asked for it. */
+function readThemeFile(theme: string, name: string, dir: string, from?: string): LoadedThemeFile {
+  const file = themeFilePath(name, dir);
   if (!existsSync(file)) {
-    throw new ThemeError(name, [`no file ${file}; available: ${listThemes(dir).join(", ") || "(none)"}`]);
+    const available = listThemes(dir).join(", ") || "(none)";
+    throw new ThemeError(theme, [
+      from ? `${from}: extends: no Theme "${name}"; available: ${available}` : `no file ${file}; available: ${available}`,
+    ]);
   }
   let data: unknown;
   try {
     data = parseYaml(readFileSync(file, "utf8"));
   } catch (err) {
-    throw new ThemeError(name, [`invalid YAML: ${(err as Error).message}`]);
+    throw new ThemeError(theme, [`${file}: invalid YAML: ${(err as Error).message}`]);
   }
   const parsed = ThemeFile.safeParse(data);
-  if (!parsed.success) throw new ThemeError(name, [formatZodIssues(parsed.error)]);
-  if (parsed.data.name !== name) throw new ThemeError(name, [`name "${parsed.data.name}" must equal the file name`]);
-  return parsed.data;
+  if (!parsed.success) throw new ThemeError(theme, [`${file}: ${formatZodIssues(parsed.error)}`]);
+  if (parsed.data.name !== name) {
+    throw new ThemeError(theme, [`${file}: name: "${parsed.data.name}" must equal the file name`]);
+  }
+  return { data: parsed.data, file };
 }
 
+/**
+ * Resolve a Theme through its `extends` chain. Every problem names the file and key it comes from:
+ * unknown Token keys, references to primitives no file in the chain defines, and semantic Tokens
+ * no file in the chain sets (reported against the Theme's own file).
+ */
 export function loadTheme(name: string, dir: string = THEMES_DIR): ResolvedTheme {
-  const files: ThemeFile[] = [];
+  const files: LoadedThemeFile[] = [];
   const chain: string[] = [];
   let next: string | undefined = name;
   while (next !== undefined) {
-    if (chain.includes(next)) throw new ThemeError(name, [`extends cycle: ${[...chain, next].join(" -> ")}`]);
-    const file = readThemeFile(next, dir);
+    const from = files.at(-1)?.file;
+    if (chain.includes(next)) throw new ThemeError(name, [`${from}: extends: cycle ${[...chain, next].join(" -> ")}`]);
+    const loaded = readThemeFile(name, next, dir, from);
     chain.push(next);
-    files.push(file);
-    next = file.extends;
+    files.push(loaded);
+    next = loaded.data.extends;
   }
 
+  /** Value plus the file that set it, so problems point at the right file. */
+  type Entry = { value: string; file: string };
   const primitives: Record<string, string> = {};
-  const shared: Record<string, string> = {};
-  const modes: Record<Mode, Record<string, string>> = { light: {}, dark: {} };
+  const shared: Record<string, Entry> = {};
+  const modes: Record<Mode, Record<string, Entry>> = { light: {}, dark: {} };
   const problems: string[] = [];
-  for (const file of files.toReversed()) {
-    Object.assign(primitives, file.primitives);
-    for (const [key, value] of Object.entries(file.shared ?? {})) {
-      if (!SHARED_SET.has(key)) problems.push(`${file.name}: "${key}" is not a shared Token`);
-      shared[key] = value;
+  for (const { data, file } of files.toReversed()) {
+    Object.assign(primitives, data.primitives);
+    for (const [key, value] of Object.entries(data.shared ?? {})) {
+      if (!SHARED_SET.has(key)) problems.push(`${file}: shared.${key}: not a shared Token`);
+      shared[key] = { value, file };
     }
     for (const mode of MODES) {
-      for (const [key, value] of Object.entries(file.modes?.[mode] ?? {})) {
-        if (!MODED_SET.has(key)) problems.push(`${file.name}: modes.${mode}."${key}" is not a moded Token`);
-        modes[mode][key] = value;
+      for (const [key, value] of Object.entries(data.modes?.[mode] ?? {})) {
+        if (!MODED_SET.has(key)) problems.push(`${file}: modes.${mode}.${key}: not a moded Token`);
+        modes[mode][key] = { value, file };
       }
     }
   }
 
-  const resolve = (where: string, value: string): string => {
-    const primitive = primitives[value];
+  const own = files[0]!.file;
+  const resolve = (key: string, entry: Entry | undefined): string | undefined => {
+    if (entry === undefined) {
+      problems.push(`${own}: ${key}: missing Token (no Theme in ${chain.join(" < ")} sets it)`);
+      return undefined;
+    }
+    const primitive = primitives[entry.value];
     if (primitive !== undefined) return primitive;
-    if (PRIMITIVE_LIKE.test(value)) problems.push(`${where}: unknown primitive "${value}"`);
-    if (/[;{}]/.test(value)) problems.push(`${where}: value must not contain ";", "{" or "}"`);
-    return value;
+    if (PRIMITIVE_LIKE.test(entry.value)) problems.push(`${entry.file}: ${key}: unknown primitive "${entry.value}"`);
+    if (/[;{}]/.test(entry.value)) problems.push(`${entry.file}: ${key}: value must not contain ";", "{" or "}"`);
+    return entry.value;
   };
   const outShared = {} as Record<SharedToken, string>;
   for (const token of SHARED_TOKENS) {
-    const value = shared[token];
-    if (value === undefined) problems.push(`missing shared Token "${token}"`);
-    else outShared[token] = resolve(`shared."${token}"`, value);
+    const value = resolve(`shared.${token}`, shared[token]);
+    if (value !== undefined) outShared[token] = value;
   }
   const outModes = { light: {}, dark: {} } as Record<Mode, Record<ModedToken, string>>;
   for (const mode of MODES) {
     for (const token of MODED_TOKENS) {
-      const value = modes[mode][token];
-      if (value === undefined) problems.push(`missing Token "${token}" in modes.${mode}`);
-      else outModes[mode][token] = resolve(`modes.${mode}."${token}"`, value);
+      const value = resolve(`modes.${mode}.${token}`, modes[mode][token]);
+      if (value !== undefined) outModes[mode][token] = value;
     }
   }
   if (problems.length > 0) throw new ThemeError(name, problems);
