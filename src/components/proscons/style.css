@@ -1,0 +1,30 @@
+.x-proscons {
+  margin: var(--space-5) 0;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.x-proscons-option {
+  font-family: var(--font-heading);
+  font-weight: var(--font-weight-heading);
+  font-size: var(--text-lg);
+  margin-bottom: var(--space-3);
+}
+.x-proscons-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-4); }
+.x-proscons-side { padding-left: var(--space-3); border-left: calc(var(--border-width) * 3) solid var(--color-border); }
+.x-proscons-pros { border-left-color: var(--status-success); }
+.x-proscons-cons { border-left-color: var(--status-danger); }
+.x-proscons-label {
+  font-family: var(--font-heading);
+  font-weight: var(--font-weight-heading);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: var(--space-2);
+}
+.x-proscons-pros .x-proscons-label { color: var(--status-success); }
+.x-proscons-cons .x-proscons-label { color: var(--status-danger); }
+.x-proscons ul { margin: 0; padding-left: var(--space-5); }
+.x-proscons li + li { margin-top: var(--space-1); }
+.x-proscons-none { margin: 0; color: var(--color-text-subtle); }

@@ -24,7 +24,11 @@ You write content only. Appearance comes from the Theme: never write CSS, `<styl
 
 ## Recipes
 
-No Recipes yet: pick Components from the list below.
+Start from the Recipe that matches the request: copy its skeleton and use the Components it names.
+
+| Recipe | Use for | Components |
+| --- | --- | --- |
+| [Decision](recipes/decision.md) | Choosing between options, comparing tools or approaches, recording an architecture decision (ADR) | `tldr`, `proscons`, `compare`, `decision`, `callout` |
 
 ## Components
 
@@ -32,4 +36,7 @@ No Recipes yet: pick Components from the list below.
 | --- | --- |
 | `<x-badge>` | Label a short inline fact, like a version, state or owner, inside a sentence, table cell or heading. |
 | `<x-callout>` | Draw attention to a caveat, tip or risk the reader must not miss. |
+| `<x-compare>` | Compare two or more options across several criteria in one table and highlight the winner; use proscons instead for the trade-offs of a single option. |
+| `<x-decision>` | Record the option that was chosen, why, and what follows from it; use callout for a caveat and compare for the side-by-side evaluation that led here. |
+| `<x-proscons>` | List the pros and cons of one option side by side; use compare instead to weigh several options against the same criteria. |
 | `<x-tldr>` | Open a Doc with the two or three sentences a busy reader needs; the index uses it as the summary. |
