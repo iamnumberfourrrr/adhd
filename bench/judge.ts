@@ -40,7 +40,7 @@ export interface Preference {
 const scored = (job: Job) => {
   const dir = join(stageDir(run, job, "write"), "score");
   const m = readJson<Score>(join(dir, "metrics.json"));
-  return m && !("buildError" in m) ? dir : undefined;
+  return m && !("failure" in m) ? dir : undefined;
 };
 
 async function factCheck(job: Job): Promise<void> {

@@ -9,7 +9,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import puppeteer, { type Browser, type Page } from "puppeteer-core";
+import puppeteer, { type Browser, type BrowserContext, type Page } from "puppeteer-core";
 import { bench, CHROME, docPath, groupDir, groups, jobs, pool, ROOT, readJson, rebrandDoc, runDir, STAGES, stageDir, writeJson } from "./lib.ts";
 
 const run = runDir();
@@ -38,13 +38,14 @@ export interface Metrics {
   serif: boolean;
 }
 
-/** An adhd Doc that `adhd build` refused (check errors): scored as broken. */
-export interface BuildFailure {
-  buildError: string;
+/** A doc that could not be scored, counted as broken: `adhd build` refused it (check errors), or its page hung. */
+export interface Failure {
+  failure: "build" | "page";
+  error: string;
   source: Metrics["source"];
 }
 
-export type Score = Metrics | BuildFailure;
+export type Score = Metrics | Failure;
 
 /** Characters spent on presentation in the authored file: style blocks and attributes, inline SVG, stylesheet links. */
 function sourceMetrics(src: string): Metrics["source"] {
@@ -62,8 +63,8 @@ function luminance(rgb: string): number {
 
 const SERIF = /serif|georgia|times|literata|newsreader|merriweather|charter|palatino|garamond|cambria|lora|crimson|iowan|baskerville|bodoni|caslon|playfair|fraunces|spectral|vollkorn|libre caslon|source serif|pt serif|noto serif|ibm plex serif/i;
 
-async function open(browser: Browser, url: string, width: number, height: number, scheme: "light" | "dark", errors?: string[], failed?: string[]): Promise<Page> {
-  const page = await browser.newPage();
+async function open(ctx: BrowserContext, url: string, width: number, height: number, scheme: "light" | "dark", errors?: string[], failed?: string[]): Promise<Page> {
+  const page = await ctx.newPage();
   await page.setViewport({ width, height, deviceScaleFactor: 1 });
   await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: scheme }]);
   page.on("console", (m) => {
@@ -98,7 +99,15 @@ const inspect = () => {
   const ps = getComputedStyle(p);
   const h1 = document.querySelector("h1");
   const hs = h1 ? getComputedStyle(h1) : undefined;
-  const link = document.querySelector("p a, li a");
+  // The colour the page gives a link in running text, read from a probe link in the longest paragraph:
+  // some docs have no body links at all, only navigation.
+  const probe = document.createElement("a");
+  probe.href = "#probe";
+  probe.textContent = "probe";
+  p.append(probe);
+  const linkColor = p.isConnected ? getComputedStyle(probe).color : "";
+  probe.remove();
+  const h2 = document.querySelector("h2");
   return {
     text,
     brokenAnchors,
@@ -115,7 +124,8 @@ const inspect = () => {
       background: bg,
       headingFont: hs ? (hs.fontFamily.split(",")[0] ?? "").replace(/["']/g, "").trim() : "",
       headingSize: hs?.fontSize ?? "",
-      link: link ? getComputedStyle(link).color : "",
+      link: linkColor,
+      headingColor: h2 ? getComputedStyle(h2).color : "",
     },
   };
 };
@@ -139,16 +149,30 @@ async function score(browser: Browser, dir: string, docFile: string, stage: stri
       env: { ...process.env, ADHD_HOME: join(dir, "adhd-home") },
     });
     if (!build.success) {
-      const m: BuildFailure = { buildError: (build.stdout.toString() + build.stderr.toString()).slice(0, 2000), source };
+      const m: Failure = { failure: "build", error: (build.stdout.toString() + build.stderr.toString()).slice(0, 2000), source };
       writeJson(join(out, "metrics.json"), m);
       return m;
     }
   }
-  const url = `file://${html}`;
+  // Each doc gets its own browser context, so a page that hangs is closed with it and scored as broken.
+  const ctx = await browser.createBrowserContext();
+  let m: Score;
+  try {
+    m = await measure(ctx, `file://${html}`, out, source, stage);
+  } catch (e) {
+    m = { failure: "page", error: String(e).slice(0, 500), source };
+  } finally {
+    await ctx.close().catch(() => undefined);
+  }
+  writeJson(join(out, "metrics.json"), m);
+  return m;
+}
+
+async function measure(ctx: BrowserContext, url: string, out: string, source: Metrics["source"], stage: string): Promise<Metrics> {
   const errors: string[] = [];
   const failedRequests: string[] = [];
 
-  const desktop = await open(browser, url, 1280, 800, "light", errors, failedRequests);
+  const desktop = await open(ctx, url, 1280, 800, "light", errors, failedRequests);
   const light = await desktop.evaluate(inspect);
   writeFileSync(join(out, "doc.txt"), light.text);
   for (const [name, at] of [["desktop-top", 0], ["desktop-mid", 0.35], ["desktop-late", 0.7]] as const) {
@@ -167,17 +191,17 @@ async function score(browser: Browser, dir: string, docFile: string, stage: stri
   });
   await desktop.close();
 
-  const mobile = await open(browser, url, 390, 844, "light");
+  const mobile = await open(ctx, url, 390, 844, "light");
   const mobileOverflow = await mobile.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
   await mobile.screenshot({ path: join(out, "shots", "mobile-top.png") });
   await mobile.close();
 
-  const darkPage = await open(browser, url, 1280, 800, "dark");
+  const darkPage = await open(ctx, url, 1280, 800, "dark");
   const dark = await darkPage.evaluate(inspect);
   if (stage === "restyle") await darkPage.screenshot({ path: join(out, "shots", "desktop-top-dark.png") });
   await darkPage.close();
 
-  const m: Metrics = {
+  return {
     source,
     errors,
     failedRequests,
@@ -192,11 +216,9 @@ async function score(browser: Browser, dir: string, docFile: string, stage: stri
     bgLuminance: { light: luminance(light.bg), dark: luminance(dark.bg) },
     serif: SERIF.test(light.fingerprint.font ?? "") && !/sans/i.test(light.fingerprint.font ?? ""),
   };
-  writeJson(join(out, "metrics.json"), m);
-  return m;
 }
 
-const browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
+const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, protocolTimeout: 60_000 });
 try {
   const work = [
     ...jobs().flatMap((job) => STAGES.map((stage) => ({ label: `${job.id} ${stage}`, dir: stageDir(run, job, stage), doc: docPath(job.arm), stage, out: "score" }))),
@@ -207,7 +229,7 @@ try {
   await pool(work, bench.concurrency, async (w) => {
     if (!readJson(join(w.dir, "session.json"))) return;
     const m = await score(browser, w.dir, w.doc, w.stage, w.out);
-    console.log(`${w.label}: ${!m ? "no doc" : "buildError" in m ? "BUILD FAILED" : `${m.words} words, ${m.diagrams} diagrams, ${m.errors.length} errors`}`);
+    console.log(`${w.label}: ${!m ? "no doc" : "failure" in m ? `FAILED (${m.failure})` : `${m.words} words, ${m.diagrams} diagrams, ${m.errors.length} errors`}`);
   });
 } finally {
   await browser.close();

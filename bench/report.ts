@@ -21,7 +21,7 @@ const session = (job: Job, stage: Stage) => readJson<Recorded>(join(stageDir(run
 const score = (job: Job, stage: Stage) => readJson<Score>(join(stageDir(run, job, stage), "score", "metrics.json"));
 const metrics = (job: Job, stage: Stage): Metrics | undefined => {
   const s = score(job, stage);
-  return s && !("buildError" in s) ? s : undefined;
+  return s && !("failure" in s) ? s : undefined;
 };
 const text = (job: Job, stage: Stage) => {
   const f = join(stageDir(run, job, stage), "score", "doc.txt");
@@ -75,10 +75,10 @@ const cost = Object.fromEntries(
 const health = Object.fromEntries(
   arms.map((arm) => {
     const all = byArm(arm).map((j) => score(j, "write")).filter((s): s is Score => !!s);
-    const ms = all.filter((s): s is Metrics => !("buildError" in s));
+    const ms = all.filter((s): s is Metrics => !("failure" in s));
     const seriousAxe = (m: Metrics) => sum(m.axe.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.nodes));
     return [arm, [
-      `${all.length - ms.length}`,
+      `${all.filter((s) => "failure" in s && s.failure === "build").length} / ${all.filter((s) => "failure" in s && s.failure === "page").length}`,
       `${ms.filter((m) => m.errors.length > 0).length} of ${ms.length}`,
       `${sum(ms.map((m) => m.diagramErrors))}`,
       `${sum(ms.map((m) => m.brokenAnchors.length + m.brokenImages))}`,
@@ -160,7 +160,7 @@ const followups = Object.fromEntries(
   }),
 ) as Record<Arm, { restyleUsd: number; restyleOut: number; darkLight: number; darkDark: number; serif: number; restyled: number; editUsd: number; editOut: number; editDone: number; edited: number }>;
 
-// Rebrand: one session per arm and seed over all of its docs; a doc is on brand when its links use the brand colour.
+// Rebrand: one session per arm and seed over all of its docs; on brand = body links (and, separately, headings) in the brand colour.
 const BRAND = (bench.followups.rebrand.match(/#([0-9a-f]{6})/i)?.[1] ?? "000000").match(/../g)!.map((h) => Number.parseInt(h, 16));
 const onBrand = (rgb: string) => {
   const c = (rgb.match(/\d+/g) ?? []).map(Number);
@@ -172,21 +172,22 @@ const rebrand = Object.fromEntries(
     const runs = groups().filter((g) => g.arm === arm).flatMap((g) => {
       const s = readJson<Recorded>(join(rebrandDir(arm, g.seed), "session.json"));
       if (!s) return [];
-      const looks = bench.tasks.map((t) => readJson<Score>(join(rebrandDir(arm, g.seed), `score-${t.id}`, "metrics.json"))).map((m) => (m && !("buildError" in m) ? m.fingerprint : undefined));
+      const looks = bench.tasks.map((t) => readJson<Score>(join(rebrandDir(arm, g.seed), `score-${t.id}`, "metrics.json"))).map((m) => (m && !("failure" in m) ? m.fingerprint : undefined));
       return [{ s, looks }];
     });
     const looks = runs.flatMap((r) => r.looks);
-    const same = (l: (Record<string, string> | undefined)[]) => l.every((f) => f && ["link", "font", "headingFont", "headingSize"].every((k) => f[k] === l[0]?.[k]));
+    const same = (l: (Record<string, string> | undefined)[]) => l.every((f) => f && ["link", "headingColor", "font", "headingFont", "headingSize"].every((k) => f[k] === l[0]?.[k]));
     return [arm, {
       usd: median(runs.map((r) => r.s.costUSD)),
       out: median(runs.map((r) => r.s.outputTokens)),
       onBrand: looks.filter((f) => f && onBrand(f.link ?? "")).length,
+      headings: looks.filter((f) => f && onBrand(f.headingColor ?? "")).length,
       docs: looks.length,
       same: runs.filter((r) => same(r.looks)).length,
       runs: runs.length,
     }];
   }),
-) as Record<Arm, { usd: number; out: number; onBrand: number; docs: number; same: number; runs: number }>;
+) as Record<Arm, { usd: number; out: number; onBrand: number; headings: number; docs: number; same: number; runs: number }>;
 
 const allSessions = [
   ...jobs().flatMap((j) => (["write", "restyle", "edit"] as const).map((s) => session(j, s))),
@@ -251,7 +252,7 @@ The same checks run on every page in headless Chrome: load errors, Mermaid failu
 
 ${table(
   ["", ...arms.map((a) => NAME[a])],
-  ["Build refused (adhd check errors)", "Pages with console or load errors", "Diagram failures", "Broken anchors and images", "Phone overflow", "Serious or critical axe issues (elements)", "Follows the system dark mode", "Diagrams per page (median)"].map((label, i) => [
+  ["Build refused / page hung", "Pages with console or load errors", "Diagram failures", "Broken anchors and images", "Phone overflow", "Serious or critical axe issues (elements)", "Follows the system dark mode", "Diagrams per page (median)"].map((label, i) => [
     label,
     ...arms.map((a) => health[a][i]!),
   ]),
@@ -312,6 +313,7 @@ ${table(["", ...arms.map((a) => NAME[a])], [
   ["Median cost", ...arms.map((a) => usd(rebrand[a].usd))],
   ["Median output tokens", ...arms.map((a) => int(rebrand[a].out))],
   ["Docs with brand-coloured links", ...arms.map((a) => `${rebrand[a].onBrand} of ${rebrand[a].docs}`)],
+  ["Docs with brand-coloured headings", ...arms.map((a) => `${rebrand[a].headings} of ${rebrand[a].docs}`)],
   ["Sessions whose docs all look the same", ...arms.map((a) => `${rebrand[a].same} of ${rebrand[a].runs}`)],
 ])}
 ${existsSync(findings) ? `\n## Findings\n\n${readFileSync(findings, "utf8").trim()}\n` : ""}`;
