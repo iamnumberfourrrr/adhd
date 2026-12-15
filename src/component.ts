@@ -13,6 +13,8 @@ export interface RenderContext {
   docPath?: string;
   /** Render a Markdown string (which may contain `x-*` tags) with the Doc's pipeline. */
   renderMarkdown(source: string, options?: { inline?: boolean }): SafeHtml;
+  /** Ask the Page to load a bundled font family (from `assets/fonts/fonts.yaml`) that the Theme may not use. */
+  useFont(family: string): void;
 }
 
 export interface RenderArgs<P, C extends ChildrenKind> {

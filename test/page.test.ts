@@ -56,3 +56,25 @@ test("a used Component's client.js is inlined once", () => {
   });
   expect(html.split("window.__badgeClient = 1;")).toHaveLength(2);
 });
+
+test("fonts a Component asks for get their own @font-face, outside the swappable Theme style", async () => {
+  const compDir = join(dir, "components");
+  mkdirSync(join(compDir, "sketchy"), { recursive: true });
+  writeFileSync(
+    join(compDir, "sketchy", "index.ts"),
+    `import { z } from ${JSON.stringify(Bun.resolveSync("zod", import.meta.dir))};
+import { defineComponent } from ${JSON.stringify(join(import.meta.dir, "../src/component.ts"))};
+export default defineComponent({
+  name: "sketchy", useWhen: "test", props: z.object({}).strict(), children: "markdown", interactive: false,
+  example: "<x-sketchy />",
+  render: ({ ctx }) => { ctx.useFont("Excalifont"); return "<span>s</span>"; },
+});`,
+  );
+  const custom = await loadComponents(compDir);
+  const file = join(dir, "doc.md");
+  writeFileSync(file, "# T\n\n<x-sketchy />\n");
+  const html = renderDocPage({ path: file, collection: "project" }, { config: loadConfig(join(dir, "proj")), registry: custom });
+  const themeStyle = html.match(/<style id="adhd-theme">([\s\S]*?)<\/style>/)![1]!;
+  expect(themeStyle).not.toContain('font-family: "Excalifont"');
+  expect(html.slice(0, html.indexOf('<style id="adhd-theme">'))).toContain('font-family: "Excalifont"');
+});

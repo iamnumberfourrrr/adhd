@@ -26,6 +26,8 @@ export interface RenderedDoc {
   headings: Heading[];
   /** Names of the Components the Doc uses. */
   used: Set<string>;
+  /** Bundled font families Components asked for via `ctx.useFont`, beyond the Theme's own. */
+  fonts: Set<string>;
   /** Frontmatter `summary`, else the first `tldr`, else the first paragraph, as plain text. */
   summary?: string;
   diagnostics: Diagnostic[];
@@ -44,6 +46,7 @@ interface State {
   docPath?: string;
   diagnostics: Diagnostic[];
   used: Set<string>;
+  fonts: Set<string>;
   headings: Heading[];
   slugs: Map<string, number>;
   tldr?: string;
@@ -136,6 +139,9 @@ function renderElement(el: ElementNode, state: State): string {
       state.diagnostics.push(...tree.diagnostics.map((d) => ({ ...d, line: el.line, col: el.col })));
       return raw(renderNodes(tree.nodes, state, options?.inline ?? false, false));
     },
+    useFont: (family) => {
+      state.fonts.add(family);
+    },
   };
   try {
     return String(def.render({ props: parsed.data, children, ctx }));
@@ -203,6 +209,7 @@ export function renderDoc(source: string, options: RenderOptions): RenderedDoc {
     docPath: options.docPath,
     diagnostics: [...fm.diagnostics, ...tree.diagnostics],
     used: new Set(),
+    fonts: new Set(),
     headings: [],
     slugs: new Map(),
   };
@@ -235,6 +242,7 @@ export function renderDoc(source: string, options: RenderOptions): RenderedDoc {
     html: fillSlots(md.renderer.render(tokens, md.options, {}), slots),
     headings: state.headings,
     used: state.used,
+    fonts: state.fonts,
     summary,
     diagnostics: state.diagnostics.sort((a, b) => a.line - b.line || a.col - b.col),
     body: fm.body,

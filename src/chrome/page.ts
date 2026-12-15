@@ -34,6 +34,8 @@ export interface PageInput {
   themeName: string;
   /** The Theme's stylesheet: `@font-face` rules and Token custom properties. */
   themeCss: string;
+  /** `@font-face` rules for fonts Components asked for (`ctx.useFont`); kept apart so switching Themes keeps them. */
+  fontCss?: string;
   /** Forces a Mode (`data-mode`); otherwise the stored toggle choice or the system setting applies. */
   mode?: Mode;
   /** Every Theme name: shows the Theme switcher next to the Mode toggle (serve preview only; needs `chrome.toggles`). */
@@ -63,7 +65,7 @@ export function renderStatus(registry: Registry, status: Status): SafeHtml {
   const out = badge.def.render({
     props: { tone: STATUS_TONES[status] },
     children: raw(status),
-    ctx: { inline: true, renderMarkdown: () => raw("") },
+    ctx: { inline: true, renderMarkdown: () => raw(""), useFont: () => {} },
   });
   return raw(String(out));
 }
@@ -135,6 +137,7 @@ export function renderPage(input: PageInput): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${input.title}</title>
 ${chrome.toggles ? html`<script>${raw(MODE_HEAD_SCRIPT)}</script>` : null}
+${input.fontCss ? html`<style>${raw(input.fontCss)}</style>` : null}
 <style id="adhd-theme">${raw(input.themeCss)}</style>
 <style>${raw(BASE_CSS)}
 ${raw(UTILITIES_CSS)}</style>

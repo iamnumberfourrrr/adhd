@@ -10,7 +10,7 @@ import type { Status } from "./doc/frontmatter.ts";
 import { renderDoc } from "./doc/render.ts";
 import { html, raw } from "./html.ts";
 import { compileThemeCss, loadTheme, type Mode, type ResolvedTheme, ThemeError } from "./theme/compile.ts";
-import { type FontFile, fontFaceCss, serveFontUrl, themeFontFiles } from "./theme/fonts.ts";
+import { type FontFile, familyFontFiles, fontFaceCss, serveFontUrl, themeFontFiles } from "./theme/fonts.ts";
 
 /** Serve-only preview state: the Theme switcher, `?theme=` / `?mode=` overrides and the Gallery link. */
 export interface Preview {
@@ -65,6 +65,7 @@ export function renderDocPage(entry: Pick<DocEntry, "path" | "collection">, opti
     content,
     themeName: theme.name,
     themeCss: themeStylesheet(theme),
+    fontCss: fontFaceCss(familyFontFiles(doc.fonts)),
     mode: options.preview?.mode,
     themes: options.preview?.themes,
     chrome: effective.chrome,

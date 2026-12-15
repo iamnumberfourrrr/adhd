@@ -53,10 +53,14 @@ function firstFamily(stack: string): string {
   return stack.split(",")[0]!.trim().replace(/^(["'])(.*)\1$/, "$2");
 }
 
+/** The font files of the given bundled families; unknown families are skipped. */
+export function familyFontFiles(families: Iterable<string>): FontFile[] {
+  return [...new Set(families)].flatMap((family) => BUNDLED_FONTS.get(family) ?? []);
+}
+
 /** The bundled font files a Theme uses: those of every bundled family its font stacks name first. */
 export function themeFontFiles(theme: ResolvedTheme): FontFile[] {
-  const families = new Set(STACK_TOKENS.map((t) => firstFamily(theme.shared[t])));
-  return [...families].flatMap((family) => BUNDLED_FONTS.get(family) ?? []);
+  return familyFontFiles(STACK_TOKENS.map((t) => firstFamily(theme.shared[t])));
 }
 
 /** The serve URL of a bundled font file. */
