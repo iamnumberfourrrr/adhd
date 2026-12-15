@@ -1,0 +1,170 @@
+# Terminal: monospace everywhere, dense spacing, phosphor green and amber, square corners. Dark-first.
+name: terminal
+extends: base
+
+primitives:
+  # Phosphor-tinted darks
+  crt-1000: "#050805"
+  crt-950: "#0b0f0b"
+  crt-900: "#111711"
+  crt-850: "#172017"
+  crt-800: "#243024"
+  crt-700: "#3d5a3d"
+  # Phosphor greens (text and accent on dark)
+  phos-100: "#c8f5c8"
+  phos-200: "#b8f0b8"
+  phos-300: "#9ccf9c"
+  phos-400: "#86b886"
+  phos-450: "#7aa87a"
+  phos-500: "#33ff66"
+  phos-900: "#12301a"
+  # Amber
+  amber-400: "#ffb000"
+  amber-300: "#ffd75f"
+  amber-950: "#2e2200"
+  # Other dark-mode hues
+  cyan-300: "#5fd7ff"
+  cyan-950: "#0d2630"
+  lime-300: "#a8ff60"
+  violet-300: "#d7a0ff"
+  magenta-300: "#ff6ad5"
+  red-300: "#ff6b6b"
+  red-950: "#2e1010"
+  # Pale greens (light mode surfaces)
+  mint-0: "#fbfdf8"
+  mint-50: "#f4f7f0"
+  mint-100: "#eaf0e4"
+  mint-200: "#e0e8d8"
+  mint-300: "#c2d0b8"
+  mint-600: "#5a7350"
+  # Deep greens (light mode text and accent)
+  moss-950: "#0f2410"
+  moss-800: "#2f4a2c"
+  moss-700: "#3a5a36"
+  moss-650: "#44613f"
+  moss-600: "#4d6648"
+  green-700: "#0a7a2a"
+  green-100: "#d6ecd6"
+  # Other light-mode hues
+  amber-800: "#7a4800"
+  amber-700: "#8a5200"
+  amber-100: "#f3e6cc"
+  cyan-700: "#00607f"
+  cyan-100: "#d8ecf3"
+  olive-700: "#2f6400"
+  violet-700: "#7038ad"
+  magenta-700: "#a3127f"
+  yellow-800: "#615100"
+  red-700: "#b3261e"
+  red-100: "#f6d9d6"
+  white: "#ffffff"
+
+shared:
+  font-body: '"JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace'
+  font-heading: '"JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace'
+  font-mono: '"JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace'
+  font-weight-body: "400"
+  font-weight-heading: "700"
+  line-height-body: "1.45"
+  line-height-heading: "1.25"
+  text-xs: 0.75rem
+  text-sm: 0.8125rem
+  text-base: 0.875rem
+  text-lg: 1rem
+  text-xl: 1.125rem
+  text-2xl: 1.375rem
+  text-3xl: 1.75rem
+  space-1: 0.125rem
+  space-2: 0.25rem
+  space-3: 0.5rem
+  space-4: 0.75rem
+  space-5: 1rem
+  space-6: 1.25rem
+  space-8: 2rem
+  radius-sm: "0"
+  radius-md: "0"
+  radius-lg: "0"
+  border-width: 1px
+  measure: 80ch
+
+modes:
+  light:
+    color-bg: mint-50
+    color-surface: mint-100
+    color-surface-raised: mint-0
+    color-surface-sunken: mint-200
+    color-border: mint-300
+    color-border-strong: mint-600
+    color-text: moss-950
+    color-text-muted: moss-700
+    color-text-subtle: moss-600
+    color-accent: green-700
+    color-accent-fg: white
+    color-accent-soft: green-100
+    color-link: amber-800
+    status-info: cyan-700
+    status-info-soft: cyan-100
+    status-success: green-700
+    status-success-soft: green-100
+    status-warning: amber-700
+    status-warning-soft: amber-100
+    status-danger: red-700
+    status-danger-soft: red-100
+    syntax-keyword: amber-800
+    syntax-string: olive-700
+    syntax-number: violet-700
+    syntax-comment: moss-650
+    syntax-function: cyan-700
+    syntax-type: yellow-800
+    syntax-variable: moss-950
+    syntax-constant: magenta-700
+    syntax-operator: moss-800
+    syntax-punctuation: moss-700
+    chart-1: green-700
+    chart-2: amber-700
+    chart-3: cyan-700
+    chart-4: magenta-700
+    chart-5: violet-700
+    chart-6: red-700
+    shadow-sm: none
+    shadow-md: "0 0 0 1px rgba(15, 36, 16, 0.12), 0 4px 12px rgba(15, 36, 16, 0.10)"
+  dark:
+    color-bg: crt-950
+    color-surface: crt-900
+    color-surface-raised: crt-850
+    color-surface-sunken: crt-1000
+    color-border: crt-800
+    color-border-strong: crt-700
+    color-text: phos-200
+    color-text-muted: phos-400
+    color-text-subtle: phos-450
+    color-accent: phos-500
+    color-accent-fg: crt-950
+    color-accent-soft: phos-900
+    color-link: amber-400
+    status-info: cyan-300
+    status-info-soft: cyan-950
+    status-success: phos-500
+    status-success-soft: phos-900
+    status-warning: amber-400
+    status-warning-soft: amber-950
+    status-danger: red-300
+    status-danger-soft: red-950
+    syntax-keyword: amber-400
+    syntax-string: lime-300
+    syntax-number: violet-300
+    syntax-comment: phos-450
+    syntax-function: cyan-300
+    syntax-type: amber-300
+    syntax-variable: phos-100
+    syntax-constant: magenta-300
+    syntax-operator: phos-300
+    syntax-punctuation: phos-400
+    chart-1: phos-500
+    chart-2: amber-400
+    chart-3: cyan-300
+    chart-4: magenta-300
+    chart-5: violet-300
+    chart-6: red-300
+    shadow-sm: none
+    shadow-md: "0 0 0 1px rgba(51, 255, 102, 0.10), 0 4px 16px rgba(0, 0, 0, 0.6)"
