@@ -3,7 +3,7 @@ import { basename, join } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 import { formatZodIssues } from "../config.ts";
-import { THEMES_DIR } from "../paths.ts";
+import { themeDirs } from "../paths.ts";
 import { MODED_TOKENS, type ModedToken, SHARED_TOKENS, type SharedToken } from "./tokens.ts";
 
 const Value = z.union([z.string(), z.number()]).transform(String);
@@ -46,16 +46,19 @@ const MODED_SET = new Set<string>(MODED_TOKENS);
 /** Looks like a primitive name (`gray-900`, `paper-50`) rather than a CSS value. */
 const PRIMITIVE_LIKE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*-\d+$/;
 
-export function listThemes(dir: string = THEMES_DIR): string[] {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir)
-    .filter((f) => f.endsWith(".yaml"))
-    .map((f) => basename(f, ".yaml"))
-    .sort();
+/** Every Theme name across `dirs`; a user Theme with a bundled Theme's name shadows it. */
+export function listThemes(dirs: readonly string[] = themeDirs()): string[] {
+  const names = new Set<string>();
+  for (const dir of dirs) {
+    if (!existsSync(dir)) continue;
+    for (const f of readdirSync(dir)) if (f.endsWith(".yaml")) names.add(basename(f, ".yaml"));
+  }
+  return [...names].sort();
 }
 
-export function themeFilePath(name: string, dir: string = THEMES_DIR): string {
-  return join(dir, `${name}.yaml`);
+/** The file that defines Theme `name`: the first `dirs` entry that has it, else `undefined`. */
+export function themeFilePath(name: string, dirs: readonly string[] = themeDirs()): string | undefined {
+  return dirs.map((dir) => join(dir, `${name}.yaml`)).find((file) => existsSync(file));
 }
 
 interface LoadedThemeFile {
@@ -65,12 +68,14 @@ interface LoadedThemeFile {
 }
 
 /** Reads and schema-checks one Theme file; `from` names the file whose `extends` asked for it. */
-function readThemeFile(theme: string, name: string, dir: string, from?: string): LoadedThemeFile {
-  const file = themeFilePath(name, dir);
-  if (!existsSync(file)) {
-    const available = listThemes(dir).join(", ") || "(none)";
+function readThemeFile(theme: string, name: string, dirs: readonly string[], from?: string): LoadedThemeFile {
+  const file = themeFilePath(name, dirs);
+  if (file === undefined) {
+    const available = listThemes(dirs).join(", ") || "(none)";
     throw new ThemeError(theme, [
-      from ? `${from}: extends: no Theme "${name}"; available: ${available}` : `no file ${file}; available: ${available}`,
+      from
+        ? `${from}: extends: no Theme "${name}"; available: ${available}`
+        : `no ${name}.yaml in ${dirs.join(" or ")}; available: ${available}`,
     ]);
   }
   let data: unknown;
@@ -92,14 +97,14 @@ function readThemeFile(theme: string, name: string, dir: string, from?: string):
  * unknown Token keys, references to primitives no file in the chain defines, and semantic Tokens
  * no file in the chain sets (reported against the Theme's own file).
  */
-export function loadTheme(name: string, dir: string = THEMES_DIR): ResolvedTheme {
+export function loadTheme(name: string, dirs: readonly string[] = themeDirs()): ResolvedTheme {
   const files: LoadedThemeFile[] = [];
   const chain: string[] = [];
   let next: string | undefined = name;
   while (next !== undefined) {
     const from = files.at(-1)?.file;
     if (chain.includes(next)) throw new ThemeError(name, [`${from}: extends: cycle ${[...chain, next].join(" -> ")}`]);
-    const loaded = readThemeFile(name, next, dir, from);
+    const loaded = readThemeFile(name, next, dirs, from);
     chain.push(next);
     files.push(loaded);
     next = loaded.data.extends;

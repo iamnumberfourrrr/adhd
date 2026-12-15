@@ -17,7 +17,7 @@ You write content only. Appearance comes from the Theme: never write CSS, `<styl
 
 ## Writing a Doc
 
-- Optional frontmatter: `title`, `summary`, and for project Docs `status` (draft, review, stable, outdated).
+- Optional frontmatter: `title`, `summary`, and for project Docs `status` (draft, review, stable, outdated). Frontmatter is YAML: quote a value that contains `: ` or starts with a special character (`summary: "Why: the cache"`).
 - Components are tags: `<x-name prop="value">Markdown</x-name>` or `<x-name />`. Put block Components on their own lines; inline ones (like badge) go mid-sentence.
 - Run `adhd components <name>` for a Component's props and example before using it. Never guess props.
 - Raw HTML only when no Component fits, with no classes except these utilities: `u-muted`, `u-small`, `u-mono`, `u-stack`, `u-row`, `u-grid-2`, `u-grid-3`, `u-box`, `u-center`.

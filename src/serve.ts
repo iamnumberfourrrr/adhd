@@ -16,7 +16,7 @@ import { prepareDoc } from "./doc/render.ts";
 import { PIN_ROUTE, renderGalleryPage } from "./gallery.ts";
 import { escapeHtml } from "./html.ts";
 import { GALLERY_ROUTE, type PageOptions, renderDocPage, renderIndexPage, themeStylesheet } from "./pages.ts";
-import { adhdHome, THEMES_DIR } from "./paths.ts";
+import { adhdHome, themeDirs } from "./paths.ts";
 import { listThemes, loadTheme, ThemeError } from "./theme/compile.ts";
 import { fontFileForRoute } from "./theme/fonts.ts";
 
@@ -93,7 +93,10 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
     const scratch = config.collections.find((c) => c.name === "scratch");
     if (scratch && scratch.path.startsWith(adhdHome() + sep)) mkdirSync(scratch.path, { recursive: true });
     const missing = config.collections.filter((c) => !watchDir(c.path, true)).map((c) => c.path);
-    watchDir(THEMES_DIR, true);
+    for (const dir of themeDirs()) {
+      mkdirSync(dir, { recursive: true });
+      watchDir(dir, true);
+    }
     const candidates = configFileCandidates(options.cwd);
     mkdirSync(dirname(candidates.global), { recursive: true });
     const isConfig = (name: string) => name === basename(candidates.global) || name === ".adhd.yaml";

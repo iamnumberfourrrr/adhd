@@ -16,6 +16,11 @@ export function adhdHome(): string {
   return env && env.length > 0 ? resolve(expandHome(env)) : join(homedir(), ".adhd");
 }
 
+/** Theme folders, searched in order: the user's `$ADHD_HOME/themes`, then the bundled `themes/`. */
+export function themeDirs(): string[] {
+  return [join(adhdHome(), "themes"), THEMES_DIR];
+}
+
 export function expandHome(p: string): string {
   if (p === "~") return homedir();
   if (p.startsWith("~/")) return join(homedir(), p.slice(2));

@@ -7,13 +7,31 @@ export interface Use {
 
 const ENTRY = /^([^()]+?)\s*(?:\(([^()]*)\))?$/;
 
-/** `uses="Payments (authorize card), Inventory"`: comma-separated names, each with an optional (label). */
+/** Split on commas outside parentheses, so a label may contain commas. */
+function splitTopLevel(s: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === "(") depth++;
+    else if (ch === ")") depth = Math.max(0, depth - 1);
+    else if (ch === "," && depth === 0) {
+      parts.push(s.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(s.slice(start));
+  return parts.map((p) => p.trim()).filter((p) => p.length > 0);
+}
+
+/** `uses="Payments (authorize card, refund), Inventory"`: comma-separated names, each with an optional (label). */
 export const usesProp = z.string().transform((s, ctx) => {
   const out: Use[] = [];
-  for (const part of s.split(",")) {
-    const m = ENTRY.exec(part.trim());
+  for (const part of splitTopLevel(s)) {
+    const m = ENTRY.exec(part);
     if (!m) {
-      ctx.addIssue({ code: "custom", message: `"${part.trim()}" is not a name with an optional (label), like "Payments (authorize card)"` });
+      ctx.addIssue({ code: "custom", message: `"${part}" is not a name with an optional (label), like "Payments (authorize card)"` });
       return z.NEVER;
     }
     out.push({ name: m[1]!.trim(), label: m[2]?.trim() || undefined });

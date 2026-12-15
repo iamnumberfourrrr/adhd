@@ -8,6 +8,8 @@ import { type DocMeta, splitFrontmatter } from "./frontmatter.ts";
 import { type ElementNode, type Node, parseTags, type TagTree } from "./tags.ts";
 
 const md = new MarkdownIt({ html: true, linkify: true });
+// Link only URLs with a scheme: fuzzy matching turns file names like `SKILL.md` (Moldova's TLD) into web links.
+md.linkify.set({ fuzzyLink: false });
 
 export interface Heading {
   level: number;

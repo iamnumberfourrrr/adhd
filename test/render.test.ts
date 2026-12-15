@@ -19,6 +19,13 @@ describe("Doc rendering", () => {
     expect(doc.html.trim()).toBe('<p>Shipped <span class="x-badge x-badge--success">v2</span> today.</p>');
   });
 
+  test("file names in prose stay text; URLs with a scheme become links", () => {
+    const doc = render("See SKILL.md, notes.py and https://example.com/guide.");
+    expect(doc.html.trim()).toBe(
+      '<p>See SKILL.md, notes.py and <a href="https://example.com/guide">https://example.com/guide</a>.</p>',
+    );
+  });
+
   test("indented nested Components render, not as code blocks", () => {
     const doc = render("<x-callout>\n    <x-callout kind=\"danger\">\n    Inner\n    </x-callout>\n</x-callout>");
     expect(doc.diagnostics).toEqual([]);

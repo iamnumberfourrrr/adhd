@@ -120,4 +120,13 @@ describe("component-map", () => {
       'two services are named "A"',
     );
   });
+
+  test("a uses label may contain commas", () => {
+    const { html, errors } = render(
+      `<x-component-map>\n<x-service name="CLI" uses="Check (adhd check, adhd build), Serve" />\n<x-service name="Check" />\n<x-service name="Serve" />\n</x-component-map>`,
+    );
+    expect(errors).toEqual([]);
+    expect(html).toContain("adhd check, adhd build");
+    expect(html).toContain('<a href="#x-service-serve">Serve</a>');
+  });
 });

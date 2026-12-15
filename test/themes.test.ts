@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compileThemeCss, listThemes, loadTheme, ThemeError } from "../src/theme/compile.ts";
@@ -43,7 +43,7 @@ describe("Theme validation", () => {
   complete("root");
   const problems = (name: string): string[] => {
     try {
-      loadTheme(name, dir);
+      loadTheme(name, [dir]);
     } catch (err) {
       if (err instanceof ThemeError) return err.problems;
       throw err;
@@ -53,7 +53,7 @@ describe("Theme validation", () => {
 
   test("child keys override the parent, primitives resolve, literals pass through", () => {
     write("child", "name: child\nextends: root\nprimitives:\n  ink-1: \"#222222\"\nmodes:\n  dark:\n    color-bg: ink-2\n    color-text: \"rgb(1, 2, 3)\"\n");
-    const theme = loadTheme("child", dir);
+    const theme = loadTheme("child", [dir]);
     expect(theme.chain).toEqual(["child", "root"]);
     expect(theme.modes.light["color-bg"]).toBe("#222222");
     expect(theme.modes.dark["color-bg"]).toBe("#eeeeee");
@@ -82,6 +82,32 @@ describe("Theme validation", () => {
     expect(problems("orphan")[0]).toStartWith(`${join(dir, "orphan.yaml")}: extends: no Theme "nowhere"`);
     write("misnamed", "name: other\n");
     expect(problems("misnamed")[0]).toBe(`${join(dir, "misnamed.yaml")}: name: "other" must equal the file name`);
-    expect(problems("absent")[0]).toContain("no file");
+    expect(problems("absent")[0]).toStartWith("no absent.yaml in ");
+  });
+});
+
+describe("user Themes in $ADHD_HOME/themes", () => {
+  const saved = process.env.ADHD_HOME;
+  const home = mkdtempSync(join(tmpdir(), "adhd-user-themes-"));
+  process.env.ADHD_HOME = home;
+  mkdirSync(join(home, "themes"));
+  afterAll(() => {
+    process.env.ADHD_HOME = saved;
+    rmSync(home, { recursive: true, force: true });
+  });
+
+  test("a user Theme extends a bundled one and overrides only what it sets", () => {
+    writeFileSync(join(home, "themes", "mine.yaml"), 'name: mine\nextends: paper\nmodes:\n  light:\n    color-accent: "#7a1fa2"\n');
+    expect(listThemes()).toContain("mine");
+    const mine = loadTheme("mine");
+    expect(mine.chain).toEqual(["mine", "paper", "base"]);
+    expect(mine.modes.light["color-accent"]).toBe("#7a1fa2");
+    expect(mine.shared["font-body"]).toBe(loadTheme("paper").shared["font-body"]);
+  });
+
+  test("a user Theme with a bundled name replaces the bundled one", () => {
+    writeFileSync(join(home, "themes", "swiss.yaml"), "name: swiss\nextends: base\n");
+    expect(loadTheme("swiss").chain).toEqual(["swiss", "base"]);
+    expect(listThemes().filter((t) => t === "swiss")).toHaveLength(1);
   });
 });
