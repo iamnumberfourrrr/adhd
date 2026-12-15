@@ -1,0 +1,8 @@
+.x-timeline {
+  list-style: none;
+  margin: var(--space-5) 0;
+  padding: 0 0 0 var(--space-5);
+  border-left: calc(var(--border-width) * 2) solid var(--color-border);
+}
+.x-timeline > .x-milestone { margin: 0; }
+.x-timeline > .x-milestone + .x-milestone { margin-top: var(--space-5); }

@@ -24,7 +24,11 @@ You write content only. Appearance comes from the Theme: never write CSS, `<styl
 
 ## Recipes
 
-No Recipes yet: pick Components from the list below.
+Start from the Recipe that matches the request: copy its skeleton and use the Components it names.
+
+| Recipe | Use for | Components |
+| --- | --- | --- |
+| [Plan](recipes/plan.md) | Project plans, specs, roadmaps and rollout plans; anything with phases, owners, dates and open tasks | `tldr`, `callout`, `steps`, `step`, `timeline`, `milestone`, `checklist`, `details`, `cards`, `card`, `tabs`, `tab` |
 
 ## Components
 
@@ -32,4 +36,14 @@ No Recipes yet: pick Components from the list below.
 | --- | --- |
 | `<x-badge>` | Label a short inline fact, like a version, state or owner, inside a sentence, table cell or heading. |
 | `<x-callout>` | Draw attention to a caveat, tip or risk the reader must not miss. |
+| `<x-card>` | One item inside <x-cards>: a title, an optional link and tag, and a short Markdown body. |
+| `<x-cards>` | Lay out a handful of parallel items (related Docs, services, options at a glance) as a grid of short cards, each optionally linked. |
+| `<x-checklist>` | Track a flat list of tasks with done, doing, blocked or todo states; use steps for ordered phases that need owners and details. |
+| `<x-details>` | Tuck away material most readers can skip (full logs, edge cases, background) behind a one-line summary. |
+| `<x-milestone>` | One dated entry inside <x-timeline>: a date (any text, ISO preferred), a title, an optional status and details. |
+| `<x-step>` | One phase inside <x-steps>: a title, a status (todo, doing, done, blocked, skipped), an optional owner and details. |
+| `<x-steps>` | Lay out the ordered phases of a plan or rollout, each with a status and owner; use timeline when dates matter more than order, checklist for a flat to-do list. |
+| `<x-tab>` | One alternative inside <x-tabs>; its label names the tab. |
+| `<x-tabs>` | Show interchangeable alternatives (package managers, languages, platforms) where the reader needs only one; use compare to weigh options against each other. |
+| `<x-timeline>` | Show dated milestones (a roadmap, release history, incident timeline); use steps when order and ownership matter more than dates. |
 | `<x-tldr>` | Open a Doc with the two or three sentences a busy reader needs; the index uses it as the summary. |

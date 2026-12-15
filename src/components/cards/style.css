@@ -1,0 +1,7 @@
+.x-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-5) 0;
+}
+.x-cards > .x-card { margin: 0; }

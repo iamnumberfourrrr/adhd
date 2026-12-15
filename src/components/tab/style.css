@@ -1,0 +1,9 @@
+.x-tab { margin: var(--space-4) 0; }
+.x-tab > :last-child { margin-bottom: 0; }
+.x-tab-label {
+  margin-bottom: var(--space-2);
+  font-family: var(--font-heading);
+  font-weight: var(--font-weight-heading);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
