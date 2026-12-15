@@ -1,5 +1,5 @@
-import { describe, expect, test } from "bun:test";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compileThemeCss, listThemes, loadTheme, ThemeError } from "../src/theme/compile.ts";
@@ -33,6 +33,7 @@ describe("bundled Themes", () => {
 
 describe("Theme validation", () => {
   const dir = mkdtempSync(join(tmpdir(), "adhd-themes-"));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
   const write = (name: string, body: string) => writeFileSync(join(dir, `${name}.yaml`), body);
   const complete = (name: string) => {
     const shared = SHARED_TOKENS.map((t) => `  ${t}: "1"`).join("\n");
