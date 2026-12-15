@@ -1,0 +1,18 @@
+.x-tldr {
+  margin: var(--space-4) 0 var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-accent-soft);
+  font-size: var(--text-lg);
+}
+.x-tldr-label {
+  font-family: var(--font-heading);
+  font-weight: var(--font-weight-heading);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  margin-bottom: var(--space-2);
+}
+.x-tldr-body > :first-child { margin-top: 0; }
+.x-tldr-body > :last-child { margin-bottom: 0; }

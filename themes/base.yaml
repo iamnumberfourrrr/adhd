@@ -1,0 +1,162 @@
+# The neutral root Theme: complete, GitHub/Notion-like, system font stacks.
+# Every other Theme extends it (directly or via another Theme).
+name: base
+
+primitives:
+  white: "#ffffff"
+  gray-50: "#f6f8fa"
+  gray-100: "#eff2f5"
+  gray-200: "#d1d9e0"
+  gray-400: "#818b98"
+  gray-500: "#6e7781"
+  gray-600: "#59636e"
+  gray-900: "#1f2328"
+  night-950: "#010409"
+  night-900: "#0d1117"
+  night-850: "#151b23"
+  night-800: "#212830"
+  night-700: "#3d444d"
+  night-600: "#656c76"
+  night-400: "#6e7681"
+  night-300: "#9198a1"
+  night-50: "#f0f6fc"
+  blue-50: "#ddf4ff"
+  blue-300: "#79c0ff"
+  blue-400: "#4493f8"
+  blue-600: "#0969da"
+  blue-700: "#0550ae"
+  blue-900: "#0a3069"
+  blue-950: "#11264a"
+  sky-200: "#a5d6ff"
+  green-50: "#dafbe1"
+  green-400: "#3fb950"
+  green-700: "#1a7f37"
+  green-950: "#12261e"
+  yellow-50: "#fff8c5"
+  yellow-400: "#d29922"
+  yellow-600: "#bf8700"
+  yellow-700: "#9a6700"
+  yellow-950: "#272115"
+  red-50: "#ffebe9"
+  red-300: "#ff7b72"
+  red-400: "#f85149"
+  red-600: "#cf222e"
+  red-700: "#d1242f"
+  red-950: "#2d1214"
+  purple-200: "#d2a8ff"
+  purple-400: "#a371f7"
+  purple-600: "#8250df"
+  orange-300: "#ffa657"
+  orange-500: "#db6d28"
+  orange-600: "#bc4c00"
+  orange-700: "#953800"
+
+shared:
+  font-body: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"'
+  font-heading: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"'
+  font-mono: 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'
+  font-weight-body: "400"
+  font-weight-heading: "600"
+  line-height-body: "1.6"
+  line-height-heading: "1.25"
+  text-xs: 0.75rem
+  text-sm: 0.875rem
+  text-base: 1rem
+  text-lg: 1.125rem
+  text-xl: 1.25rem
+  text-2xl: 1.5rem
+  text-3xl: 2rem
+  space-1: 0.25rem
+  space-2: 0.5rem
+  space-3: 0.75rem
+  space-4: 1rem
+  space-5: 1.5rem
+  space-6: 2rem
+  space-8: 3rem
+  radius-sm: 4px
+  radius-md: 6px
+  radius-lg: 12px
+  border-width: 1px
+  measure: 72ch
+
+modes:
+  light:
+    color-bg: white
+    color-surface: gray-50
+    color-surface-raised: white
+    color-surface-sunken: gray-100
+    color-border: gray-200
+    color-border-strong: gray-400
+    color-text: gray-900
+    color-text-muted: gray-600
+    color-text-subtle: gray-500
+    color-accent: blue-600
+    color-accent-fg: white
+    color-accent-soft: blue-50
+    color-link: blue-600
+    status-info: blue-600
+    status-info-soft: blue-50
+    status-success: green-700
+    status-success-soft: green-50
+    status-warning: yellow-700
+    status-warning-soft: yellow-50
+    status-danger: red-700
+    status-danger-soft: red-50
+    syntax-keyword: red-600
+    syntax-string: blue-900
+    syntax-number: blue-700
+    syntax-comment: gray-600
+    syntax-function: purple-600
+    syntax-type: orange-700
+    syntax-variable: orange-700
+    syntax-constant: blue-700
+    syntax-operator: red-600
+    syntax-punctuation: gray-900
+    chart-1: blue-600
+    chart-2: green-700
+    chart-3: yellow-600
+    chart-4: red-600
+    chart-5: purple-600
+    chart-6: orange-600
+    shadow-sm: "0 1px 0 rgba(31, 35, 40, 0.04)"
+    shadow-md: "0 3px 6px rgba(140, 149, 159, 0.15)"
+  dark:
+    color-bg: night-900
+    color-surface: night-850
+    color-surface-raised: night-800
+    color-surface-sunken: night-950
+    color-border: night-700
+    color-border-strong: night-600
+    color-text: night-50
+    color-text-muted: night-300
+    color-text-subtle: night-400
+    color-accent: blue-400
+    color-accent-fg: night-900
+    color-accent-soft: blue-950
+    color-link: blue-400
+    status-info: blue-400
+    status-info-soft: blue-950
+    status-success: green-400
+    status-success-soft: green-950
+    status-warning: yellow-400
+    status-warning-soft: yellow-950
+    status-danger: red-400
+    status-danger-soft: red-950
+    syntax-keyword: red-300
+    syntax-string: sky-200
+    syntax-number: blue-300
+    syntax-comment: night-300
+    syntax-function: purple-200
+    syntax-type: orange-300
+    syntax-variable: night-50
+    syntax-constant: blue-300
+    syntax-operator: red-300
+    syntax-punctuation: night-50
+    chart-1: blue-400
+    chart-2: green-400
+    chart-3: yellow-400
+    chart-4: red-400
+    chart-5: purple-400
+    chart-6: orange-500
+    shadow-sm: "0 1px 0 rgba(1, 4, 9, 0.5)"
+    shadow-md: "0 3px 6px rgba(1, 4, 9, 0.6)"

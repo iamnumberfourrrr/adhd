@@ -1,0 +1,23 @@
+/* Token-backed utility classes for raw HTML in Docs. Documented in utilities.ts. */
+.u-muted { color: var(--color-text-muted); }
+.u-small { font-size: var(--text-sm); }
+.u-mono { font-family: var(--font-mono); }
+.u-stack { display: flex; flex-direction: column; gap: var(--space-3); }
+.u-stack > * { margin-top: 0; margin-bottom: 0; }
+.u-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.u-row > * { margin-top: 0; margin-bottom: 0; }
+.u-grid-2, .u-grid-3 { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+.u-grid-2 > *, .u-grid-3 > * { margin-top: 0; }
+@media (min-width: 40rem) {
+  .u-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .u-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.u-box {
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.u-box > :first-child { margin-top: 0; }
+.u-box > :last-child { margin-bottom: 0; }
+.u-center { text-align: center; }
