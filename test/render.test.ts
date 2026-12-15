@@ -26,6 +26,12 @@ describe("Doc rendering", () => {
     );
   });
 
+  test("a Markdown table sits in a wrapper that scrolls, so the table itself can fill the width", () => {
+    const doc = render("| a | b |\n| - | - |\n| 1 | 2 |\n");
+    expect(doc.html).toStartWith('<div class="adhd-table">\n<table>\n');
+    expect(doc.html.trim()).toEndWith("</table>\n</div>");
+  });
+
   test("indented nested Components render, not as code blocks", () => {
     const doc = render("<x-callout>\n    <x-callout kind=\"danger\">\n    Inner\n    </x-callout>\n</x-callout>");
     expect(doc.diagnostics).toEqual([]);

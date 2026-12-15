@@ -10,6 +10,9 @@ import { type ElementNode, type Node, parseTags, type TagTree } from "./tags.ts"
 const md = new MarkdownIt({ html: true, linkify: true });
 // Link only URLs with a scheme: fuzzy matching turns file names like `SKILL.md` (Moldova's TLD) into web links.
 md.linkify.set({ fuzzyLink: false });
+// A wrapper scrolls a table wider than the page, so the table itself can fill the width it is given.
+md.renderer.rules.table_open = () => '<div class="adhd-table">\n<table>\n';
+md.renderer.rules.table_close = () => "</table>\n</div>\n";
 
 export interface Heading {
   level: number;

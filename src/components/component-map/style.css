@@ -1,4 +1,4 @@
-.x-component-map { margin: var(--space-5) 0; }
+.x-component-map { margin: var(--space-5) 0; container-type: inline-size; }
 .x-component-map-caption {
   margin-bottom: var(--space-3);
   font-family: var(--font-heading);
@@ -6,21 +6,34 @@
   font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
-/* One row per layer: callers on top, what they use below. Cards keep their own height (no stretching). */
+/*
+ * One row per layer: callers on top, what they use below. All rows share one column grid (as many columns as the
+ * busiest layer), left-aligned to the text, so cards line up across rows. Cards keep their own height.
+ */
 .x-component-map-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
   gap: var(--space-3);
 }
-.x-component-map-row > .x-service { flex: 1 1 18rem; max-width: 26rem; }
-/* The connector between layers: a short drawn line with an arrowhead, labelled "uses". */
+@container (min-width: 36rem) {
+  :is(.x-component-map--cols-2, .x-component-map--cols-3, .x-component-map--cols-4) .x-component-map-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width: 54rem) {
+  .x-component-map--cols-3 .x-component-map-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .x-component-map--cols-4 .x-component-map-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (min-width: 72rem) {
+  .x-component-map--cols-4 .x-component-map-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* The connector between layers: a short drawn line with an arrowhead at the left, in line with card content. */
 .x-component-map-step {
   position: relative;
   display: flex;
-  justify-content: center;
   height: var(--space-6);
+  padding-left: var(--space-4);
 }
 .x-component-map-step::before {
   content: "";
@@ -32,7 +45,7 @@
   content: "";
   position: absolute;
   bottom: var(--space-1);
-  left: 50%;
+  left: calc(var(--space-4) + var(--border-width) / 2);
   width: var(--space-2);
   height: var(--space-2);
   border-right: var(--border-width) solid var(--color-border-strong);
@@ -42,7 +55,7 @@
 .x-component-map-step span {
   position: absolute;
   top: 50%;
-  left: calc(50% + var(--space-2));
+  left: calc(var(--space-4) + var(--space-3));
   transform: translateY(-60%);
   font-size: var(--text-xs);
   color: var(--color-text-subtle);

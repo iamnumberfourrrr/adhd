@@ -115,6 +115,8 @@ describe("component-map", () => {
     // Orders DB is used by Admin (layer 0) and by Orders API (layer 1), so it sits below both.
     expect(rows).toEqual([["Web", "Admin"], ["Orders API"], ["Orders DB", "Payments"]]);
     expect(html.match(/class="x-component-map-step"/g)).toHaveLength(2);
+    // The busiest layer has two services, so every row shares a two-column grid.
+    expect(html).toContain('class="x-component-map-layers x-component-map--cols-2"');
     // Each link keeps its reason inside the card that uses it.
     expect(html).toContain('<li><a href="#x-service-orders-db">Orders DB</a> <span class="x-service-use-why">writes</span></li>');
   });

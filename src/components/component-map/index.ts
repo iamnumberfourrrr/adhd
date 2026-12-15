@@ -84,10 +84,12 @@ Fans order changes out to fulfilment and email.
     layers(services).forEach((layer, i) => {
       (rows[layer] ??= []).push(source.slice(services[i]!.start, services[i + 1]?.start ?? source.length));
     });
+    // Every row shares one column grid, sized by the busiest layer, so cards line up from row to row.
+    const cols = Math.min(4, Math.max(1, ...rows.map((row) => row.length)));
     return html`<figure class="x-component-map">
 ${props.caption ? html`<figcaption class="x-component-map-caption">${props.caption}</figcaption>` : null}
 ${lead.trim() === "" ? null : raw(lead)}
-<div class="x-component-map-layers">
+<div class="x-component-map-layers x-component-map--cols-${cols}">
 ${rows.map(
   (row, i) =>
     html`${i > 0 ? html`<div class="x-component-map-step" aria-hidden="true"><span>uses</span></div>\n` : null}<div class="x-component-map-row">${raw(row.join(""))}</div>\n`,
