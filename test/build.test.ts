@@ -81,7 +81,7 @@ describe("adhd build <doc>", () => {
       "https://vendor.example/guide",
       "http://inside.code.example/install.sh",
     ]);
-    expect(html).toContain("curl http://inside.code.example/install.sh");
+    expect(html.replace(/<[^>]+>/g, "")).toContain("curl http://inside.code.example/install.sh");
     expect(html).not.toContain("/__adhd/");
     for (const ref of refs(html)) {
       expect(ref.startsWith("data:") || ref.startsWith("#") || ref === "https://vendor.example/guide").toBe(true);

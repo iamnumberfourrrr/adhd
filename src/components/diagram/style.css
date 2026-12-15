@@ -1,0 +1,15 @@
+.x-diagram {
+  margin: var(--space-5) 0;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.x-diagram-canvas { overflow-x: auto; }
+.x-diagram-canvas svg { display: block; margin: 0 auto; height: auto; }
+.x-diagram-caption {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+}

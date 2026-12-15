@@ -5,6 +5,7 @@ import { renderDoc } from "./doc/render.ts";
 import { html, raw } from "./html.ts";
 import { type PageOptions, themeStylesheet, themeWithFallback } from "./pages.ts";
 import { listThemes } from "./theme/compile.ts";
+import { familyFontFiles, fontFaceCss } from "./theme/fonts.ts";
 
 /** Serve route that pins a Theme: POST `{ theme, scope }`, answers `{ file }`. */
 export const PIN_ROUTE = "/__adhd/pin";
@@ -20,12 +21,14 @@ export function renderGalleryPage(options: PageOptions, pinFiles: Record<ConfigS
   const diagnostics: Diagnostic[] = [];
   const theme = themeWithFallback([preview?.theme, config.theme], diagnostics);
   const used = new Set<string>();
+  const fonts = new Set<string>();
   const items = [...registry.values()]
     .map((c) => c.def)
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((def) => {
       const doc = renderDoc(def.example, { registry, diagrams: config.diagrams });
       for (const name of doc.used) used.add(name);
+      for (const family of doc.fonts) fonts.add(family);
       for (const d of doc.diagnostics) diagnostics.push({ ...d, message: `${def.name} example: ${d.message}` });
       return html`<section class="adhd-gallery-item" id="component-${def.name}">
 <h2><code>x-${def.name}</code></h2>
@@ -54,6 +57,7 @@ ${items}`;
     content: content.value,
     themeName: theme.name,
     themeCss: themeStylesheet(theme),
+    fontCss: fontFaceCss(familyFontFiles(fonts)),
     mode: preview?.mode,
     themes: preview?.themes ?? listThemes(),
     // The switcher is the point of the Gallery, so it shows even when `chrome.toggles` is off.
