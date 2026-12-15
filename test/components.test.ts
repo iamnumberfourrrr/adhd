@@ -19,4 +19,15 @@ describe("Components", () => {
       expect(doc.html).toContain(`x-${name}`);
     });
   }
+
+  for (const [name, comp] of registry) {
+    if (!comp.def.wide) continue;
+    test(`${name}: wide, so its root element carries x-${name} and its CSS lets it bleed`, async () => {
+      await prepareDoc(comp.def.example, { registry });
+      const { doc } = checkSource(comp.def.example, { registry });
+      const rootClass = doc.html.trim().match(/^<[a-z]+[^>]*\sclass="([^"]*)"/)?.[1]?.split(/\s+/) ?? [];
+      expect(rootClass).toContain(`x-${name}`);
+      expect(comp.style).toContain(`.adhd-doc > .x-${name} {`);
+    });
+  }
 });

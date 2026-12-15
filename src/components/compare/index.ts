@@ -81,6 +81,7 @@ export default defineComponent({
   }),
   children: "raw",
   interactive: false,
+  wide: true,
   example: `<x-compare winner="Postgres" caption="Primary datastore for the orders service">
 | Criterion        | Postgres            | MongoDB         | DynamoDB              |
 | ---------------- | ------------------- | --------------- | --------------------- |

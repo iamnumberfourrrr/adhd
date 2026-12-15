@@ -9,6 +9,7 @@ export default defineComponent({
   props: z.object({}),
   children: "markdown",
   interactive: false,
+  wide: true,
   example: `<x-cards>
 <x-card title="Auth service" href="https://github.com/acme/auth" tag="Go">
 Issues and verifies session tokens. Owned by Identity.

@@ -44,6 +44,7 @@ primitives:
   moss-650: "#44613f"
   moss-600: "#4d6648"
   green-700: "#0a7a2a"
+  green-800: "#07652a"
   green-100: "#d6ecd6"
   # Other light-mode hues
   amber-800: "#7a4800"
@@ -98,7 +99,7 @@ modes:
     color-text: moss-950
     color-text-muted: moss-700
     color-text-subtle: moss-600
-    color-accent: green-700
+    color-accent: green-800
     color-accent-fg: white
     color-accent-soft: green-100
     color-link: amber-800

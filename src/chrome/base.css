@@ -11,23 +11,38 @@ body {
   line-height: var(--line-height-body);
 }
 
-/* Layout */
+/*
+ * Layout. Prose keeps the Theme's measure at every width; the space beside it goes to wide content (tables, code,
+ * and Components flagged `wide`), which bleeds out by --adhd-bleed-start/end. Gutters are fluid.
+ *  - Default (phones, tablets, and Pages without a TOC): one centered column; wide content bleeds both ways.
+ *  - Wide screens with a TOC: TOC rail on the left, prose beside it, wide content bleeds right into the free track.
+ */
 .adhd-layout {
-  max-width: calc(var(--measure) + 18rem);
+  --adhd-gutter: clamp(1rem, 4vw, 3rem);
+  --adhd-bleed: clamp(0px, (100vw - 1rem - var(--measure) - 2 * var(--adhd-gutter)) / 2, 10rem);
+  --adhd-bleed-start: var(--adhd-bleed);
+  --adhd-bleed-end: var(--adhd-bleed);
+  max-width: calc(var(--measure) + 2 * var(--adhd-gutter));
   margin: 0 auto;
-  padding: var(--space-6) var(--space-5) var(--space-8);
+  padding: var(--space-6) var(--adhd-gutter) var(--space-8);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "header" "toc" "main";
-  column-gap: var(--space-8);
 }
 .adhd-header { grid-area: header; }
 .adhd-toc { grid-area: toc; }
 .adhd-doc { grid-area: main; max-width: var(--measure); min-width: 0; }
 @media (min-width: 70rem) {
   .adhd-layout.has-toc {
-    grid-template-columns: minmax(0, var(--measure)) 14rem;
-    grid-template-areas: "header header" "main toc";
+    --adhd-rail: 13rem;
+    --adhd-gap: var(--space-8);
+    --adhd-ext: clamp(0px, 100vw - 1rem - 2 * var(--adhd-gutter) - var(--adhd-rail) - var(--measure) - 2 * var(--adhd-gap), 20rem);
+    --adhd-bleed-start: 0px;
+    --adhd-bleed-end: calc(var(--adhd-ext) + var(--adhd-gap));
+    max-width: calc(var(--adhd-rail) + var(--measure) + 20rem + 2 * var(--adhd-gap) + 2 * var(--adhd-gutter));
+    grid-template-columns: var(--adhd-rail) minmax(0, var(--measure)) var(--adhd-ext);
+    grid-template-areas: ". header header" "toc main .";
+    column-gap: var(--adhd-gap);
   }
   .adhd-layout.has-toc .adhd-toc {
     position: sticky;
@@ -36,13 +51,18 @@ body {
     max-height: calc(100vh - var(--space-6));
     overflow-y: auto;
     border: 0;
-    border-left: var(--border-width) solid var(--color-border);
+    border-right: var(--border-width) solid var(--color-border);
     border-radius: 0;
-    padding: 0 0 0 var(--space-4);
+    padding: 0 var(--space-4) 0 0;
     margin: 0;
     background: transparent;
   }
 }
+
+/* Browser surfaces */
+::selection { background: var(--color-accent-soft); color: var(--color-text); }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+html { scrollbar-color: var(--color-border-strong) var(--color-bg); accent-color: var(--color-accent); }
 
 /* Header */
 .adhd-header { margin-bottom: var(--space-5); padding-bottom: var(--space-4); border-bottom: var(--border-width) solid var(--color-border); }
@@ -205,3 +225,10 @@ span.adhd-error > .adhd-error-title { display: inline; margin-right: var(--space
 .adhd-gallery-example > :last-child { margin-bottom: 0; }
 .adhd-gallery-source { margin-top: var(--space-3); font-size: var(--text-sm); }
 .adhd-gallery-source summary { cursor: pointer; color: var(--color-text-muted); }
+
+/* Wide content: last, so it wins over the typography rules above (same specificity). */
+.adhd-doc > :is(table, pre) {
+  margin-left: calc(-1 * var(--adhd-bleed-start));
+  margin-right: calc(-1 * var(--adhd-bleed-end));
+  max-width: none;
+}

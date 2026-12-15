@@ -86,6 +86,7 @@ export default defineComponent({
   }),
   children: "raw",
   interactive: false,
+  wide: true,
   example: `<x-diff lang="ts" view="split">
 --- a/src/session.ts
 +++ b/src/session.ts

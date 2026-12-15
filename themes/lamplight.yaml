@@ -1,0 +1,171 @@
+# Lamplight: night reading. Warm near-black page, candle-amber ink, Literata, soft depth. Dark-first; light Mode is a sepia day page. No blue anywhere.
+name: lamplight
+extends: base
+
+primitives:
+  # Lamp-lit darks (dark surfaces)
+  soot-1000: "#0d0a07"
+  soot-950: "#130f0b"
+  soot-900: "#18130e"
+  soot-850: "#1f1912"
+  soot-800: "#282017"
+  soot-700: "#3a2f22"
+  soot-600: "#7a6446"
+  # Candle-amber inks (text on dark)
+  candle-100: "#f3dfbd"
+  candle-200: "#dcc39b"
+  candle-300: "#bfa47d"
+  candle-400: "#a89070"
+  # Sepia day page (light surfaces)
+  sepia-0: "#faf2e1"
+  sepia-50: "#f4e8d0"
+  sepia-100: "#ecdec2"
+  sepia-200: "#e3d2b2"
+  sepia-300: "#d3bd96"
+  sepia-500: "#9c8259"
+  # Umber inks (text on the day page)
+  umber-950: "#2a1d11"
+  umber-800: "#4b3726"
+  umber-700: "#5c4630"
+  umber-650: "#664f37"
+  # Amber flame (accent)
+  amber-200: "#f7cc7e"
+  amber-300: "#f2b257"
+  amber-400: "#e89a3c"
+  amber-700: "#93520c"
+  amber-800: "#7c4508"
+  amber-900: "#3c2a12"
+  amber-100: "#f1d9ae"
+  # Honey, moss, ember, heather and rose (status, syntax, chart)
+  honey-300: "#e8d27a"
+  honey-700: "#6f5600"
+  moss-100: "#dfe2bf"
+  moss-300: "#b8c77d"
+  moss-700: "#4e6118"
+  moss-950: "#232812"
+  ember-100: "#f3d3c3"
+  ember-300: "#f2906c"
+  ember-700: "#9a3414"
+  ember-950: "#3a1a10"
+  heather-100: "#ecd7e0"
+  heather-300: "#d9a7c2"
+  heather-700: "#86406a"
+  heather-950: "#33202a"
+  rose-300: "#eba0a0"
+  rose-700: "#9a2f45"
+  copper-300: "#d79b6a"
+  copper-700: "#7d4524"
+  ochre-100: "#f0dcae"
+  ochre-300: "#e6b85a"
+  ochre-700: "#7d5300"
+  ochre-950: "#352812"
+
+shared:
+  font-body: '"Literata", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif'
+  font-heading: '"Literata", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif'
+  font-mono: '"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace'
+  font-weight-body: "400"
+  font-weight-heading: "600"
+  line-height-body: "1.75"
+  line-height-heading: "1.25"
+  text-xs: 0.8125rem
+  text-sm: 0.9375rem
+  text-base: 1.125rem
+  text-lg: 1.35rem
+  text-xl: 1.62rem
+  text-2xl: 1.944rem
+  text-3xl: 2.333rem
+  space-1: 0.25rem
+  space-2: 0.5rem
+  space-3: 0.875rem
+  space-4: 1.25rem
+  space-5: 1.875rem
+  space-6: 2.75rem
+  space-8: 4rem
+  radius-sm: 4px
+  radius-md: 8px
+  radius-lg: 14px
+  border-width: 1px
+  measure: 64ch
+
+modes:
+  light:
+    color-bg: sepia-50
+    color-surface: sepia-100
+    color-surface-raised: sepia-0
+    color-surface-sunken: sepia-200
+    color-border: sepia-300
+    color-border-strong: sepia-500
+    color-text: umber-950
+    color-text-muted: umber-700
+    color-text-subtle: umber-650
+    color-accent: amber-800
+    color-accent-fg: sepia-0
+    color-accent-soft: amber-100
+    color-link: amber-800
+    status-info: heather-700
+    status-info-soft: heather-100
+    status-success: moss-700
+    status-success-soft: moss-100
+    status-warning: ochre-700
+    status-warning-soft: ochre-100
+    status-danger: ember-700
+    status-danger-soft: ember-100
+    syntax-keyword: amber-800
+    syntax-string: moss-700
+    syntax-number: ember-700
+    syntax-comment: umber-650
+    syntax-function: honey-700
+    syntax-type: heather-700
+    syntax-variable: umber-950
+    syntax-constant: rose-700
+    syntax-operator: umber-800
+    syntax-punctuation: umber-700
+    chart-1: amber-700
+    chart-2: moss-700
+    chart-3: ember-700
+    chart-4: heather-700
+    chart-5: honey-700
+    chart-6: copper-700
+    shadow-sm: "0 1px 2px rgba(70, 45, 20, 0.08), 0 1px 3px rgba(70, 45, 20, 0.10)"
+    shadow-md: "0 2px 4px rgba(70, 45, 20, 0.06), 0 10px 28px rgba(70, 45, 20, 0.12)"
+  dark:
+    color-bg: soot-900
+    color-surface: soot-850
+    color-surface-raised: soot-800
+    color-surface-sunken: soot-950
+    color-border: soot-700
+    color-border-strong: soot-600
+    color-text: candle-100
+    color-text-muted: candle-200
+    color-text-subtle: candle-300
+    color-accent: amber-300
+    color-accent-fg: soot-1000
+    color-accent-soft: amber-900
+    color-link: amber-200
+    status-info: heather-300
+    status-info-soft: heather-950
+    status-success: moss-300
+    status-success-soft: moss-950
+    status-warning: ochre-300
+    status-warning-soft: ochre-950
+    status-danger: ember-300
+    status-danger-soft: ember-950
+    syntax-keyword: amber-400
+    syntax-string: moss-300
+    syntax-number: ember-300
+    syntax-comment: candle-400
+    syntax-function: honey-300
+    syntax-type: heather-300
+    syntax-variable: candle-100
+    syntax-constant: rose-300
+    syntax-operator: candle-200
+    syntax-punctuation: candle-300
+    chart-1: amber-300
+    chart-2: moss-300
+    chart-3: ember-300
+    chart-4: heather-300
+    chart-5: honey-300
+    chart-6: copper-300
+    shadow-sm: "0 1px 2px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.30)"
+    shadow-md: "0 2px 6px rgba(0, 0, 0, 0.40), 0 12px 32px rgba(0, 0, 0, 0.50)"

@@ -1,0 +1,167 @@
+# Blueprint: cyanotype for architecture docs. Prussian-blue ground, pale-cyan linework, IBM Plex, crisp corners.
+# Monochrome blue with one warm signal (safety amber, deepening to redline) for warnings and accent emphasis.
+# Dark-first; light Mode is drafting paper inked in blueprint blue.
+name: blueprint
+extends: base
+
+primitives:
+  # Prussian ground (dark surfaces)
+  prussian-950: "#081f3d"
+  prussian-900: "#0c2a50"
+  prussian-850: "#10325e"
+  prussian-800: "#143b6b"
+  # Cyan linework (borders and text on the ground)
+  line-500: "#4f80b3"
+  line-300: "#8fbfdc"
+  cyan-50: "#e8f7fc"
+  cyan-200: "#b8deee"
+  cyan-300: "#99c9e0"
+  cyan-400: "#6fd3ff"
+  ice-100: "#cdeeff"
+  aqua-200: "#a8ecda"
+  aqua-300: "#70e0c4"
+  cobalt-300: "#9cbcff"
+  steel-300: "#93b6cf"
+  # Drafting paper (light surfaces)
+  vellum-0: "#f9fbfc"
+  vellum-50: "#f0f4f6"
+  vellum-100: "#e6edf1"
+  vellum-200: "#dae4eb"
+  vellum-300: "#b5c8d7"
+  vellum-500: "#7090ad"
+  # Blueprint inks (text on paper)
+  ink-950: "#0a2648"
+  ink-800: "#163f72"
+  ink-700: "#28507f"
+  ink-650: "#3a5d86"
+  blue-700: "#1652a6"
+  blue-800: "#0f4590"
+  indigo-700: "#3a4cb0"
+  teal-700: "#0a6670"
+  teal-100: "#d4eceb"
+  blue-100: "#d9e6f5"
+  # Soft tints on the ground
+  cyan-950: "#123e66"
+  aqua-950: "#0f4250"
+  # The warm signal: safety amber deepening to redline
+  signal-100: "#f7e5c7"
+  signal-200: "#ffd18a"
+  signal-300: "#ffb547"
+  signal-700: "#935100"
+  signal-950: "#3d3420"
+  # Cyanotype wash: highlighted regions stay in the blueprint, the signal stays in the linework
+  wash-800: "#1a4b80"
+  redline-100: "#f6dcd4"
+  redline-300: "#ff8f73"
+  redline-700: "#b1361c"
+  redline-950: "#3e2630"
+
+shared:
+  font-body: '"IBM Plex Sans", "Helvetica Neue", Arial, system-ui, sans-serif'
+  font-heading: '"IBM Plex Sans", "Helvetica Neue", Arial, system-ui, sans-serif'
+  font-mono: '"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace'
+  font-weight-body: "400"
+  font-weight-heading: "600"
+  line-height-body: "1.55"
+  line-height-heading: "1.2"
+  text-xs: 0.75rem
+  text-sm: 0.8125rem
+  text-base: 0.9375rem
+  text-lg: 1.125rem
+  text-xl: 1.35rem
+  text-2xl: 1.62rem
+  text-3xl: 1.944rem
+  space-1: 0.25rem
+  space-2: 0.5rem
+  space-3: 0.75rem
+  space-4: 1rem
+  space-5: 1.5rem
+  space-6: 2rem
+  space-8: 3rem
+  radius-sm: 1px
+  radius-md: 2px
+  radius-lg: 3px
+  border-width: 1px
+  measure: 72ch
+
+modes:
+  light:
+    color-bg: vellum-50
+    color-surface: vellum-100
+    color-surface-raised: vellum-0
+    color-surface-sunken: vellum-200
+    color-border: vellum-300
+    color-border-strong: vellum-500
+    color-text: ink-950
+    color-text-muted: ink-700
+    color-text-subtle: ink-650
+    color-accent: signal-700
+    color-accent-fg: vellum-0
+    color-accent-soft: signal-100
+    color-link: blue-700
+    status-info: blue-700
+    status-info-soft: blue-100
+    status-success: teal-700
+    status-success-soft: teal-100
+    status-warning: signal-700
+    status-warning-soft: signal-100
+    status-danger: redline-700
+    status-danger-soft: redline-100
+    syntax-keyword: blue-700
+    syntax-string: teal-700
+    syntax-number: signal-700
+    syntax-comment: ink-650
+    syntax-function: blue-800
+    syntax-type: indigo-700
+    syntax-variable: ink-950
+    syntax-constant: redline-700
+    syntax-operator: ink-800
+    syntax-punctuation: ink-700
+    chart-1: blue-700
+    chart-2: signal-700
+    chart-3: teal-700
+    chart-4: ink-950
+    chart-5: indigo-700
+    chart-6: redline-700
+    shadow-sm: none
+    shadow-md: "0 0 0 1px rgba(22, 82, 166, 0.14), 0 4px 12px rgba(10, 38, 72, 0.08)"
+  dark:
+    color-bg: prussian-900
+    color-surface: prussian-850
+    color-surface-raised: prussian-800
+    color-surface-sunken: prussian-950
+    color-border: line-500
+    color-border-strong: line-300
+    color-text: cyan-50
+    color-text-muted: cyan-200
+    color-text-subtle: cyan-300
+    color-accent: signal-300
+    color-accent-fg: prussian-950
+    color-accent-soft: wash-800
+    color-link: cyan-400
+    status-info: cyan-400
+    status-info-soft: cyan-950
+    status-success: aqua-300
+    status-success-soft: aqua-950
+    status-warning: signal-300
+    status-warning-soft: signal-950
+    status-danger: redline-300
+    status-danger-soft: redline-950
+    syntax-keyword: cyan-400
+    syntax-string: aqua-200
+    syntax-number: signal-200
+    syntax-comment: steel-300
+    syntax-function: ice-100
+    syntax-type: cobalt-300
+    syntax-variable: cyan-50
+    syntax-constant: redline-300
+    syntax-operator: cyan-200
+    syntax-punctuation: cyan-300
+    chart-1: cyan-400
+    chart-2: signal-300
+    chart-3: aqua-300
+    chart-4: cyan-50
+    chart-5: cobalt-300
+    chart-6: redline-300
+    shadow-sm: none
+    shadow-md: "0 0 0 1px rgba(143, 191, 220, 0.30)"

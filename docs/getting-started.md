@@ -134,7 +134,7 @@ $ cat .adhd.yaml
 theme: paper
 </x-command>
 
-The bundled Themes are `base`, `familiar` (the default), `paper`, `swiss` and `terminal`. A Doc can still override the choice with `theme:` in its own frontmatter.
+The bundled Themes are `base`, `familiar` (the default), `paper`, `swiss`, `terminal`, `lamplight`, `blueprint`, `broadsheet`, `riso` and `legible`; the [Themes](themes.md) page says what each is made for. A Doc can still override the choice with `theme:` in its own frontmatter.
 
 ## 7. Promote it to the project
 

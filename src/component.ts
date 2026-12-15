@@ -51,6 +51,11 @@ export interface ComponentDefinition<S extends z.AnyZodObject = z.AnyZodObject, 
   /** A complete, valid usage example. */
   example: string;
   /**
+   * True for content that gains from width (maps, diagrams, charts, tables, code): on a Page it may extend past the
+   * prose measure into the space beside it. Prose-like Components leave it unset and keep the reading measure.
+   */
+  wide?: boolean;
+  /**
    * Optional async work done before the synchronous `render`, e.g. rendering a diagram into a cache that `render`
    * then reads. Callers run it through `prepareDoc`. It must not throw: record failures for `render` to report.
    */
@@ -108,12 +113,21 @@ async function discover(dir: string): Promise<Registry> {
     if (def.interactive !== (client !== undefined)) {
       throw new Error(`${folder}: interactive must be true exactly when client.js exists`);
     }
+    const style = existsSync(stylePath) ? readFileSync(stylePath, "utf8") : "";
     registry.set(name, {
       def,
-      style: existsSync(stylePath) ? readFileSync(stylePath, "utf8") : "",
+      style: def.wide ? `${style}\n${wideRule(name)}` : style,
       client,
       dir: folder,
     });
   }
   return registry;
+}
+
+/**
+ * Lets a top-level wide Component bleed past the prose column. The Page layout sets `--adhd-bleed-start/end` to the
+ * free space beside the measure (0 where there is none), so this one rule works at every width.
+ */
+function wideRule(name: string): string {
+  return `.adhd-doc > .x-${name} { margin-left: calc(-1 * var(--adhd-bleed-start, 0px)); margin-right: calc(-1 * var(--adhd-bleed-end, 0px)); max-width: none; }`;
 }

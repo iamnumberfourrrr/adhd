@@ -62,6 +62,7 @@ The fields of `ComponentDefinition` are fixed by `src/component.ts`:
 - `children` is `"markdown"` to receive rendered Markdown, or `"raw"` to receive the source text untouched.
 - `interactive` must be `true` exactly when a `client.js` file exists. Discovery throws if the two disagree.
 - `example` is a complete, valid usage. `test/components.test.ts` runs every example through `checkSource` and fails on any diagnostic.
+- `wide` is optional. Set it for content that gains from width, such as maps, diagrams, charts, tables and code. On a Page, a wide Component's root element (which must carry the class `x-<name>`) extends past the prose measure into the free space beside it, while prose keeps its measure. Leave it unset for prose-like Components.
 - `prepare` is optional async work that runs before `render`, such as rendering a diagram into the cache. It must not throw. Record the failure and let `render` report it.
 - `render` returns HTML built with the `html` tag, so interpolated values are escaped.
 

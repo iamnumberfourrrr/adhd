@@ -34,3 +34,71 @@
   source: "https://github.com/excalidraw/excalidraw/blob/15ca182333c47866f61f5d1167cc1453d4d6d3ac/packages/excalidraw/fonts/woff2/Excalifont/Excalifont-Regular.woff2 (version 1.000, last unsplit upstream file)"
   files:
     - { path: Excalifont-Regular.woff2, weight: "400", style: normal }
+
+- family: "Literata"
+  slug: literata
+  license: OFL-1.1
+  licenseFile: OFL.txt
+  source: "https://github.com/google/fonts/tree/99c71a05dd6b9e1224bd42d3ecef52ad91f72f65/ofl/literata (version 3.103, Literata[opsz,wght].ttf and Literata-Italic[opsz,wght].ttf, converted to woff2 and subset to Latin, punctuation, currency, arrows and math with axes kept)"
+  files:
+    - { path: Literata-Variable.woff2, weight: "200 900", style: normal }
+    - { path: Literata-Italic-Variable.woff2, weight: "200 900", style: italic }
+
+- family: "IBM Plex Sans"
+  slug: ibm-plex-sans
+  license: OFL-1.1
+  licenseFile: OFL.txt
+  source: "https://github.com/google/fonts/tree/99c71a05dd6b9e1224bd42d3ecef52ad91f72f65/ofl/ibmplexsans (version 3.201, IBMPlexSans[wdth,wght].ttf and IBMPlexSans-Italic[wdth,wght].ttf, converted to woff2 and subset to Latin, punctuation, currency, arrows and math with axes kept)"
+  files:
+    - { path: IBMPlexSans-Variable.woff2, weight: "100 700", style: normal }
+    - { path: IBMPlexSans-Italic-Variable.woff2, weight: "100 700", style: italic }
+
+- family: "IBM Plex Mono"
+  slug: ibm-plex-mono
+  license: OFL-1.1
+  licenseFile: OFL.txt
+  source: "https://github.com/google/fonts/tree/99c71a05dd6b9e1224bd42d3ecef52ad91f72f65/ofl/ibmplexmono (static IBMPlexMono-{Regular,Medium,SemiBold,Bold}{,Italic}.ttf, converted to woff2 and subset to Latin, punctuation, currency, arrows, math and box drawing)"
+  files:
+    - { path: IBMPlexMono-Regular.woff2, weight: "400", style: normal }
+    - { path: IBMPlexMono-Italic.woff2, weight: "400", style: italic }
+    - { path: IBMPlexMono-Medium.woff2, weight: "500", style: normal }
+    - { path: IBMPlexMono-MediumItalic.woff2, weight: "500", style: italic }
+    - { path: IBMPlexMono-SemiBold.woff2, weight: "600", style: normal }
+    - { path: IBMPlexMono-SemiBoldItalic.woff2, weight: "600", style: italic }
+    - { path: IBMPlexMono-Bold.woff2, weight: "700", style: normal }
+    - { path: IBMPlexMono-BoldItalic.woff2, weight: "700", style: italic }
+
+- family: "Newsreader"
+  slug: newsreader
+  license: OFL-1.1
+  licenseFile: OFL.txt
+  source: "https://github.com/google/fonts/tree/99c71a05dd6b9e1224bd42d3ecef52ad91f72f65/ofl/newsreader (version 1.003, Newsreader[opsz,wght].ttf and Newsreader-Italic[opsz,wght].ttf, converted to woff2 and subset to Latin, punctuation, currency, arrows and math with axes kept)"
+  files:
+    - { path: Newsreader-Variable.woff2, weight: "200 800", style: normal }
+    - { path: Newsreader-Italic-Variable.woff2, weight: "200 800", style: italic }
+
+- family: "Space Grotesk"
+  slug: space-grotesk
+  license: OFL-1.1
+  licenseFile: OFL.txt
+  source: "https://github.com/google/fonts/tree/99c71a05dd6b9e1224bd42d3ecef52ad91f72f65/ofl/spacegrotesk (version 2.000, SpaceGrotesk[wght].ttf, converted to woff2 and subset to Latin, punctuation, currency, arrows and math with axes kept; upstream has no italic)"
+  files:
+    - { path: SpaceGrotesk-Variable.woff2, weight: "300 700", style: normal }
+
+- family: "Atkinson Hyperlegible Next"
+  slug: atkinson-hyperlegible-next
+  license: OFL-1.1
+  licenseFile: OFL.txt
+  source: "https://github.com/google/fonts/tree/99c71a05dd6b9e1224bd42d3ecef52ad91f72f65/ofl/atkinsonhyperlegiblenext (version 2.001, AtkinsonHyperlegibleNext[wght].ttf and AtkinsonHyperlegibleNext-Italic[wght].ttf, converted to woff2 and subset to Latin, punctuation, currency, arrows and math with axes kept)"
+  files:
+    - { path: AtkinsonHyperlegibleNext-Variable.woff2, weight: "200 800", style: normal }
+    - { path: AtkinsonHyperlegibleNext-Italic-Variable.woff2, weight: "200 800", style: italic }
+
+- family: "Atkinson Hyperlegible Mono"
+  slug: atkinson-hyperlegible-mono
+  license: OFL-1.1
+  licenseFile: OFL.txt
+  source: "https://github.com/google/fonts/tree/99c71a05dd6b9e1224bd42d3ecef52ad91f72f65/ofl/atkinsonhyperlegiblemono (version 2.001, AtkinsonHyperlegibleMono[wght].ttf and AtkinsonHyperlegibleMono-Italic[wght].ttf, converted to woff2 and subset to Latin, punctuation, currency, arrows and math with axes kept)"
+  files:
+    - { path: AtkinsonHyperlegibleMono-Variable.woff2, weight: "200 800", style: normal }
+    - { path: AtkinsonHyperlegibleMono-Italic-Variable.woff2, weight: "200 800", style: italic }

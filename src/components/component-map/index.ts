@@ -16,6 +16,7 @@ export default defineComponent({
   }),
   children: "markdown",
   interactive: false,
+  wide: true,
   example: `<x-component-map caption="Checkout, as of December">
 <x-service name="Web app" kind="frontend" owner="Storefront team" tech="Next.js" uses="Orders API (place and track orders)">
 Cart, checkout form and order status pages.

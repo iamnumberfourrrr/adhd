@@ -1,11 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { MODED_TOKENS, SHARED_TOKENS } from "../src/theme/tokens.ts";
 
 const ROOT = join(import.meta.dir, "..");
-const STARTER_THEMES = ["paper", "swiss", "terminal"] as const;
 const MODES = ["light", "dark"] as const;
 
 type Mode = (typeof MODES)[number];
@@ -29,12 +28,27 @@ interface FontEntry {
 const COLOR_TOKEN = /^(color|status|syntax|chart)-/;
 const HEX = /^#[0-9a-f]{6}$/i;
 const AA = 4.5;
+/** WCAG AAA body text, required of Themes in `AAA_THEMES`. */
+const AAA = 7;
 /** WCAG 1.4.11 non-text contrast, for chart series against the page. */
 const NON_TEXT = 3;
 
 function loadTheme(name: string): ThemeFile {
   return parse(readFileSync(join(ROOT, "themes", `${name}.yaml`), "utf8")) as ThemeFile;
 }
+
+/**
+ * The designed Themes: every bundled Theme with its own palette that extends `base` directly.
+ * `base` is the root and `familiar` is `base` renamed, so neither is a design of its own.
+ */
+const DESIGNED_THEMES = readdirSync(join(ROOT, "themes"))
+  .filter((f) => f.endsWith(".yaml"))
+  .map((f) => loadTheme(f.slice(0, -".yaml".length)))
+  .filter((t) => t.extends === "base" && t.primitives !== undefined)
+  .map((t) => t.name)
+  .sort();
+/** Designed Themes whose body text and links must reach AAA on the page and surfaces. */
+const AAA_THEMES = new Set(["legible"]);
 
 const fonts = parse(readFileSync(join(ROOT, "assets/fonts/fonts.yaml"), "utf8")) as FontEntry[];
 
@@ -67,12 +81,18 @@ const TEXT_PAIRS: [fg: string, bg: string][] = [
     ["color-bg", "color-surface"].map((bg): [string, string] => [fg, bg]),
   ),
   ["color-accent-fg", "color-accent"],
+  // Components use the accent as text too (TL;DR and decision labels, card titles, tabs, summaries).
+  ...["color-bg", "color-surface", "color-accent-soft"].map((bg): [string, string] => ["color-accent", bg]),
 ];
 
 const SYNTAX_TOKENS = MODED_TOKENS.filter((t) => t.startsWith("syntax-"));
 const CHART_TOKENS = MODED_TOKENS.filter((t) => t.startsWith("chart-"));
 
-describe.each(STARTER_THEMES)("starter Theme %s", (name) => {
+test("finds the designed Themes", () => {
+  expect(DESIGNED_THEMES).toEqual(expect.arrayContaining(["paper", "swiss", "terminal"]));
+});
+
+describe.each(DESIGNED_THEMES)("designed Theme %s", (name) => {
   const theme = loadTheme(name);
 
   test("is named after its file and extends base", () => {
@@ -104,6 +124,18 @@ describe.each(STARTER_THEMES)("starter Theme %s", (name) => {
       expect({ fg, bg, ok: ratio >= AA, ratio }).toMatchObject({ fg, bg, ok: true });
     }
   });
+
+  if (AAA_THEMES.has(name)) {
+    test.each(MODES)("meets WCAG AAA for body text and links in %s", (mode) => {
+      const v = resolveMode(theme, mode);
+      for (const fg of ["color-text", "color-link"]) {
+        for (const bg of ["color-bg", "color-surface"]) {
+          const ratio = contrast(v[fg]!, v[bg]!);
+          expect({ fg, bg, ok: ratio >= AAA, ratio }).toMatchObject({ fg, bg, ok: true });
+        }
+      }
+    });
+  }
 
   test.each(MODES)("keeps syntax Tokens legible and distinct in %s", (mode) => {
     const v = resolveMode(theme, mode);
@@ -139,8 +171,9 @@ describe.each(STARTER_THEMES)("starter Theme %s", (name) => {
 });
 
 describe("bundled fonts", () => {
-  test("registers the serif, grotesk, mono and sketch families", () => {
-    expect(fonts.map((f) => f.family).sort()).toEqual(["Excalifont", "Inter", "JetBrains Mono", "Source Serif 4"]);
+  test("registers each family once with a unique slug", () => {
+    expect(new Set(fonts.map((f) => f.family)).size).toBe(fonts.length);
+    expect(new Set(fonts.map((f) => f.slug)).size).toBe(fonts.length);
   });
 
   test.each(fonts.map((f) => [f.family, f] as const))("%s files exist as woff2 with licence and source", (_, font) => {

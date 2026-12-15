@@ -77,6 +77,7 @@ export default defineComponent({
   props: z.object({ title: z.string().optional() }),
   children: "raw",
   interactive: false,
+  wide: true,
   example: `<x-schema title="Session">
 id: string — Opaque id, safe to log.
 user: object — Who the session belongs to.

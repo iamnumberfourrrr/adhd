@@ -264,6 +264,7 @@ export default defineComponent({
   }),
   children: "raw",
   interactive: false,
+  wide: true,
   example: `<x-chart type="line" caption="p95 checkout latency after the cache rollout" unit=" ms">
 | Week   | Web | Mobile |
 | ------ | --- | ------ |

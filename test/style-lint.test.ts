@@ -9,9 +9,11 @@ const SEMANTIC = new Set<string>([...MODED_TOKENS, ...SHARED_TOKENS]);
 const NAMED_COLORS =
   /(?<![-\w])(?:black|white|red|green|blue|yellow|orange|purple|pink|gray|grey|silver|maroon|navy|teal|olive|lime|aqua|fuchsia|cyan|magenta|brown|gold|indigo|violet)(?![-\w])/i;
 
-/** Problems in a stylesheet: raw colors, or `var(--x)` that is not a semantic Token. */
+/** Problems in a stylesheet: raw colors, or `var(--x)` that is not a semantic Token. Chrome layout variables
+ * (`--adhd-*`) are allowed only in the sheet that declares them; they carry geometry, never appearance. */
 function lint(css: string): string[] {
   const out: string[] = [];
+  const own = new Set([...css.matchAll(/(--adhd-[a-z0-9-]+)\s*:/g)].map((m) => m[1]!.slice(2)));
   const body = css.replace(/\/\*[\s\S]*?\*\//g, "");
   body.split("\n").forEach((line, i) => {
     const at = `line ${i + 1}`;
@@ -24,7 +26,7 @@ function lint(css: string): string[] {
       if (named) out.push(`${at}: named color ${named[0]}`);
     }
     for (const v of line.matchAll(/var\(\s*--([a-zA-Z0-9-]+)/g)) {
-      if (!SEMANTIC.has(v[1]!)) out.push(`${at}: var(--${v[1]}) is not a semantic Token`);
+      if (!SEMANTIC.has(v[1]!) && !own.has(v[1]!)) out.push(`${at}: var(--${v[1]}) is not a semantic Token`);
     }
   });
   return out;

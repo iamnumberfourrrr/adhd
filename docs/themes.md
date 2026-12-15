@@ -76,24 +76,23 @@ Every Theme must set the full Token list, either itself or through `extends`. Th
 
 A Token that no Theme in the chain sets is an error. Loading a Theme that leaves `font-heading` unset fails with `shared.font-heading: missing Token (no Theme in <name> sets it)`, and the message names the file.
 
-## The starter Themes
+## The bundled Themes
 
-adhd ships four Themes plus `familiar`, which is `base` with a three-line file. `base` is complete and every other Theme extends it. The table compares the values that change the look most.
+adhd ships ten Themes. `base` is complete and every other Theme extends it; `familiar` (the default) is `base` with a three-line file. The other eight each set every Token themselves, from a palette drawn from one use scene.
 
-<x-compare caption="Starter Themes compared on the values that change the look most">
-| Criterion | base | paper | swiss | terminal |
-| --- | --- | --- | --- | --- |
-| Body font | System UI stack | Source Serif 4 | Inter | JetBrains Mono |
-| Heading weight | 600 | 600 | 700 | 700 |
-| Body line height | 1.6 | 1.65 | 1.5 | 1.45 |
-| Base text size | 1rem | 1.125rem | 1rem | 0.875rem |
-| Measure | 72ch | 68ch | 66ch | 80ch |
-| Radius (md) | 6px | 6px | 2px | 0 |
-| Accent in light Mode | blue-600 | clay-600 | red-600 | green-700 |
-| Background in dark Mode | night-900 | ink-900 | grey-950 | crt-950 |
-</x-compare>
+| Theme | Made for | Type | Base size, leading | Measure | Corners |
+| --- | --- | --- | --- | --- | --- |
+| `base`, `familiar` | Anything; the look readers know from GitHub and Notion | System UI stack | 1rem, 1.6 | 72ch | 6px |
+| `paper` | Editorial reading on warm off-white | Source Serif 4 | 1.125rem, 1.65 | 68ch | 6px |
+| `swiss` | A strict grid, black and white with signal red | Inter | 1rem, 1.5 | 66ch | 2px |
+| `terminal` | Dense technical notes, phosphor green on near-black | JetBrains Mono | 0.875rem, 1.45 | 80ch | square |
+| `lamplight` | Reading at night: warm near-black, candle-amber ink, no blue at all | Literata | 1.125rem, 1.75 | 64ch | 8px |
+| `blueprint` | Architecture docs as cyanotype: Prussian blue, pale-cyan lines, one safety amber | IBM Plex Sans and Mono | 0.9375rem, 1.55 | 72ch | 2px |
+| `broadsheet` | A newspaper: ink on cool newsprint, heavy rules, one press red | Newsreader | 1.0625rem, 1.5 | 62ch | square |
+| `riso` | A risograph zine: fluorescent pink and federal blue on cream, overprint charts | Space Grotesk headings, Inter body | 1rem, 1.6 | 66ch | 14px, 2px rules |
+| `legible` | Accessibility first: AAA body text, colors that stay apart for red-green color-blind readers | Atkinson Hyperlegible Next and Mono | 1.1875rem, 1.75 | 64ch | 10px, 2px rules |
 
-`paper` is an editorial serif on warm off-white. `swiss` is a sans-serif grid with square-ish corners. `terminal` is monospace throughout, with a dense spacing scale and square corners.
+Every designed Theme is held to the same bar by `test/themes-starter.test.ts`: WCAG AA for text, links and the accent used as text in both Modes, distinct syntax and chart colors, and its fonts bundled. `legible` must also reach 7:1 for body text and links.
 
 ## Picking a Theme
 

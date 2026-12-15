@@ -18,6 +18,7 @@ export default defineComponent({
   }),
   children: "markdown",
   interactive: false,
+  wide: true,
   example: `<x-endpoint method="POST" path="/v1/users/{id}/sessions/rotate" summary="Rotate a user's session key">
 
 Invalidates every session of the user and issues a fresh token. Requires the \`sessions:admin\` scope.

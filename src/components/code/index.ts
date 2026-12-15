@@ -44,6 +44,7 @@ export default defineComponent({
   }),
   children: "raw",
   interactive: false,
+  wide: true,
   example: `<x-code lang="ts" title="src/session.ts" highlight="3-4" numbers>
 export async function rotate(store: KeyStore) {
   const next = await store.generate(); // [1]

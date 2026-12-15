@@ -1,0 +1,169 @@
+# Riso: a risograph zine. Fluorescent pink and federal-blue inks on cream stock, overprint mixes for charts,
+# Space Grotesk headlines over Inter, chunky corners and heavy rules, no shadows (ink does not cast any).
+# Dark Mode prints the same inks on midnight-blue stock.
+name: riso
+extends: base
+
+primitives:
+  # Cream stock (light surfaces)
+  cream-0: "#fcf8ee"
+  cream-50: "#f7f0e1"
+  cream-100: "#f0e6d0"
+  cream-200: "#e8dcc2"
+  # Federal blue ink
+  federal-950: "#141d45"
+  federal-900: "#1b2759"
+  federal-800: "#2a3670"
+  federal-700: "#2d4ea3"
+  federal-650: "#3e4a7c"
+  federal-600: "#465184"
+  federal-300: "#8ea6ff"
+  federal-100: "#dbe3fb"
+  federal-150: "#c3c8e4"
+  # Fluorescent pink ink
+  pink-100: "#ffd6ec"
+  pink-300: "#ff7ccb"
+  pink-400: "#ff5cb8"
+  pink-500: "#ff48b0"
+  pink-600: "#e8238f"
+  pink-700: "#b0126d"
+  pink-950: "#45163f"
+  # Yellow ink (prints on dark stock; on cream it only shows in overprints)
+  yellow-100: "#fff1a8"
+  yellow-300: "#ffe14d"
+  yellow-950: "#3d3416"
+  # Overprints: pink+blue, pink+yellow, blue+yellow, all three
+  purple-300: "#c39bff"
+  purple-600: "#7d45bf"
+  purple-700: "#6a35a6"
+  scarlet-300: "#ff8a5c"
+  scarlet-600: "#d63b22"
+  scarlet-700: "#b23016"
+  scarlet-950: "#40201a"
+  green-300: "#5fdc9f"
+  green-600: "#1d8a5c"
+  green-700: "#0f6e47"
+  green-100: "#d2f0df"
+  green-950: "#12382c"
+  aubergine-700: "#3b2a5e"
+  # Midnight stock (dark surfaces)
+  midnight-1000: "#0e1229"
+  midnight-950: "#151a36"
+  midnight-900: "#1c2244"
+  midnight-850: "#242b52"
+  midnight-700: "#3a4378"
+  # Cream inks on midnight
+  paper-100: "#f7f0e1"
+  paper-200: "#dcd4e6"
+  paper-300: "#b9b4d6"
+  paper-350: "#c9c3e0"
+
+shared:
+  font-body: '"Inter", "Helvetica Neue", Arial, system-ui, sans-serif'
+  font-heading: '"Space Grotesk", "Inter", "Helvetica Neue", Arial, system-ui, sans-serif'
+  font-mono: '"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace'
+  font-weight-body: "400"
+  font-weight-heading: "700"
+  line-height-body: "1.6"
+  line-height-heading: "1.05"
+  text-xs: 0.75rem
+  text-sm: 0.875rem
+  text-base: 1rem
+  text-lg: 1.333rem
+  text-xl: 1.777rem
+  text-2xl: 2.369rem
+  text-3xl: 3.157rem
+  space-1: 0.25rem
+  space-2: 0.5rem
+  space-3: 1rem
+  space-4: 1.25rem
+  space-5: 2rem
+  space-6: 2.5rem
+  space-8: 4rem
+  radius-sm: 6px
+  radius-md: 14px
+  radius-lg: 22px
+  border-width: 2px
+  measure: 66ch
+
+modes:
+  light:
+    color-bg: cream-50
+    color-surface: cream-100
+    color-surface-raised: cream-0
+    color-surface-sunken: cream-200
+    color-border: federal-150
+    color-border-strong: federal-700
+    color-text: federal-900
+    color-text-muted: federal-650
+    color-text-subtle: federal-600
+    color-accent: pink-700
+    color-accent-fg: cream-50
+    color-accent-soft: pink-100
+    color-link: federal-700
+    status-info: federal-700
+    status-info-soft: federal-100
+    status-success: green-700
+    status-success-soft: green-100
+    status-warning: scarlet-700
+    status-warning-soft: yellow-100
+    status-danger: pink-700
+    status-danger-soft: pink-100
+    syntax-keyword: pink-700
+    syntax-string: green-700
+    syntax-number: scarlet-700
+    syntax-comment: federal-650
+    syntax-function: federal-700
+    syntax-type: purple-700
+    syntax-variable: federal-900
+    syntax-constant: aubergine-700
+    syntax-operator: federal-800
+    syntax-punctuation: federal-600
+    chart-1: pink-600
+    chart-2: federal-700
+    chart-3: purple-600
+    chart-4: scarlet-600
+    chart-5: green-600
+    chart-6: aubergine-700
+    shadow-sm: none
+    shadow-md: none
+  dark:
+    color-bg: midnight-950
+    color-surface: midnight-900
+    color-surface-raised: midnight-850
+    color-surface-sunken: midnight-1000
+    color-border: midnight-700
+    color-border-strong: pink-400
+    color-text: paper-100
+    color-text-muted: paper-200
+    color-text-subtle: paper-300
+    color-accent: pink-400
+    color-accent-fg: federal-950
+    color-accent-soft: pink-950
+    color-link: yellow-300
+    status-info: federal-300
+    status-info-soft: federal-800
+    status-success: green-300
+    status-success-soft: green-950
+    status-warning: yellow-300
+    status-warning-soft: yellow-950
+    status-danger: scarlet-300
+    status-danger-soft: scarlet-950
+    syntax-keyword: pink-300
+    syntax-string: green-300
+    syntax-number: yellow-300
+    syntax-comment: paper-300
+    syntax-function: federal-300
+    syntax-type: purple-300
+    syntax-variable: paper-100
+    syntax-constant: scarlet-300
+    syntax-operator: paper-200
+    syntax-punctuation: paper-350
+    chart-1: pink-400
+    chart-2: federal-300
+    chart-3: purple-300
+    chart-4: scarlet-300
+    chart-5: yellow-300
+    chart-6: green-300
+    shadow-sm: none
+    shadow-md: none

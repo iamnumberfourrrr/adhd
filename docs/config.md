@@ -30,7 +30,7 @@ Frontmatter overrides only `theme`, `chrome` and `diagrams`. Setting `serve`, `b
 ## Config keys
 
 <x-schema title="Config keys (.adhd.yaml or $ADHD_HOME/config.yaml)">
-theme: string — Theme name. Default `familiar`. The bundled Themes are base, familiar, paper, swiss and terminal.
+theme: string — Theme name. Default `familiar`. The bundled Themes are base, familiar, paper, swiss, terminal, lamplight, blueprint, broadsheet, riso and legible; your own go in `$ADHD_HOME/themes/`.
 chrome: object — Chrome shown around a Page.
 chrome.header: boolean — Show the header with the title, Status and date. Default `true`.
 chrome.toc: boolean or object — Table of contents. `false` hides it; `true` or an object enables it.

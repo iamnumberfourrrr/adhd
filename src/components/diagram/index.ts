@@ -12,6 +12,7 @@ export default defineComponent({
   }),
   children: "raw",
   interactive: false,
+  wide: true,
   example: `<x-diagram caption="Checkout: the payment call is the only synchronous hop">
 sequenceDiagram
   participant B as Browser

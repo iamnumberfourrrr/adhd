@@ -125,7 +125,7 @@ sequenceDiagram
   S->>P: Theme CSS and renderPage
   P-->>S: complete Page
   S-->>B: 200 with live reload
-  Note over B,S: on save, fs.watch makes Serve push a reload event
+  Note over B,S: on save, Serve pushes a reload
 </x-diagram>
 
 In order:

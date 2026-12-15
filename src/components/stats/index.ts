@@ -11,6 +11,7 @@ export default defineComponent({
   }),
   children: "markdown",
   interactive: false,
+  wide: true,
   example: `<x-stats caption="Checkout, November vs October">
 <x-stat label="Conversion" value="3.8%" delta="+0.4 pp" trend="3.1, 3.3, 3.2, 3.4, 3.6, 3.8" />
 <x-stat label="p95 latency" value="420 ms" delta="-80 ms" better="down" trend="510, 495, 500, 470, 450, 420" />
