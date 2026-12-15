@@ -1,0 +1,48 @@
+.x-command {
+  margin: var(--space-5) 0;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  overflow: hidden;
+}
+.x-command-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  border-bottom: var(--border-width) solid var(--color-border);
+  background: var(--color-surface);
+}
+.x-command-cwd {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.x-command-copy {
+  font: inherit;
+  font-size: var(--text-xs);
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text-muted);
+  background: var(--color-surface-raised);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.x-command-copy:hover { color: var(--color-text); border-color: var(--color-border-strong); }
+.x-command-copy[hidden] { display: none; }
+.adhd-doc .x-command-pre {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow-x: auto;
+  line-height: 1.5;
+}
+.x-command-prompt { color: var(--color-text-subtle); user-select: none; }
+.x-command-output { color: var(--color-text-muted); }
+.x-command-clipboard { position: fixed; top: 0; left: 0; opacity: 0; pointer-events: none; }

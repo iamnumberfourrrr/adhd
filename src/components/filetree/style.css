@@ -1,0 +1,30 @@
+.x-filetree {
+  margin: var(--space-5) 0;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  overflow: hidden;
+}
+.x-filetree-title {
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  background: var(--color-surface-sunken);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+.x-filetree-body { padding: var(--space-3) var(--space-4); overflow-x: auto; }
+.adhd-doc .x-filetree ul { list-style: none; margin: 0; padding: 0; }
+.adhd-doc .x-filetree ul ul {
+  margin-left: 0.6ch;
+  padding-left: var(--space-4);
+  border-left: var(--border-width) solid var(--color-border);
+}
+.adhd-doc .x-filetree li { margin: 0; line-height: 1.7; }
+.x-filetree-entry { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); align-items: baseline; }
+.x-filetree-name { white-space: nowrap; }
+.x-filetree-dir > .x-filetree-entry > .x-filetree-name { font-weight: var(--font-weight-heading); color: var(--color-accent); }
+.x-filetree-file > .x-filetree-entry > .x-filetree-name { color: var(--color-text); }
+.x-filetree-note { font-family: var(--font-body); color: var(--color-text-muted); }
+.x-filetree-note::before { content: "— "; color: var(--color-text-subtle); }

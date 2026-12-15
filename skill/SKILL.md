@@ -24,7 +24,13 @@ You write content only. Appearance comes from the Theme: never write CSS, `<styl
 
 ## Recipes
 
-No Recipes yet: pick Components from the list below.
+Start from the Recipe that matches the request: copy its skeleton and use the Components it names.
+
+| Recipe | Use for | Components |
+| --- | --- | --- |
+| [API reference](recipes/api.md) | Reference for an HTTP API, listing each endpoint with its parameters, request and response bodies, and examples. | `tldr`, `callout`, `endpoint`, `schema`, `code`, `command` |
+| [Runbook](recipes/runbook.md) | Step-by-step operational procedures someone runs under pressure, like deploys, rotations, restores and incident fixes. | `tldr`, `callout`, `command`, `code`, `badge` |
+| [Code walkthrough](recipes/walkthrough.md) | Explaining how a piece of code works, or a change to it, by reading through the real source in order. | `tldr`, `filetree`, `code`, `diff`, `callout` |
 
 ## Components
 
@@ -32,4 +38,10 @@ No Recipes yet: pick Components from the list below.
 | --- | --- |
 | `<x-badge>` | Label a short inline fact, like a version, state or owner, inside a sentence, table cell or heading. |
 | `<x-callout>` | Draw attention to a caveat, tip or risk the reader must not miss. |
+| `<x-code>` | Show source code with highlighting, a filename, marked lines or numbered notes; use diff for changes, command for shell to run. |
+| `<x-command>` | Give the reader a shell command to run, with a copy button and optional expected output; use code for scripts to read, not run. |
+| `<x-diff>` | Show a change to code as before/after from a unified diff; use code for code that is not a change. |
+| `<x-endpoint>` | Document one HTTP API endpoint: method, path, summary, then its parameters and responses as Markdown tables (and schema for bodies). |
+| `<x-filetree>` | Show where files live in a directory, one indented path per line with an optional `# note`. |
+| `<x-schema>` | List the fields of a data shape (request/response body, config, event) with type, required and description; dotted names nest. |
 | `<x-tldr>` | Open a Doc with the two or three sentences a busy reader needs; the index uses it as the summary. |

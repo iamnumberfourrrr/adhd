@@ -1,0 +1,53 @@
+.x-schema {
+  margin: var(--space-5) 0;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.x-schema-title {
+  padding: var(--space-2) var(--space-4);
+  font-family: var(--font-heading);
+  font-weight: var(--font-weight-heading);
+  font-size: var(--text-sm);
+  background: var(--color-surface);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+.x-schema-scroll { overflow-x: auto; }
+.adhd-doc .x-schema-table {
+  display: table;
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.adhd-doc .x-schema-table th,
+.adhd-doc .x-schema-table td {
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-bottom: var(--border-width) solid var(--color-border);
+  vertical-align: top;
+  text-align: left;
+}
+.adhd-doc .x-schema-table tbody tr:last-child td { border-bottom: 0; }
+.adhd-doc .x-schema-table th {
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-subtle);
+  background: var(--color-surface);
+}
+.x-schema-name { white-space: nowrap; }
+.adhd-doc .x-schema-table code { padding: 0; background: transparent; }
+.x-schema-name code { color: var(--color-text); font-weight: var(--font-weight-heading); }
+.x-schema-parent { color: var(--color-text-subtle); font-weight: var(--font-weight-body); }
+.x-schema-type code { color: var(--syntax-type); }
+.x-schema-required {
+  margin-left: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--status-danger);
+}
+.x-schema-desc { color: var(--color-text-muted); }
+.adhd-doc .x-schema-table .x-schema-depth-1 td.x-schema-name { padding-left: calc(var(--space-3) + var(--space-4)); }
+.adhd-doc .x-schema-table .x-schema-depth-2 td.x-schema-name { padding-left: calc(var(--space-3) + var(--space-4) * 2); }
+.adhd-doc .x-schema-table .x-schema-depth-3 td.x-schema-name { padding-left: calc(var(--space-3) + var(--space-4) * 3); }
+.adhd-doc .x-schema-table .x-schema-depth-4 td.x-schema-name { padding-left: calc(var(--space-3) + var(--space-4) * 4); }
