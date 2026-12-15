@@ -1,0 +1,157 @@
+import { describe, expect, test } from "bun:test";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parse } from "yaml";
+import { MODED_TOKENS, SHARED_TOKENS } from "../src/theme/tokens.ts";
+
+const ROOT = join(import.meta.dir, "..");
+const STARTER_THEMES = ["paper", "swiss", "terminal"] as const;
+const MODES = ["light", "dark"] as const;
+
+type Mode = (typeof MODES)[number];
+type Values = Record<string, string | number>;
+interface ThemeFile {
+  name: string;
+  extends?: string;
+  primitives: Record<string, string>;
+  shared: Values;
+  modes: Record<Mode, Values>;
+}
+interface FontEntry {
+  family: string;
+  slug: string;
+  license: string;
+  licenseFile: string;
+  source: string;
+  files: { path: string; weight: string; style: string }[];
+}
+
+const COLOR_TOKEN = /^(color|status|syntax|chart)-/;
+const HEX = /^#[0-9a-f]{6}$/i;
+const AA = 4.5;
+/** WCAG 1.4.11 non-text contrast, for chart series against the page. */
+const NON_TEXT = 3;
+
+function loadTheme(name: string): ThemeFile {
+  return parse(readFileSync(join(ROOT, "themes", `${name}.yaml`), "utf8")) as ThemeFile;
+}
+
+const fonts = parse(readFileSync(join(ROOT, "assets/fonts/fonts.yaml"), "utf8")) as FontEntry[];
+
+/** Resolves one Mode of a Theme against its own primitives; a value equal to a primitive name is a reference. */
+function resolveMode(theme: ThemeFile, mode: Mode): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [token, value] of Object.entries(theme.modes[mode])) {
+    const raw = String(value);
+    out[token] = theme.primitives[raw] ?? raw;
+  }
+  return out;
+}
+
+function luminance(hex: string): number {
+  const channel = (i: number) => {
+    const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+}
+
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** The text/background pairs every starter Theme must keep at WCAG AA. */
+const TEXT_PAIRS: [fg: string, bg: string][] = [
+  ...["color-text", "color-text-muted", "color-link"].flatMap((fg) =>
+    ["color-bg", "color-surface"].map((bg): [string, string] => [fg, bg]),
+  ),
+  ["color-accent-fg", "color-accent"],
+];
+
+const SYNTAX_TOKENS = MODED_TOKENS.filter((t) => t.startsWith("syntax-"));
+const CHART_TOKENS = MODED_TOKENS.filter((t) => t.startsWith("chart-"));
+
+describe.each(STARTER_THEMES)("starter Theme %s", (name) => {
+  const theme = loadTheme(name);
+
+  test("is named after its file and extends base", () => {
+    expect(theme.name).toBe(name);
+    expect(theme.extends).toBe("base");
+  });
+
+  test("sets every shared Token and no unknown ones", () => {
+    expect(Object.keys(theme.shared).sort()).toEqual([...SHARED_TOKENS].sort());
+    for (const token of SHARED_TOKENS) expect(String(theme.shared[token]).trim()).not.toBe("");
+  });
+
+  test.each(MODES)("sets every moded Token in %s, colors via resolvable hex primitives", (mode) => {
+    const values = theme.modes[mode];
+    expect(Object.keys(values).sort()).toEqual([...MODED_TOKENS].sort());
+    for (const token of MODED_TOKENS) {
+      const raw = String(values[token]);
+      expect(raw.trim()).not.toBe("");
+      if (!COLOR_TOKEN.test(token)) continue;
+      expect({ token, ref: raw, resolved: raw in theme.primitives }).toEqual({ token, ref: raw, resolved: true });
+      expect(theme.primitives[raw]).toMatch(HEX);
+    }
+  });
+
+  test.each(MODES)("meets WCAG AA for text pairs in %s", (mode) => {
+    const v = resolveMode(theme, mode);
+    for (const [fg, bg] of TEXT_PAIRS) {
+      const ratio = contrast(v[fg]!, v[bg]!);
+      expect({ fg, bg, ok: ratio >= AA, ratio }).toMatchObject({ fg, bg, ok: true });
+    }
+  });
+
+  test.each(MODES)("keeps syntax Tokens legible and distinct in %s", (mode) => {
+    const v = resolveMode(theme, mode);
+    for (const token of SYNTAX_TOKENS) {
+      for (const bg of ["color-bg", "color-surface", "color-surface-sunken"]) {
+        const ratio = contrast(v[token]!, v[bg]!);
+        expect({ token, bg, ok: ratio >= AA, ratio }).toMatchObject({ token, bg, ok: true });
+      }
+    }
+    const colors = SYNTAX_TOKENS.map((t) => v[t]!.toLowerCase());
+    expect(new Set(colors).size).toBe(colors.length);
+  });
+
+  test.each(MODES)("keeps chart Tokens visible and distinct in %s", (mode) => {
+    const v = resolveMode(theme, mode);
+    for (const token of CHART_TOKENS) {
+      for (const bg of ["color-bg", "color-surface"]) {
+        const ratio = contrast(v[token]!, v[bg]!);
+        expect({ token, bg, ok: ratio >= NON_TEXT, ratio }).toMatchObject({ token, bg, ok: true });
+      }
+    }
+    const colors = CHART_TOKENS.map((t) => v[t]!.toLowerCase());
+    expect(new Set(colors).size).toBe(colors.length);
+  });
+
+  test("names a bundled family first in every font stack", () => {
+    const families = new Set(fonts.map((f) => f.family));
+    for (const token of ["font-body", "font-heading", "font-mono"] as const) {
+      const first = String(theme.shared[token]).split(",")[0]!.trim().replace(/^["']|["']$/g, "");
+      expect({ token, first, registered: families.has(first) }).toEqual({ token, first, registered: true });
+    }
+  });
+});
+
+describe("bundled fonts", () => {
+  test("registers the serif, grotesk, mono and sketch families", () => {
+    expect(fonts.map((f) => f.family).sort()).toEqual(["Excalifont", "Inter", "JetBrains Mono", "Source Serif 4"]);
+  });
+
+  test.each(fonts.map((f) => [f.family, f] as const))("%s files exist as woff2 with licence and source", (_, font) => {
+    expect(font.license).toMatch(/^(OFL-1\.1|Apache-2\.0)$/);
+    expect(font.source).toMatch(/^https:\/\//);
+    expect(font.files.length).toBeGreaterThan(0);
+    const dir = join(ROOT, "assets/fonts", font.slug);
+    expect(existsSync(join(dir, font.licenseFile))).toBe(true);
+    for (const file of font.files) {
+      const bytes = readFileSync(join(dir, file.path));
+      expect(bytes.subarray(0, 4).toString("latin1")).toBe("wOF2");
+    }
+  });
+});

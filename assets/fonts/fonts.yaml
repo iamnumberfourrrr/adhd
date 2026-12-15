@@ -1,0 +1,36 @@
+# Bundled open-licence web fonts. Themes reference these only by `family`
+# inside their font-* token stacks. Paths are relative to assets/fonts/<slug>/.
+- family: "Source Serif 4"
+  slug: source-serif-4
+  license: OFL-1.1
+  licenseFile: LICENSE.md
+  source: "https://github.com/adobe-fonts/source-serif/releases/download/4.005R/source-serif-4.005_WOFF2.zip (release 4.005R, VAR/*.ttf.woff2)"
+  files:
+    - { path: SourceSerif4Variable-Roman.ttf.woff2, weight: "200 900", style: normal }
+    - { path: SourceSerif4Variable-Italic.ttf.woff2, weight: "200 900", style: italic }
+
+- family: "Inter"
+  slug: inter
+  license: OFL-1.1
+  licenseFile: OFL.txt
+  source: "https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip (release v4.1, web/InterVariable*.woff2)"
+  files:
+    - { path: InterVariable.woff2, weight: "100 900", style: normal }
+    - { path: InterVariable-Italic.woff2, weight: "100 900", style: italic }
+
+- family: "JetBrains Mono"
+  slug: jetbrains-mono
+  license: OFL-1.1
+  licenseFile: OFL.txt
+  source: "https://github.com/JetBrains/JetBrainsMono/tree/02bb50b082dad9ef8a0f33ac393839202b760223/fonts/webfonts (version 2.305, JetBrainsMono[wght].woff2 and JetBrainsMono-Italic[wght].woff2, renamed)"
+  files:
+    - { path: JetBrainsMono-Variable.woff2, weight: "100 800", style: normal }
+    - { path: JetBrainsMono-Italic-Variable.woff2, weight: "100 800", style: italic }
+
+- family: "Excalifont"
+  slug: excalifont
+  license: OFL-1.1
+  licenseFile: OFL.txt
+  source: "https://github.com/excalidraw/excalidraw/blob/15ca182333c47866f61f5d1167cc1453d4d6d3ac/packages/excalidraw/fonts/woff2/Excalifont/Excalifont-Regular.woff2 (version 1.000, last unsplit upstream file)"
+  files:
+    - { path: Excalifont-Regular.woff2, weight: "400", style: normal }

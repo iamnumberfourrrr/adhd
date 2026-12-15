@@ -1,0 +1,168 @@
+# Swiss: neutral grotesk, strict 1.25 scale on an 8px grid, black and white with one signal red, minimal radius.
+name: swiss
+extends: base
+
+primitives:
+  # Neutral greys
+  white: "#ffffff"
+  grey-50: "#f5f5f5"
+  grey-100: "#ebebeb"
+  grey-200: "#d4d4d4"
+  grey-300: "#bdbdbd"
+  grey-400: "#a3a3a3"
+  grey-450: "#8f8f8f"
+  grey-500: "#737373"
+  grey-600: "#525252"
+  grey-700: "#3d3d3d"
+  grey-800: "#2e2e2e"
+  grey-850: "#212121"
+  grey-900: "#171717"
+  grey-950: "#0a0a0a"
+  black: "#000000"
+  # Signal red (the one accent)
+  red-50: "#fde8e8"
+  red-400: "#ff5a4f"
+  red-500: "#ff3b30"
+  red-600: "#d0021b"
+  red-950: "#3a0b0b"
+  # Status hues
+  blue-50: "#e6eefa"
+  blue-400: "#6ea0ff"
+  blue-700: "#0047bb"
+  blue-950: "#0d1c33"
+  green-50: "#e3f2ea"
+  green-400: "#4cc38a"
+  green-700: "#00703c"
+  green-950: "#0c2418"
+  amber-50: "#fbf0dc"
+  amber-400: "#f5b740"
+  amber-700: "#8a5300"
+  amber-950: "#2d2109"
+  crimson-50: "#fbe5e8"
+  crimson-400: "#ff7b8a"
+  crimson-700: "#a8001c"
+  crimson-950: "#33101a"
+  # Syntax and chart hues
+  violet-400: "#b799ff"
+  violet-700: "#5b2bb5"
+  teal-400: "#3cc6d9"
+  teal-700: "#006b80"
+  orange-400: "#ffa24c"
+  orange-700: "#a34000"
+  orange-600: "#c26a00"
+  blue-500: "#4d8dff"
+  blue-600: "#0057d9"
+  green-500: "#2fc27a"
+  green-600: "#00a05a"
+  violet-500: "#a98bff"
+  violet-600: "#7a3cc4"
+
+shared:
+  font-body: '"Inter", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif'
+  font-heading: '"Inter", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif'
+  font-mono: '"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace'
+  font-weight-body: "400"
+  font-weight-heading: "700"
+  line-height-body: "1.5"
+  line-height-heading: "1.1"
+  text-xs: 0.75rem
+  text-sm: 0.875rem
+  text-base: 1rem
+  text-lg: 1.25rem
+  text-xl: 1.5625rem
+  text-2xl: 1.953rem
+  text-3xl: 2.441rem
+  space-1: 0.25rem
+  space-2: 0.5rem
+  space-3: 0.75rem
+  space-4: 1rem
+  space-5: 1.5rem
+  space-6: 2rem
+  space-8: 3rem
+  radius-sm: "0"
+  radius-md: 2px
+  radius-lg: 4px
+  border-width: 1px
+  measure: 66ch
+
+modes:
+  light:
+    color-bg: white
+    color-surface: grey-50
+    color-surface-raised: white
+    color-surface-sunken: grey-100
+    color-border: grey-200
+    color-border-strong: grey-950
+    color-text: grey-950
+    color-text-muted: grey-600
+    color-text-subtle: grey-500
+    color-accent: red-600
+    color-accent-fg: white
+    color-accent-soft: red-50
+    color-link: red-600
+    status-info: blue-700
+    status-info-soft: blue-50
+    status-success: green-700
+    status-success-soft: green-50
+    status-warning: amber-700
+    status-warning-soft: amber-50
+    status-danger: crimson-700
+    status-danger-soft: crimson-50
+    syntax-keyword: red-600
+    syntax-string: green-700
+    syntax-number: blue-700
+    syntax-comment: grey-600
+    syntax-function: violet-700
+    syntax-type: teal-700
+    syntax-variable: grey-950
+    syntax-constant: orange-700
+    syntax-operator: grey-700
+    syntax-punctuation: grey-800
+    chart-1: red-600
+    chart-2: grey-950
+    chart-3: blue-600
+    chart-4: green-600
+    chart-5: orange-600
+    chart-6: violet-600
+    shadow-sm: "0 1px 0 rgba(0, 0, 0, 0.08)"
+    shadow-md: "0 2px 8px rgba(0, 0, 0, 0.12)"
+  dark:
+    color-bg: grey-950
+    color-surface: grey-900
+    color-surface-raised: grey-850
+    color-surface-sunken: black
+    color-border: grey-800
+    color-border-strong: grey-50
+    color-text: grey-50
+    color-text-muted: grey-400
+    color-text-subtle: grey-450
+    color-accent: red-500
+    color-accent-fg: grey-950
+    color-accent-soft: red-950
+    color-link: red-400
+    status-info: blue-400
+    status-info-soft: blue-950
+    status-success: green-400
+    status-success-soft: green-950
+    status-warning: amber-400
+    status-warning-soft: amber-950
+    status-danger: crimson-400
+    status-danger-soft: crimson-950
+    syntax-keyword: red-400
+    syntax-string: green-400
+    syntax-number: blue-400
+    syntax-comment: grey-450
+    syntax-function: violet-400
+    syntax-type: teal-400
+    syntax-variable: grey-100
+    syntax-constant: orange-400
+    syntax-operator: grey-300
+    syntax-punctuation: grey-400
+    chart-1: red-500
+    chart-2: grey-50
+    chart-3: blue-500
+    chart-4: green-500
+    chart-5: orange-400
+    chart-6: violet-500
+    shadow-sm: "0 1px 0 rgba(0, 0, 0, 0.6)"
+    shadow-md: "0 2px 8px rgba(0, 0, 0, 0.7)"

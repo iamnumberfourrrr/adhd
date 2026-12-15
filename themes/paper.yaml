@@ -1,0 +1,170 @@
+# Paper: editorial serif on warm off-white, generous measure, soft shadows, muted clay accent.
+name: paper
+extends: base
+
+primitives:
+  # Warm paper neutrals (light surfaces)
+  paper-0: "#fffdf8"
+  paper-50: "#fbf8f1"
+  paper-100: "#f4eee2"
+  paper-200: "#ebe3d3"
+  paper-300: "#dcd1bc"
+  paper-400: "#c2b498"
+  # Warm ink neutrals (text, dark surfaces)
+  ink-200: "#ede6da"
+  ink-300: "#c4b9aa"
+  ink-400: "#9c9183"
+  ink-500: "#7a6e62"
+  ink-600: "#5c5248"
+  ink-700: "#4a4139"
+  ink-750: "#3a332d"
+  ink-800: "#2d2823"
+  ink-850: "#24201c"
+  ink-900: "#1c1917"
+  ink-950: "#141210"
+  # Muted clay accent
+  clay-100: "#f3e2d6"
+  clay-300: "#e3a17c"
+  clay-600: "#9b4a2b"
+  clay-700: "#843d22"
+  clay-900: "#3d2a20"
+  # Status hues
+  blue-100: "#e2eaf1"
+  blue-300: "#97bcdc"
+  blue-700: "#2e5c86"
+  blue-950: "#1e2a35"
+  moss-100: "#e3ecdc"
+  moss-300: "#a5c993"
+  moss-700: "#3f6a33"
+  moss-950: "#202b1d"
+  ochre-100: "#f5e8cc"
+  ochre-300: "#e3bb66"
+  ochre-700: "#865600"
+  ochre-950: "#382b14"
+  brick-100: "#f5dfda"
+  brick-300: "#ee978e"
+  brick-700: "#a4302a"
+  brick-950: "#3a201d"
+  # Syntax and chart hues
+  plum-300: "#e39cbe"
+  plum-700: "#8b3a5e"
+  olive-300: "#b9cf80"
+  olive-700: "#4e6a1c"
+  amber-300: "#f0aa6a"
+  amber-700: "#9a4a0e"
+  teal-300: "#84cdc4"
+  teal-700: "#16615f"
+  violet-300: "#c6acf0"
+  violet-700: "#6a40a0"
+  gold-300: "#e6c15c"
+  gold-600: "#a37508"
+
+shared:
+  font-body: '"Source Serif 4", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif'
+  font-heading: '"Source Serif 4", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif'
+  font-mono: '"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace'
+  font-weight-body: "400"
+  font-weight-heading: "600"
+  line-height-body: "1.65"
+  line-height-heading: "1.2"
+  text-xs: 0.8125rem
+  text-sm: 0.9375rem
+  text-base: 1.125rem
+  text-lg: 1.3125rem
+  text-xl: 1.625rem
+  text-2xl: 2.0625rem
+  text-3xl: 2.625rem
+  space-1: 0.25rem
+  space-2: 0.5rem
+  space-3: 0.875rem
+  space-4: 1.25rem
+  space-5: 1.75rem
+  space-6: 2.5rem
+  space-8: 3.5rem
+  radius-sm: 3px
+  radius-md: 6px
+  radius-lg: 10px
+  border-width: 1px
+  measure: 68ch
+
+modes:
+  light:
+    color-bg: paper-50
+    color-surface: paper-100
+    color-surface-raised: paper-0
+    color-surface-sunken: paper-200
+    color-border: paper-300
+    color-border-strong: paper-400
+    color-text: ink-900
+    color-text-muted: ink-600
+    color-text-subtle: ink-500
+    color-accent: clay-600
+    color-accent-fg: paper-0
+    color-accent-soft: clay-100
+    color-link: clay-700
+    status-info: blue-700
+    status-info-soft: blue-100
+    status-success: moss-700
+    status-success-soft: moss-100
+    status-warning: ochre-700
+    status-warning-soft: ochre-100
+    status-danger: brick-700
+    status-danger-soft: brick-100
+    syntax-keyword: plum-700
+    syntax-string: olive-700
+    syntax-number: amber-700
+    syntax-comment: ink-600
+    syntax-function: blue-700
+    syntax-type: teal-700
+    syntax-variable: ink-900
+    syntax-constant: violet-700
+    syntax-operator: ink-700
+    syntax-punctuation: ink-750
+    chart-1: clay-600
+    chart-2: blue-700
+    chart-3: olive-700
+    chart-4: gold-600
+    chart-5: violet-700
+    chart-6: teal-700
+    shadow-sm: "0 1px 2px rgba(60, 40, 20, 0.06), 0 1px 3px rgba(60, 40, 20, 0.08)"
+    shadow-md: "0 2px 4px rgba(60, 40, 20, 0.05), 0 8px 24px rgba(60, 40, 20, 0.10)"
+  dark:
+    color-bg: ink-900
+    color-surface: ink-850
+    color-surface-raised: ink-800
+    color-surface-sunken: ink-950
+    color-border: ink-750
+    color-border-strong: ink-600
+    color-text: ink-200
+    color-text-muted: ink-300
+    color-text-subtle: ink-400
+    color-accent: clay-300
+    color-accent-fg: ink-950
+    color-accent-soft: clay-900
+    color-link: clay-300
+    status-info: blue-300
+    status-info-soft: blue-950
+    status-success: moss-300
+    status-success-soft: moss-950
+    status-warning: ochre-300
+    status-warning-soft: ochre-950
+    status-danger: brick-300
+    status-danger-soft: brick-950
+    syntax-keyword: plum-300
+    syntax-string: olive-300
+    syntax-number: amber-300
+    syntax-comment: ink-400
+    syntax-function: blue-300
+    syntax-type: teal-300
+    syntax-variable: ink-200
+    syntax-constant: violet-300
+    syntax-operator: ink-300
+    syntax-punctuation: paper-400
+    chart-1: clay-300
+    chart-2: blue-300
+    chart-3: olive-300
+    chart-4: gold-300
+    chart-5: violet-300
+    chart-6: teal-300
+    shadow-sm: "0 1px 2px rgba(0, 0, 0, 0.35)"
+    shadow-md: "0 2px 4px rgba(0, 0, 0, 0.30), 0 8px 24px rgba(0, 0, 0, 0.45)"
