@@ -1,0 +1,215 @@
+/**
+ * `adhd build`: Pages as static files. One Doc becomes a single self-contained `.html` (everything inlined, fonts
+ * subset to the glyphs it shows); a Collection becomes a static site with an index and shared assets.
+ * Both run every Doc's `prepare` and `check` first and write nothing when any Doc has errors.
+ */
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, sep } from "node:path";
+import { type LinkedAssets, renderPage, SHARED_CSS } from "../chrome/page.ts";
+import { type DocEntry, listCollectionDocs } from "../collections.ts";
+import type { Registry } from "../component.ts";
+import type { Collection, Config } from "../config.ts";
+import type { Diagnostic } from "../diagnostics.ts";
+import { prepareDoc } from "../doc/render.ts";
+import { type DocPage, docPage, indexCollections, indexPage, type PageOptions, themeStylesheet, themeWithFallback } from "../pages.ts";
+import type { ResolvedTheme } from "../theme/compile.ts";
+import { type FontFile, familyFontFiles, fontFaceCss, themeFontFiles } from "../theme/fonts.ts";
+import { glyphText, subsetFonts } from "./fonts.ts";
+import { dataUrl, rewriteRefs } from "./refs.ts";
+
+/** Marks a folder `adhd build` wrote, so a rebuild may replace it. */
+const MARKER = ".adhd-build";
+
+export interface BuildProblems {
+  /** Absolute path of the Doc (or `config` for Theme problems in the index). */
+  file: string;
+  diagnostics: Diagnostic[];
+}
+
+/** Either the files written, or the `check` errors that stopped the build before anything was written. */
+export type BuildResult = { ok: true; written: string[] } | { ok: false; problems: BuildProblems[] };
+
+/** A folder `adhd build` refuses to replace. */
+export class BuildError extends Error {}
+
+function isInside(dir: string, path: string): boolean {
+  const rel = relative(dir, path);
+  return rel !== "" && !rel.startsWith(`..${sep}`) && rel !== ".." && !rel.startsWith(sep);
+}
+
+const errorsOf = (file: string, diagnostics: Diagnostic[]): BuildProblems[] => {
+  const errors = diagnostics.filter((d) => d.severity === "error");
+  return errors.length > 0 ? [{ file, diagnostics: errors }] : [];
+};
+
+/** Prepare, check and lay out every Doc; the problems are every Doc's errors. */
+async function loadPages(
+  entries: { path: string; collection?: string }[],
+  options: PageOptions,
+): Promise<{ pages: DocPage[]; problems: BuildProblems[] }> {
+  const pages: DocPage[] = [];
+  const problems: BuildProblems[] = [];
+  for (const entry of entries) {
+    const source = await Bun.file(entry.path).text();
+    await prepareDoc(source, { registry: options.registry, docPath: entry.path, diagrams: options.config.diagrams });
+    const page = docPage(entry, options);
+    pages.push(page);
+    problems.push(...errorsOf(entry.path, page.diagnostics));
+  }
+  return { pages, problems };
+}
+
+/** Font placeholders (private-use characters, so Doc text can't collide), replaced once the subsets exist. */
+const FONT_SLOT = /\uE002(\d+)\uE003/g;
+
+/** Build one Doc into a single self-contained `.html` at `out`. */
+export async function buildDoc(path: string, out: string, config: Config, registry: Registry): Promise<BuildResult> {
+  const collection = config.collections.find((c) => isInside(c.path, path))?.name;
+  const { pages, problems } = await loadPages([{ path, collection }], { config, registry });
+  if (problems.length > 0) return { ok: false, problems };
+  const { input, doc, theme } = pages[0]!;
+
+  const fonts = [...new Set([...themeFontFiles(theme), ...familyFontFiles(doc.fonts)])];
+  const slot = (f: FontFile) => `\uE002${fonts.indexOf(f)}\uE003`;
+  const page = renderPage({
+    ...input,
+    // Other Docs are not in the file: their links become plain text naming them.
+    content: rewriteRefs(input.content, path, { doc: () => undefined, asset: (target) => dataUrl(target) }),
+    themeCss: themeStylesheet(theme, slot),
+    fontCss: fontFaceCss(familyFontFiles(doc.fonts), slot),
+    problems: undefined,
+  });
+  const subsets = await subsetFonts(fonts, glyphText([page]));
+  const html = page.replace(
+    FONT_SLOT,
+    (_, i: string) => `data:font/woff2;base64,${Buffer.from(subsets.get(fonts[Number(i)]!)!).toString("base64")}`,
+  );
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, html);
+  return { ok: true, written: [out] };
+}
+
+/** `<rel>.md` → `<rel>.html`. */
+const htmlPath = (rel: string) => rel.replace(/\.md$/i, ".html");
+
+/** Refuse to replace a non-empty folder that `adhd build` did not write. */
+function assertReplaceable(dir: string): void {
+  if (existsSync(dir) && readdirSync(dir).length > 0 && !existsSync(join(dir, MARKER))) {
+    throw new BuildError(`${dir} exists and was not written by adhd build; remove it or pick another --out`);
+  }
+}
+
+/**
+ * Build each Collection into a static site at `<outBase>/<name>/`: `index.html`, one `.html` per Doc at its mirrored
+ * path, shared `assets/`, local files the Docs reference copied alongside. Checks every Doc of every Collection first.
+ */
+export async function buildCollections(
+  collections: Collection[],
+  outBase: string,
+  config: Config,
+  registry: Registry,
+): Promise<BuildResult> {
+  const options: PageOptions = { config, registry };
+  const sites: { collection: Collection; entries: DocEntry[]; pages: DocPage[]; dir: string }[] = [];
+  const problems: BuildProblems[] = [];
+  for (const collection of collections) {
+    const entries = listCollectionDocs(collection);
+    const loaded = await loadPages(entries, options);
+    problems.push(...loaded.problems);
+    sites.push({ collection, entries, pages: loaded.pages, dir: join(outBase, collection.name) });
+  }
+  // The index's Theme (the config's) is checked too; Docs report their own Themes.
+  const themeProblems: Diagnostic[] = [];
+  themeWithFallback([config.theme], themeProblems);
+  problems.push(...errorsOf("config", themeProblems));
+  if (problems.length > 0) return { ok: false, problems };
+  for (const site of sites) assertReplaceable(site.dir);
+
+  const written: string[] = [];
+  for (const site of sites) written.push(...(await writeSite(site.collection, site.entries, site.pages, site.dir, options)));
+  return { ok: true, written };
+}
+
+async function writeSite(
+  collection: Collection,
+  entries: DocEntry[],
+  pages: DocPage[],
+  dir: string,
+  options: PageOptions,
+): Promise<string[]> {
+  const files = new Map<string, string | Uint8Array>();
+  const copies = new Map<string, string>();
+  const themes = new Map<string, ResolvedTheme>();
+  const docFonts = new Set<FontFile>();
+  const componentFiles = new Map<string, string>();
+
+  const linked = (rel: string, theme: ResolvedTheme, fonts: boolean): LinkedAssets => {
+    themes.set(theme.name, theme);
+    const up = "../".repeat(rel.split("/").length - 1);
+    return {
+      theme: `${up}assets/themes/${encodeURIComponent(theme.name)}.css`,
+      fonts: fonts ? `${up}assets/fonts.css` : undefined,
+      shared: `${up}assets/shared.css`,
+      component(name, file) {
+        const comp = options.registry.get(name)!;
+        componentFiles.set(`assets/components/${name}/${file}`, file === "style.css" ? comp.style : comp.client!);
+        return `${up}assets/components/${encodeURIComponent(name)}/${file}`;
+      },
+    };
+  };
+
+  pages.forEach((page, i) => {
+    const entry = entries[i]!;
+    const rel = htmlPath(entry.rel);
+    const fonts = familyFontFiles(page.doc.fonts);
+    for (const f of fonts) docFonts.add(f);
+    const content = rewriteRefs(page.input.content, entry.path, {
+      // Docs of this Collection are pages of the site; others are not, so their links become plain text.
+      doc: (target, link, suffix) => (isInside(collection.path, target) ? htmlPath(link) + suffix : undefined),
+      asset: (target, link, suffix) => {
+        if (!isInside(collection.path, target)) return dataUrl(target);
+        copies.set(relative(collection.path, target).split(sep).join("/"), target);
+        return link + suffix;
+      },
+    });
+    files.set(rel, renderPage({ ...page.input, content, problems: undefined, linked: linked(rel, page.theme, fonts.length > 0) }));
+  });
+
+  const index = indexPage(
+    options,
+    indexCollections({ ...options.config, collections: [collection] }, options.registry),
+    (d) => htmlPath(d.rel).split("/").map(encodeURIComponent).join("/"),
+  );
+  files.set("index.html", renderPage({ ...index.input, problems: undefined, linked: linked("index.html", index.theme, false) }));
+
+  const fontPath = (f: FontFile) => `fonts/${f.slug}/${encodeURIComponent(f.name)}`;
+  const fonts = new Set(docFonts);
+  files.set("assets/shared.css", SHARED_CSS);
+  for (const theme of themes.values()) {
+    for (const f of themeFontFiles(theme)) fonts.add(f);
+    files.set(`assets/themes/${theme.name}.css`, themeStylesheet(theme, (f) => `../${fontPath(f)}`));
+  }
+  if (docFonts.size > 0) files.set("assets/fonts.css", fontFaceCss([...docFonts], fontPath));
+  for (const [path, text] of componentFiles) files.set(path, text);
+
+  const subsets = await subsetFonts(fonts, glyphText([...files.values()] as string[]));
+  for (const [f, bytes] of subsets) files.set(`assets/fonts/${f.slug}/${f.name}`, bytes);
+
+  rmSync(dir, { recursive: true, force: true });
+  const written: string[] = [];
+  const write = (rel: string, data: string | Uint8Array) => {
+    const path = join(dir, ...rel.split("/"));
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, data);
+    written.push(path);
+  };
+  for (const [rel, data] of files) write(rel, data);
+  for (const [rel, src] of copies) {
+    const path = join(dir, ...rel.split("/"));
+    mkdirSync(dirname(path), { recursive: true });
+    copyFileSync(src, path);
+    written.push(path);
+  }
+  writeFileSync(join(dir, MARKER), "Written by adhd build; rebuilding replaces this folder.\n");
+  return written;
+}

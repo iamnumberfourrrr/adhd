@@ -13,6 +13,7 @@
   "dependencies": {
     "markdown-it": "^14.1.0",
     "shiki": "^4.6.1",
+    "subset-font": "^2.10.0",
     "yaml": "^2.6.0",
     "zod": "^3.24.0"
   },

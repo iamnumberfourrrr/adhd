@@ -1,0 +1,72 @@
+import { existsSync, statSync } from "node:fs";
+import { basename, join, relative, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { BuildError, type BuildResult, buildCollections, buildDoc } from "../../build/index.ts";
+import { loadComponents } from "../../component.ts";
+import { loadConfig } from "../../config.ts";
+import { formatDiagnostic } from "../../diagnostics.ts";
+import { defineCommand, UsageError } from "../command.ts";
+
+const shown = (path: string) => {
+  const rel = relative(process.cwd(), path);
+  return rel === "" || rel.startsWith("..") ? path : rel;
+};
+
+function report(result: BuildResult, what: string): number {
+  if (!result.ok) {
+    let errors = 0;
+    for (const p of result.problems) {
+      for (const d of p.diagnostics) console.log(formatDiagnostic(p.file === "config" ? "config" : shown(p.file), d));
+      errors += p.diagnostics.length;
+    }
+    console.error(`adhd build: ${errors} error(s) in ${result.problems.length} file(s); nothing written. Fix them (see \`adhd check\`) and build again.`);
+    return 1;
+  }
+  console.error(`adhd build: ${what}`);
+  return 0;
+}
+
+export default defineCommand({
+  summary: "Build a Doc into one self-contained .html, or Collections into static sites; fails on check errors.",
+  usage:
+    "adhd build [<doc.md> | <collection>] [--out <path>]   (a Doc: --out is the .html file; a Collection, or every Collection but scratch when omitted: the site goes to <out>/<collection>/, default build.out = ./dist/adhd)",
+  async run(args) {
+    const { values, positionals } = parseArgs({ args, options: { out: { type: "string" } }, allowPositionals: true, strict: true });
+    if (positionals.length > 1) throw new UsageError("give one Doc or Collection");
+    const config = loadConfig(process.cwd());
+    const out = values.out === undefined ? undefined : resolve(values.out);
+    const target = positionals[0];
+    const registry = await loadComponents();
+    try {
+      if (target === undefined) {
+        const collections = config.collections.filter((c) => c.name !== "scratch" && existsSync(c.path));
+        if (collections.length === 0) throw new UsageError("no Collection folders to build (scratch is never built in bulk)");
+        const base = out ?? config.build.out;
+        const result = await buildCollections(collections, base, config, registry);
+        return report(result, `${collections.map((c) => shown(join(base, c.name, "index.html"))).join(", ")}`);
+      }
+      const named = config.collections.find((c) => c.name === target);
+      const path = resolve(target);
+      const byPath = existsSync(path) ? config.collections.find((c) => resolve(c.path) === path) : undefined;
+      const collection = named ?? byPath;
+      if (collection) {
+        const base = out ?? config.build.out;
+        const result = await buildCollections([collection], base, config, registry);
+        return report(result, shown(join(base, collection.name, "index.html")));
+      }
+      if (!existsSync(path) || !statSync(path).isFile() || !path.toLowerCase().endsWith(".md")) {
+        throw new UsageError(
+          `"${target}" is neither a Doc (.md file) nor a Collection (${config.collections.map((c) => c.name).join(", ")})`,
+        );
+      }
+      const file = out ?? join(config.build.out, `${basename(path).replace(/\.md$/i, "")}.html`);
+      return report(await buildDoc(path, file, config, registry), shown(file));
+    } catch (err) {
+      if (err instanceof BuildError) {
+        console.error(`adhd build: ${err.message}`);
+        return 1;
+      }
+      throw err;
+    }
+  },
+});

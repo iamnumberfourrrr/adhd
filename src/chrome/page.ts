@@ -10,6 +10,8 @@ import type { Mode } from "../theme/compile.ts";
 
 const BASE_CSS = readFileSync(join(import.meta.dir, "base.css"), "utf8");
 const UTILITIES_CSS = readFileSync(join(import.meta.dir, "utilities.css"), "utf8");
+/** Base and utility styles every Page carries. */
+export const SHARED_CSS = `${BASE_CSS}\n${UTILITIES_CSS}`;
 
 const STATUS_TONES: Record<Status, string> = {
   draft: "neutral",
@@ -32,7 +34,7 @@ export interface PageInput {
   /** Rendered content HTML. */
   content: string;
   themeName: string;
-  /** The Theme's stylesheet: `@font-face` rules and Token custom properties. */
+  /** The Theme's stylesheet: `@font-face` rules and Token custom properties (ignored when `linked` is set). */
   themeCss: string;
   /** `@font-face` rules for fonts Components asked for (`ctx.useFont`); kept apart so switching Themes keeps them. */
   fontCss?: string;
@@ -52,6 +54,20 @@ export interface PageInput {
   problems?: { file: string; diagnostics: Diagnostic[] };
   /** Extra inline scripts appended to the body (e.g. live reload). */
   scripts?: string[];
+  /** Static site: link shared files instead of inlining styles and Component scripts. */
+  linked?: LinkedAssets;
+}
+
+/** URLs (relative to the Page) of a static site's shared files, replacing the inline styles and scripts. */
+export interface LinkedAssets {
+  /** The Theme's stylesheet, in place of `themeCss`. */
+  theme: string;
+  /** The stylesheet holding `fontCss`, when the Page has one. */
+  fonts?: string;
+  /** `SHARED_CSS`. */
+  shared: string;
+  /** A used Component's `style.css` or `client.js`. */
+  component(name: string, file: "style.css" | "client.js"): string;
 }
 
 export function formatDate(d: Date): string {
@@ -78,14 +94,30 @@ export function renderPage(input: PageInput): string {
   const headings = input.headings ?? [];
   const showToc = chrome.toc.enabled && headings.length > 0 && headings.length >= chrome.toc.minHeadings;
 
-  const styles: string[] = [];
-  const clients: string[] = [];
+  const linked = input.linked;
+  const styles: SafeHtml[] = [];
+  const clients: SafeHtml[] = [];
   for (const name of [...used].sort()) {
     const comp = registry.get(name);
     if (!comp) continue;
-    if (comp.style) styles.push(`/* ${name} */\n${comp.style}`);
-    if (comp.client) clients.push(comp.client);
+    if (comp.style) {
+      styles.push(
+        linked ? html`<link rel="stylesheet" href="${linked.component(name, "style.css")}">\n` : raw(`/* ${name} */\n${comp.style}\n`),
+      );
+    }
+    if (comp.client) {
+      clients.push(
+        linked ? html`<script src="${linked.component(name, "client.js")}"></script>\n` : html`<script>${raw(comp.client)}</script>\n`,
+      );
+    }
   }
+  const head = linked
+    ? html`${linked.fonts ? html`<link rel="stylesheet" href="${linked.fonts}">\n` : null}<link rel="stylesheet" id="adhd-theme" href="${linked.theme}">
+<link rel="stylesheet" href="${linked.shared}">
+${styles}`
+    : html`${input.fontCss ? html`<style>${raw(input.fontCss)}</style>\n` : null}<style id="adhd-theme">${raw(input.themeCss)}</style>
+<style>${raw(SHARED_CSS)}</style>
+${styles.length > 0 ? html`<style>${styles}</style>` : null}`;
 
   const header = showHeader
     ? html`<header class="adhd-header">
@@ -124,7 +156,6 @@ export function renderPage(input: PageInput): string {
     : null;
 
   const scripts = [
-    ...clients,
     ...(chrome.toggles ? [MODE_TOGGLE_SCRIPT] : []),
     ...(chrome.toggles && input.themes ? [THEME_SWITCHER_SCRIPT] : []),
     ...(input.scripts ?? []),
@@ -137,11 +168,7 @@ export function renderPage(input: PageInput): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${input.title}</title>
 ${chrome.toggles ? html`<script>${raw(MODE_HEAD_SCRIPT)}</script>` : null}
-${input.fontCss ? html`<style>${raw(input.fontCss)}</style>` : null}
-<style id="adhd-theme">${raw(input.themeCss)}</style>
-<style>${raw(BASE_CSS)}
-${raw(UTILITIES_CSS)}</style>
-${styles.length > 0 ? html`<style>${raw(styles.join("\n"))}</style>` : null}
+${head}
 </head>
 <body>
 ${toggles}
@@ -153,7 +180,7 @@ ${problems}
 ${raw(input.content)}
 </main>
 </div>
-${scripts.map((s) => html`<script>${raw(s)}</script>\n`)}
+${clients}${scripts.map((s) => html`<script>${raw(s)}</script>\n`)}
 </body>
 </html>
 `.value;

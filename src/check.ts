@@ -4,7 +4,7 @@ import { UTILITIES } from "./chrome/utilities.ts";
 import type { Registry } from "./component.ts";
 import { type Diagnostic, LineIndex, sortDiagnostics } from "./diagnostics.ts";
 import { prepareDoc, type RenderedDoc, type RenderOptions, renderDoc } from "./doc/render.ts";
-import { inRanges, type Range } from "./doc/tags.ts";
+import { type ElementNode, inRanges, type Range, type TagTree } from "./doc/tags.ts";
 import { listThemes } from "./theme/compile.ts";
 
 const HTML_TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
@@ -21,14 +21,54 @@ function isRelativeDocLink(href: string): boolean {
   return !/^[a-z][a-z0-9+.-]*:/i.test(href) && !href.startsWith("#") && !href.startsWith("/");
 }
 
-/** Lints beyond rendering: raw-HTML styling and broken relative `.md` links. */
+/** Lints beyond rendering: raw-HTML styling and broken relative `.md` links, in Doc text and in the text Components render as Markdown. */
 export function lintDoc(doc: RenderedDoc, docPath?: string): Diagnostic[] {
   const src = doc.body;
   const lines = new LineIndex(src);
-  const skip: Range[] = [...doc.tree.codeRanges, ...doc.tree.rawRanges].sort((a, b) => a.start - b.start);
+  const skip = skipRanges(doc.tree);
   const out: Diagnostic[] = [];
+  lintMarkup(src, skip, (i) => lines.position(i), docPath, out);
+
+  if (doc.meta.theme !== undefined && !listThemes().includes(doc.meta.theme)) {
+    out.push({
+      severity: "error",
+      code: "unknown-theme",
+      message: `Unknown theme "${doc.meta.theme}"; available: ${listThemes().join(", ")}`,
+      ...lines.position(0),
+    });
+  }
+
+  // Raw-children Components (compare cells, proscons items, …) send parts of their source through
+  // `ctx.renderMarkdown`: that text is Doc prose too. Code bodies never go through it, so they stay unlinted.
+  for (const { source, tree, element } of doc.fragments) {
+    const at = locate(src, source, element);
+    if (at >= 0 && !inRanges(skip, at)) continue; // plain Doc text: linted above
+    const position = at >= 0 ? (i: number) => lines.position(at + i) : () => ({ line: element.line, col: element.col });
+    lintMarkup(source, skipRanges(tree), position, docPath, out);
+  }
+  return out;
+}
+
+function skipRanges(tree: TagTree): Range[] {
+  return [...tree.codeRanges, ...tree.rawRanges].sort((a, b) => a.start - b.start);
+}
+
+/** Offset of a fragment in the Doc body: inside its element's content first, else anywhere; -1 when the Component changed it. */
+function locate(body: string, fragment: string, element: ElementNode): number {
+  const inside = body.indexOf(fragment, element.contentStart);
+  if (inside >= 0 && inside + fragment.length <= element.contentEnd) return inside;
+  return body.indexOf(fragment);
+}
+
+function lintMarkup(
+  src: string,
+  skip: Range[],
+  position: (offset: number) => { line: number; col: number },
+  docPath: string | undefined,
+  out: Diagnostic[],
+): void {
   const report = (offset: number, code: string, message: string) =>
-    out.push({ severity: "error", code, message, ...lines.position(offset) });
+    out.push({ severity: "error", code, message, ...position(offset) });
 
   const checkLink = (href: string, offset: number) => {
     if (!docPath || !isRelativeDocLink(href)) return;
@@ -71,17 +111,12 @@ export function lintDoc(doc: RenderedDoc, docPath?: string): Diagnostic[] {
     }
   }
 
-  if (doc.meta.theme !== undefined && !listThemes().includes(doc.meta.theme)) {
-    report(0, "unknown-theme", `Unknown theme "${doc.meta.theme}"; available: ${listThemes().join(", ")}`);
-  }
-
   for (const re of [MD_LINK, MD_REF_DEF]) {
     for (const m of src.matchAll(re)) {
       if (inRanges(skip, m.index)) continue;
       checkLink(m[1] ?? m[2]!, m.index + m[0].indexOf(m[1] ?? m[2]!));
     }
   }
-  return out;
 }
 
 export interface CheckResult {
