@@ -1,0 +1,3 @@
+# The default Theme: the neutral base look most readers already know from GitHub and Notion.
+name: familiar
+extends: base
