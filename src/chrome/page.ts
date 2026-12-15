@@ -56,6 +56,8 @@ export interface PageInput {
   scripts?: string[];
   /** Static site: link shared files instead of inlining styles and Component scripts. */
   linked?: LinkedAssets;
+  /** `app` gives tools like the playground the full width; Docs keep the reading layout (default). */
+  layout?: "doc" | "app";
 }
 
 /** URLs (relative to the Page) of a static site's shared files, replacing the inline styles and scripts. */
@@ -172,7 +174,7 @@ ${head}
 </head>
 <body>
 ${toggles}
-<div class="adhd-layout${showToc ? " has-toc" : ""}">
+<div class="adhd-layout${showToc ? " has-toc" : ""}${input.layout === "app" ? " adhd-layout--app" : ""}">
 ${header}
 ${toc}
 <main class="adhd-doc">

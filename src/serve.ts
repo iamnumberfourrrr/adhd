@@ -15,7 +15,8 @@ import {
 import { prepareDoc } from "./doc/render.ts";
 import { PIN_ROUTE, renderGalleryPage } from "./gallery.ts";
 import { escapeHtml } from "./html.ts";
-import { GALLERY_ROUTE, type PageOptions, renderDocPage, renderIndexPage, themeStylesheet } from "./pages.ts";
+import { GALLERY_ROUTE, PLAYGROUND_ROUTE, type PageOptions, renderDocPage, renderIndexPage, themeStylesheet } from "./pages.ts";
+import { RENDER_ROUTE, RenderRequest, renderPlaygroundPage, renderPreview } from "./playground.ts";
 import { adhdHome, themeDirs } from "./paths.ts";
 import { listThemes, loadTheme, ThemeError } from "./theme/compile.ts";
 import { fontFileForRoute } from "./theme/fonts.ts";
@@ -216,6 +217,16 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
             [...registry.values()].map((c) => prepareDoc(c.def.example, { registry, diagrams: config.diagrams })),
           );
           return page(renderGalleryPage(pageOptions, pinFiles));
+        }
+        if (url.pathname === PLAYGROUND_ROUTE) {
+          return page(await renderPlaygroundPage(pageOptions, url.searchParams.get("component") ?? undefined));
+        }
+        if (url.pathname === RENDER_ROUTE) {
+          if (req.method !== "POST") return json(405, { error: "use POST" });
+          const body = RenderRequest.safeParse(await req.json().catch(() => undefined));
+          if (!body.success) return json(400, { error: formatZodIssues(body.error) });
+          const { source, theme, mode } = body.data;
+          return json(200, await renderPreview(source, { config, registry, theme, mode }));
         }
         const parts = url.pathname.split("/").slice(1).map(decodeURIComponent);
         const collection = config.collections.find((c) => c.name === parts[0]);

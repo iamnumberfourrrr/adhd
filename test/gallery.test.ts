@@ -55,7 +55,7 @@ describe("/gallery", () => {
     expect(registry.size).toBeGreaterThan(0);
     for (const [name, c] of registry) {
       expect(text).toContain(`<section class="adhd-gallery-item" id="component-${name}">`);
-      expect(text).toContain(`<h2><code>x-${name}</code></h2>`);
+      expect(text).toContain(`<h2><code>x-${name}</code> <a class="adhd-gallery-try" href="/playground?component=${name}">Try it</a></h2>`);
       expect(text).toContain(Bun.escapeHTML(c.def.useWhen));
       // The example is rendered, not shown as an unknown tag, and its style ships.
       expect(text).toContain(`class="x-${name}`);
@@ -163,5 +163,67 @@ describe("fonts", () => {
       expect(Buffer.from(await res.arrayBuffer()).subarray(0, 4).toString("latin1")).toBe("wOF2");
     }
     expect((await get("/__adhd/fonts/inter/OFL.txt")).status).toBe(404);
+  });
+});
+
+describe("/playground", () => {
+  const render = (body: unknown) =>
+    fetch(`${base}/__adhd/render`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+  test("offers every Component, preloads the requested example and renders it before any script runs", async () => {
+    const { status, text } = await get("/playground?component=compare&theme=paper");
+    expect(status).toBe(200);
+    for (const name of registry.keys()) expect(text).toContain(`<option value="${name}"`);
+    expect(text).toContain('<option value="compare" selected>');
+    expect(text).toContain(Bun.escapeHTML(registry.get("compare")!.def.example));
+    // The preview iframe holds a full Page of the example under the chosen Theme.
+    const srcdoc = text.match(/srcdoc="([^"]*)"/)![1]!;
+    expect(srcdoc).toContain("x-compare");
+    expect(srcdoc).toContain("data-theme=&quot;paper&quot;");
+    expect(text).toContain('data-toggle="theme"');
+    // Every Component's example ships for the picker, safely inside its script element.
+    const data = JSON.parse(text.match(/<script type="application\/json" id="adhd-play-data">([\s\S]*?)<\/script>/)![1]!);
+    expect(data.components.map((c: { name: string }) => c.name).sort()).toEqual([...registry.keys()].sort());
+    expect(text).not.toContain("/__adhd/events");
+  });
+
+  test("every inline script parses (a stray closing script tag would cut one short)", async () => {
+    const { text } = await get("/playground");
+    const scripts = [...text.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const body of scripts) expect(() => new Function(body)).not.toThrow();
+  });
+
+  test("an unknown ?component= falls back to the callout example", async () => {
+    expect((await get("/playground?component=nope")).text).toContain('<option value="callout" selected>');
+  });
+
+  test("renders source as a Page under the requested Theme and Mode, with the Component's style and script", async () => {
+    const res = await render({ source: '<x-tabs>\n<x-tab label="Bun">\n\n`bun add zod`\n\n</x-tab>\n</x-tabs>\n', theme: "terminal", mode: "dark" });
+    expect(res.status).toBe(200);
+    const { page, diagnostics } = (await res.json()) as { page: string; diagnostics: unknown[] };
+    expect(diagnostics).toEqual([]);
+    expect(page).toContain('<html lang="en" data-theme="terminal" data-mode="dark">');
+    expect(page).toContain(themeStylesheet(loadTheme("terminal")));
+    expect(page).toContain(registry.get("tabs")!.client!);
+    expect(page).not.toContain('data-toggle="theme"');
+  });
+
+  test("reports check problems with their source lines", async () => {
+    const res = await render({ source: "# Hi\n\n<x-nope></x-nope>\n\n<p style=\"color: red\">x</p>\n" });
+    const { diagnostics } = (await res.json()) as { diagnostics: { code: string; line: number }[] };
+    expect(diagnostics.map((d) => [d.code, d.line])).toEqual(
+      expect.arrayContaining([["unknown-component", 3], ["style-attribute", 5]]),
+    );
+  });
+
+  test("rejects a malformed request and anything but POST", async () => {
+    expect((await render({ source: 1 })).status).toBe(400);
+    expect((await render({ source: "x", extra: true })).status).toBe(400);
+    expect((await get("/__adhd/render")).status).toBe(405);
+  });
+
+  test("the index links to the playground", async () => {
+    expect((await get("/")).text).toContain('<a href="/playground">Playground</a>');
   });
 });

@@ -32,7 +32,9 @@ It binds `127.0.0.1` and prints `adhd serve: http://localhost:<port>/` to stdout
 | --- | --- |
 | `/` | The index of every Doc. |
 | `/<collection>/<path>.md` | A Page, for example `/scratch/hello.md`. Accepts `?theme=<name>` and `?mode=light` or `?mode=dark`. |
-| `/gallery` | The Gallery, with the pin form. |
+| `/gallery` | The Gallery, with the pin form and a "Try it" link per Component. |
+| `/playground` | The playground: pick a Component (`?component=<name>`), edit its markup, and see it render live under the Theme and Mode chosen at the top right. Problems show with their source lines, and the edit is kept in the URL, so a copied link reproduces it. |
+| `POST /__adhd/render` | Body `{source, theme?, mode?}`. Renders the source as a Page without Chrome and returns `{page, diagnostics}`; the playground's preview uses it. |
 | `POST /__adhd/pin` | Body `{theme, scope}`, where `scope` is `global` or `project`. Writes `theme:` into that scope's config file, keeping other keys and comments, and returns `{file}`. |
 | `/__adhd/events` | Server-sent events that drive live reload. |
 

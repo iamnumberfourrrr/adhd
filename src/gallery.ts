@@ -3,7 +3,7 @@ import type { ConfigScope } from "./config.ts";
 import type { Diagnostic } from "./diagnostics.ts";
 import { renderDoc } from "./doc/render.ts";
 import { html, raw } from "./html.ts";
-import { type PageOptions, themeStylesheet, themeWithFallback } from "./pages.ts";
+import { PLAYGROUND_ROUTE, type PageOptions, themeStylesheet, themeWithFallback } from "./pages.ts";
 import { listThemes } from "./theme/compile.ts";
 import { familyFontFiles, fontFaceCss } from "./theme/fonts.ts";
 
@@ -31,7 +31,7 @@ export function renderGalleryPage(options: PageOptions, pinFiles: Record<ConfigS
       for (const family of doc.fonts) fonts.add(family);
       for (const d of doc.diagnostics) diagnostics.push({ ...d, message: `${def.name} example: ${d.message}` });
       return html`<section class="adhd-gallery-item" id="component-${def.name}">
-<h2><code>x-${def.name}</code></h2>
+<h2><code>x-${def.name}</code> <a class="adhd-gallery-try" href="${PLAYGROUND_ROUTE}?component=${def.name}">Try it</a></h2>
 <p class="adhd-gallery-use">${def.useWhen}</p>
 <div class="adhd-gallery-example">${raw(doc.html)}</div>
 <details class="adhd-gallery-source"><summary>Source</summary><pre><code>${def.example}</code></pre></details>

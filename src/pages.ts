@@ -22,6 +22,7 @@ export interface Preview {
 }
 
 export const GALLERY_ROUTE = "/gallery";
+export const PLAYGROUND_ROUTE = "/playground";
 
 export interface PageOptions {
   config: Config;
@@ -146,7 +147,7 @@ export function indexPage(
   const diagnostics: Diagnostic[] = [];
   const theme = themeWithFallback([options.preview?.theme, config.theme], diagnostics);
   const content = html`<h1>Docs</h1>
-<p class="u-muted">${config.project.name}${options.preview ? html` · <a href="${GALLERY_ROUTE}">Component Gallery</a>` : null}</p>
+<p class="u-muted">${config.project.name}${options.preview ? html` · <a href="${GALLERY_ROUTE}">Component Gallery</a> · <a href="${PLAYGROUND_ROUTE}">Playground</a>` : null}</p>
 <input class="adhd-index-filter" type="search" placeholder="Filter by title, summary or path" aria-label="Filter Docs">
 ${collections.map(
   (c) => html`<section class="adhd-index-collection">
