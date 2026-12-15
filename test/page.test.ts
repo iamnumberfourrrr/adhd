@@ -49,12 +49,17 @@ test("a used Component's client.js is inlined once", () => {
     content: "",
     themeName: "familiar",
     themeCss: "",
-    chrome: { header: true, toc: { enabled: true, minHeadings: 3 }, toggles: false },
+    chrome: { header: true, toc: { enabled: true, minHeadings: 3 }, toggles: false, textWidth: "measure" },
     registry: fake,
     used: ["badge", "badge"],
     status: "draft",
   });
   expect(html.split("window.__badgeClient = 1;")).toHaveLength(2);
+});
+
+test("chrome.textWidth: wide gives the layout the wide-text class; the default keeps the reading measure", () => {
+  expect(page("---\nchrome: { textWidth: wide }\n---\n# T\n")).toContain('class="adhd-layout adhd-layout--wide-text"');
+  expect(page("# T\n")).toContain('<div class="adhd-layout">');
 });
 
 test("fonts a Component asks for get their own @font-face, outside the swappable Theme style", async () => {

@@ -25,30 +25,44 @@ body {
 @property --adhd-bleed-end { syntax: "<length>"; inherits: true; initial-value: 0px; }
 .adhd-layout {
   --adhd-gutter: clamp(1rem, 4vw, 3rem);
-  --adhd-bleed: clamp(0px, (100vw - 1rem - var(--measure) - 2 * var(--adhd-gutter)) / 2, 10rem);
+  /* The text column's width: the Theme's measure, or measure + 20rem with `chrome.textWidth: wide`. */
+  --adhd-text: var(--measure);
+  --adhd-bleed-max: 10rem;
+  --adhd-bleed: clamp(0px, (100vw - 1rem - var(--adhd-text) - 2 * var(--adhd-gutter)) / 2, var(--adhd-bleed-max));
   --adhd-bleed-start: var(--adhd-bleed);
   --adhd-bleed-end: var(--adhd-bleed);
-  max-width: calc(var(--measure) + 2 * var(--adhd-gutter));
+  max-width: calc(var(--adhd-text) + 2 * var(--adhd-gutter));
   margin: 0 auto;
   padding: var(--space-6) var(--adhd-gutter) var(--space-8);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "header" "toc" "main";
 }
+/* Wide text: the column takes the whole wide area, so text, figures, tables and code share one width. */
+.adhd-layout.adhd-layout--wide-text { --adhd-text: calc(var(--measure) + 20rem); --adhd-bleed-max: 0px; }
 .adhd-header { grid-area: header; }
 .adhd-toc { grid-area: toc; }
-.adhd-doc { grid-area: main; max-width: var(--measure); min-width: 0; }
+.adhd-doc { grid-area: main; max-width: var(--adhd-text); min-width: 0; }
 @media (min-width: 70rem) {
   .adhd-layout.has-toc {
     --adhd-rail: 13rem;
     --adhd-gap: var(--space-8);
-    --adhd-ext: clamp(0px, 100vw - 1rem - 2 * var(--adhd-gutter) - var(--adhd-rail) - var(--measure) - 2 * var(--adhd-gap), 20rem);
+    --adhd-ext-max: 20rem;
+    --adhd-ext: clamp(0px, 100vw - 1rem - 2 * var(--adhd-gutter) - var(--adhd-rail) - var(--adhd-text) - 2 * var(--adhd-gap), var(--adhd-ext-max));
     --adhd-bleed-start: 0px;
-    --adhd-bleed-end: calc(var(--adhd-ext) + var(--adhd-gap));
-    max-width: calc(var(--adhd-rail) + var(--measure) + 20rem + 2 * var(--adhd-gap) + 2 * var(--adhd-gutter));
-    grid-template-columns: var(--adhd-rail) minmax(0, var(--measure)) var(--adhd-ext);
+    /* Into the free track and the gap before it, but only when that track has any width at all. */
+    --adhd-bleed-end: calc(var(--adhd-ext) + min(var(--adhd-gap), var(--adhd-ext) * 1000));
+    max-width: calc(var(--adhd-rail) + var(--adhd-text) + var(--adhd-ext-max) + 2 * var(--adhd-gap) + 2 * var(--adhd-gutter));
+    grid-template-columns: var(--adhd-rail) minmax(0, var(--adhd-text)) var(--adhd-ext);
     grid-template-areas: ". header header" "toc main .";
     column-gap: var(--adhd-gap);
+  }
+  /* Wide text has no free track, so drop it: the header and its rule end where the text ends. */
+  .adhd-layout.adhd-layout--wide-text.has-toc {
+    --adhd-bleed-end: 0px;
+    max-width: calc(var(--adhd-rail) + var(--adhd-text) + var(--adhd-gap) + 2 * var(--adhd-gutter));
+    grid-template-columns: var(--adhd-rail) minmax(0, var(--adhd-text));
+    grid-template-areas: ". header" "toc main";
   }
   .adhd-layout.has-toc .adhd-toc {
     position: sticky;

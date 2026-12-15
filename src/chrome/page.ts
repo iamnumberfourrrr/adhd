@@ -174,7 +174,7 @@ ${head}
 </head>
 <body>
 ${toggles}
-<div class="adhd-layout${showToc ? " has-toc" : ""}${input.layout === "app" ? " adhd-layout--app" : ""}">
+<div class="adhd-layout${showToc ? " has-toc" : ""}${chrome.textWidth === "wide" ? " adhd-layout--wide-text" : ""}${input.layout === "app" ? " adhd-layout--app" : ""}">
 ${header}
 ${toc}
 <main class="adhd-doc">
