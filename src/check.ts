@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { UTILITIES } from "./chrome/utilities.ts";
 import type { Registry } from "./component.ts";
 import { type Diagnostic, LineIndex, sortDiagnostics } from "./diagnostics.ts";
-import { type RenderedDoc, renderDoc } from "./doc/render.ts";
+import { prepareDoc, type RenderedDoc, type RenderOptions, renderDoc } from "./doc/render.ts";
 import { inRanges, type Range } from "./doc/tags.ts";
 import { listThemes } from "./theme/compile.ts";
 
@@ -89,11 +89,22 @@ export interface CheckResult {
   diagnostics: Diagnostic[];
 }
 
-export function checkSource(source: string, options: { registry: Registry; docPath?: string }): CheckResult {
+export function checkSource(source: string, options: RenderOptions): CheckResult {
   const doc = renderDoc(source, options);
   return { doc, diagnostics: sortDiagnostics([...doc.diagnostics, ...lintDoc(doc, options.docPath)]) };
 }
 
-export function checkFile(path: string, registry: Registry): CheckResult {
-  return checkSource(readFileSync(path, "utf8"), { registry, docPath: path });
+export function checkFile(path: string, registry: Registry, diagrams?: RenderOptions["diagrams"]): CheckResult {
+  return checkSource(readFileSync(path, "utf8"), { registry, docPath: path, diagrams });
+}
+
+/** `checkFile` after running the Doc's async Component preparation (e.g. diagram rendering). */
+export async function checkFilePrepared(
+  path: string,
+  registry: Registry,
+  diagrams?: RenderOptions["diagrams"],
+): Promise<CheckResult> {
+  const source = readFileSync(path, "utf8");
+  await prepareDoc(source, { registry, docPath: path, diagrams });
+  return checkSource(source, { registry, docPath: path, diagrams });
 }

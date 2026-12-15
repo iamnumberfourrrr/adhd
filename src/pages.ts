@@ -56,7 +56,11 @@ export function themeWithFallback(names: (string | undefined)[], diagnostics: Di
 /** Render one Doc to a Page, with its `check` problems shown inline. */
 export function renderDocPage(entry: Pick<DocEntry, "path" | "collection">, options: PageOptions): string {
   const { registry } = options;
-  const { doc, diagnostics } = checkSource(readFileSync(entry.path, "utf8"), { registry, docPath: entry.path });
+  const { doc, diagnostics } = checkSource(readFileSync(entry.path, "utf8"), {
+    registry,
+    docPath: entry.path,
+    diagrams: options.config.diagrams,
+  });
   const effective = applyDocOverrides(options.config, doc.meta);
   const theme = themeWithFallback([options.preview?.theme, effective.theme, options.config.theme], diagnostics);
   const content = (effective.chrome.header ? "" : (doc.titleHtml ?? "")) + doc.html;

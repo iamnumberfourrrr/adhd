@@ -15,6 +15,20 @@ export interface RenderContext {
   renderMarkdown(source: string, options?: { inline?: boolean }): SafeHtml;
   /** Ask the Page to load a bundled font family (from `assets/fonts/fonts.yaml`) that the Theme may not use. */
   useFont(family: string): void;
+  /** Effective render settings after the Doc's frontmatter is applied. */
+  settings: RenderSettings;
+}
+
+export interface RenderSettings {
+  diagrams: "sketch" | "mermaid";
+}
+
+export interface PrepareArgs<P> {
+  props: P;
+  /** Source text between the tags, untouched (for `markdown` children too). */
+  source: string;
+  docPath?: string;
+  settings: RenderSettings;
 }
 
 export interface RenderArgs<P, C extends ChildrenKind> {
@@ -36,6 +50,11 @@ export interface ComponentDefinition<S extends z.AnyZodObject = z.AnyZodObject, 
   interactive: boolean;
   /** A complete, valid usage example. */
   example: string;
+  /**
+   * Optional async work done before the synchronous `render`, e.g. rendering a diagram into a cache that `render`
+   * then reads. Callers run it through `prepareDoc`. It must not throw: record failures for `render` to report.
+   */
+  prepare?(args: PrepareArgs<z.output<S>>): Promise<void>;
   render(args: RenderArgs<z.output<S>, C>): SafeHtml | string;
 }
 

@@ -65,7 +65,7 @@ export function renderStatus(registry: Registry, status: Status): SafeHtml {
   const out = badge.def.render({
     props: { tone: STATUS_TONES[status] },
     children: raw(status),
-    ctx: { inline: true, renderMarkdown: () => raw(""), useFont: () => {} },
+    ctx: { inline: true, renderMarkdown: () => raw(""), useFont: () => {}, settings: { diagrams: "sketch" } },
   });
   return raw(String(out));
 }

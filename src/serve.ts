@@ -1,4 +1,4 @@
-import { existsSync, type FSWatcher, mkdirSync, statSync, watch } from "node:fs";
+import { existsSync, type FSWatcher, mkdirSync, readFileSync, statSync, watch } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { z } from "zod";
 import { THEME_CSS_ROUTE } from "./chrome/page.ts";
@@ -12,6 +12,7 @@ import {
   loadConfig,
   writeConfigValue,
 } from "./config.ts";
+import { prepareDoc } from "./doc/render.ts";
 import { PIN_ROUTE, renderGalleryPage } from "./gallery.ts";
 import { escapeHtml } from "./html.ts";
 import { GALLERY_ROUTE, type PageOptions, renderDocPage, renderIndexPage, themeStylesheet } from "./pages.ts";
@@ -208,6 +209,9 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
         if (url.pathname === "/") return page(renderIndexPage(pageOptions));
         if (url.pathname === GALLERY_ROUTE) {
           const pinFiles = { global: configFileForScope(options.cwd, "global"), project: configFileForScope(options.cwd, "project") };
+          await Promise.all(
+            [...registry.values()].map((c) => prepareDoc(c.def.example, { registry, diagrams: config.diagrams })),
+          );
           return page(renderGalleryPage(pageOptions, pinFiles));
         }
         const parts = url.pathname.split("/").slice(1).map(decodeURIComponent);
@@ -219,6 +223,7 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
           return errorPage(404, `Not found: ${url.pathname}`);
         }
         if (file.toLowerCase().endsWith(".md")) {
+          await prepareDoc(readFileSync(file, "utf8"), { registry, docPath: file, diagrams: config.diagrams });
           return page(renderDocPage({ path: file, collection: collection.name }, pageOptions));
         }
         return new Response(Bun.file(file));

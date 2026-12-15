@@ -24,7 +24,7 @@ export function renderGalleryPage(options: PageOptions, pinFiles: Record<ConfigS
     .map((c) => c.def)
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((def) => {
-      const doc = renderDoc(def.example, { registry });
+      const doc = renderDoc(def.example, { registry, diagrams: config.diagrams });
       for (const name of doc.used) used.add(name);
       for (const d of doc.diagnostics) diagnostics.push({ ...d, message: `${def.name} example: ${d.message}` });
       return html`<section class="adhd-gallery-item" id="component-${def.name}">

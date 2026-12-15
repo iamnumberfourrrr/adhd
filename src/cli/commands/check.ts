@@ -1,6 +1,6 @@
 import { existsSync, statSync } from "node:fs";
 import { relative, resolve } from "node:path";
-import { checkFile } from "../../check.ts";
+import { checkFilePrepared } from "../../check.ts";
 import { listCollectionDocs, markdownFiles } from "../../collections.ts";
 import { loadComponents } from "../../component.ts";
 import { loadConfig } from "../../config.ts";
@@ -28,7 +28,7 @@ export default defineCommand({
     let warnings = 0;
     let failedFiles = 0;
     for (const file of files) {
-      const { diagnostics } = checkFile(file, registry);
+      const { diagnostics } = await checkFilePrepared(file, registry, loadConfig(process.cwd()).diagrams);
       const shown = relative(process.cwd(), file) || file;
       for (const d of diagnostics) {
         console.log(formatDiagnostic(shown.startsWith("..") ? file : shown, d));

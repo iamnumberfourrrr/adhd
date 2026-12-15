@@ -1,6 +1,6 @@
 import MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
-import type { LoadedComponent, Registry, RenderContext } from "../component.ts";
+import type { LoadedComponent, Registry, RenderContext, RenderSettings } from "../component.ts";
 import type { Diagnostic } from "../diagnostics.ts";
 import { escapeHtml, raw } from "../html.ts";
 import { type DocMeta, splitFrontmatter } from "./frontmatter.ts";
@@ -39,11 +39,14 @@ export interface RenderedDoc {
 export interface RenderOptions {
   registry: Registry;
   docPath?: string;
+  /** Project/global `diagrams` setting; the Doc's frontmatter wins over it. Default `sketch`. */
+  diagrams?: RenderSettings["diagrams"];
 }
 
 interface State {
   registry: Registry;
   docPath?: string;
+  settings: RenderSettings;
   diagnostics: Diagnostic[];
   used: Set<string>;
   fonts: Set<string>;
@@ -142,6 +145,7 @@ function renderElement(el: ElementNode, state: State): string {
     useFont: (family) => {
       state.fonts.add(family);
     },
+    settings: state.settings,
   };
   try {
     return String(def.render({ props: parsed.data, children, ctx }));
@@ -201,12 +205,42 @@ function fillSlots(out: string, slots: string[]): string {
     .replace(INLINE_SLOT, (_, i: string) => slots[Number(i)]!);
 }
 
+function settingsFor(meta: DocMeta, options: RenderOptions): RenderSettings {
+  return { diagrams: meta.diagrams ?? options.diagrams ?? "sketch" };
+}
+
+/**
+ * Run every Component's async `prepare` for the Doc (e.g. diagrams into their cache). Await it before `renderDoc`
+ * wherever the Page will be shown or checked; without it, preparing Components render from a cold cache.
+ */
+export async function prepareDoc(source: string, options: RenderOptions): Promise<void> {
+  const fm = splitFrontmatter(source);
+  const tree = parseTags(fm.body, { isRaw: (n) => options.registry.get(n)?.def.children === "raw" });
+  const settings = settingsFor(fm.meta, options);
+  const jobs: Promise<void>[] = [];
+  const walk = (nodes: Node[]) => {
+    for (const node of nodes) {
+      if (node.type !== "element") continue;
+      const def = options.registry.get(node.name)?.def;
+      const parsed = def?.prepare ? def.props.safeParse(node.attrs) : undefined;
+      if (def?.prepare && parsed?.success) {
+        const source = node.raw ?? fm.body.slice(node.contentStart, node.contentEnd);
+        jobs.push(def.prepare({ props: parsed.data, source, docPath: options.docPath, settings }));
+      }
+      walk(node.children);
+    }
+  };
+  walk(tree.nodes);
+  await Promise.allSettled(jobs);
+}
+
 export function renderDoc(source: string, options: RenderOptions): RenderedDoc {
   const fm = splitFrontmatter(source);
   const tree = parseTags(fm.body, { isRaw: (n) => options.registry.get(n)?.def.children === "raw" });
   const state: State = {
     registry: options.registry,
     docPath: options.docPath,
+    settings: settingsFor(fm.meta, options),
     diagnostics: [...fm.diagnostics, ...tree.diagnostics],
     used: new Set(),
     fonts: new Set(),
