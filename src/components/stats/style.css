@@ -1,0 +1,14 @@
+.x-stats { margin: var(--space-5) 0; }
+.x-stats-caption {
+  margin-bottom: var(--space-2);
+  font-family: var(--font-heading);
+  font-weight: var(--font-weight-heading);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.adhd-doc .x-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}

@@ -29,8 +29,10 @@ Start from the Recipe that matches the request: copy its skeleton and use the Co
 | Recipe | Use for | Components |
 | --- | --- | --- |
 | [API reference](recipes/api.md) | Reference for an HTTP API, listing each endpoint with its parameters, request and response bodies, and examples. | `tldr`, `callout`, `endpoint`, `schema`, `code`, `command` |
+| [Architecture](recipes/architecture.md) | Architecture overviews, system design docs, "how does X work" explainers of services, data flow and ownership | `tldr`, `component-map`, `diagram`, `callout` |
 | [Decision](recipes/decision.md) | Choosing between options, comparing tools or approaches, recording an architecture decision (ADR) | `tldr`, `proscons`, `compare`, `decision`, `callout` |
 | [Plan](recipes/plan.md) | Project plans, specs, roadmaps and rollout plans; anything with phases, owners, dates and open tasks | `tldr`, `callout`, `steps`, `timeline`, `checklist`, `details`, `cards`, `tabs` |
+| [Report](recipes/report.md) | Status and metrics reports, audits, reviews, incident or performance write-ups; anything with numbers and findings | `tldr`, `stats`, `chart`, `finding`, `callout` |
 | [Runbook](recipes/runbook.md) | Step-by-step operational procedures someone runs under pressure, like deploys, rotations, restores and incident fixes. | `tldr`, `callout`, `command`, `code`, `badge` |
 | [Code walkthrough](recipes/walkthrough.md) | Explaining how a piece of code works, or a change to it, by reading through the real source in order. | `tldr`, `filetree`, `code`, `diff`, `callout` |
 
@@ -42,18 +44,25 @@ Start from the Recipe that matches the request: copy its skeleton and use the Co
 | `<x-callout>` | Draw attention to a caveat, tip or risk the reader must not miss. |
 | `<x-card>` | One item inside <x-cards>: a title, an optional link and tag, and a short Markdown body. |
 | `<x-cards>` | Lay out a handful of parallel items (related Docs, services, options at a glance) as a grid of short cards, each optionally linked. |
+| `<x-chart>` | Plot numbers from a Markdown table as a bar, line or pie chart; use stats for a few headline numbers and compare for non-numeric criteria. |
 | `<x-checklist>` | Track a flat list of tasks with done, doing, blocked or todo states; use steps for ordered phases that need owners and details. |
 | `<x-code>` | Show source code with highlighting, a filename, marked lines or numbered notes; use diff for changes, command for shell to run. |
 | `<x-command>` | Give the reader a shell command to run, with a copy button and optional expected output; use code for scripts to read, not run. |
 | `<x-compare>` | Compare two or more options across several criteria in one table and highlight the winner; use proscons instead for the trade-offs of a single option. |
+| `<x-component-map>` | Show the parts of a system (services, stores, queues, modules) with owner, tech, responsibilities and who uses whom; use diagram for flows over time. |
 | `<x-decision>` | Record the option that was chosen, why, and what follows from it; use callout for a caveat and compare for the side-by-side evaluation that led here. |
 | `<x-details>` | Tuck away material most readers can skip (full logs, edge cases, background) behind a one-line summary. |
+| `<x-diagram>` | Draw flows, sequences, states, entities or timelines from Mermaid source; use component-map for the parts of a system and their owners, chart for numbers. |
 | `<x-diff>` | Show a change to code as before/after from a unified diff; use code for code that is not a change. |
 | `<x-endpoint>` | Document one HTTP API endpoint: method, path, summary, then its parameters and responses as Markdown tables (and schema for bodies). |
 | `<x-filetree>` | Show where files live in a directory, one indented path per line with an optional `# note`. |
+| `<x-finding>` | Report one audit or review finding with a severity, the evidence and a recommendation; use callout for a general caveat that is not a finding. |
 | `<x-milestone>` | One dated entry inside <x-timeline>: a date (any text, ISO preferred), a title, an optional status and details. |
 | `<x-proscons>` | List the pros and cons of one option side by side; use compare instead to weigh several options against the same criteria. |
 | `<x-schema>` | List the fields of a data shape (request/response body, config, event) with type, required and description; dotted names nest. |
+| `<x-service>` | One box inside <x-component-map>: a name, kind, owner, tech, what it is responsible for, and uses="Other (why), …" for its dependencies. |
+| `<x-stat>` | One metric tile inside <x-stats>: label, value, optional delta ("+12%", "-80 ms"), better="down" when lower is good, and a trend series for a sparkline. |
+| `<x-stats>` | Show a row of headline metrics (value, change, trend) at the top of a report; use chart when the reader needs the whole series. |
 | `<x-step>` | One phase inside <x-steps>: a title, a status (todo, doing, done, blocked, skipped), an optional owner and details. |
 | `<x-steps>` | Lay out the ordered phases of a plan or rollout, each with a status and owner; use timeline when dates matter more than order, checklist for a flat to-do list. |
 | `<x-tab>` | One alternative inside <x-tabs>; its label names the tab. |

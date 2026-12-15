@@ -1,0 +1,34 @@
+.x-component-map { margin: var(--space-5) 0; }
+.x-component-map-caption {
+  margin-bottom: var(--space-2);
+  font-family: var(--font-heading);
+  font-weight: var(--font-weight-heading);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.x-component-map-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-3);
+}
+.x-component-map-links {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+.x-component-map-links-title {
+  margin-bottom: var(--space-1);
+  font-family: var(--font-heading);
+  font-weight: var(--font-weight-heading);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.adhd-doc .x-component-map-links ul { margin: 0; padding: 0; list-style: none; }
+.x-component-map-links li { padding: var(--space-1) 0; }
+.x-component-map-arrow { color: var(--color-accent); font-weight: var(--font-weight-heading); }
+.x-component-map-label { margin-left: var(--space-2); color: var(--color-text-muted); }
+.x-component-map-label::before { content: "— "; }

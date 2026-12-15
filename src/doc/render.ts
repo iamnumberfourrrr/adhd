@@ -2,6 +2,7 @@ import MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
 import type { LoadedComponent, Registry, RenderContext, RenderSettings } from "../component.ts";
 import type { Diagnostic } from "../diagnostics.ts";
+import { highlightLines, isSupportedLang } from "../highlight/index.ts";
 import { escapeHtml, raw } from "../html.ts";
 import { type DocMeta, splitFrontmatter } from "./frontmatter.ts";
 import { type ElementNode, type Node, parseTags, type TagTree } from "./tags.ts";
@@ -45,6 +46,10 @@ export interface RenderOptions {
 
 interface State {
   registry: Registry;
+  /** Body source, for positions of fenced diagrams. */
+  body: string;
+  /** Where the next fenced diagram's source is searched from. */
+  fenceCursor: number;
   docPath?: string;
   settings: RenderSettings;
   diagnostics: Diagnostic[];
@@ -182,6 +187,10 @@ function renderTokens(nodes: Node[], state: State, inline: boolean, topLevel: bo
   const tokens = md.parse(topLevel ? buf : dedent(buf), env);
   for (let t = 0; t < tokens.length; t++) {
     const tok = tokens[t]!;
+    if (tok.type === "fence") {
+      renderFence(tok, nodes, state);
+      continue;
+    }
     if (tok.type !== "heading_open") continue;
     const content = tokens[t + 1]?.content ?? "";
     const text = plainText(content.replace(INLINE_SLOT, (_, i: string) => slots[Number(i)]!));
@@ -191,6 +200,63 @@ function renderTokens(nodes: Node[], state: State, inline: boolean, topLevel: bo
     if (topLevel && (level === 2 || level === 3)) state.headings.push({ level, id, text });
   }
   return { html: "", tokens, slots };
+}
+
+const fenceLang = (tok: Token) => tok.info.trim().split(/\s+/)[0]!.toLowerCase();
+
+/**
+ * A ```mermaid fence renders exactly as `<x-diagram>` with that source; a fence in another supported
+ * language is highlighted like the `code` Component (token colors only). Others keep markdown-it's output.
+ */
+function renderFence(tok: Token, nodes: Node[], state: State): void {
+  const lang = fenceLang(tok);
+  if (lang === "mermaid" && state.registry.has("diagram")) {
+    // Slots and dedenting shift token lines, so find the fence's source in the body instead.
+    const found = state.body.indexOf(tok.content, Math.max(nodes[0]?.start ?? 0, state.fenceCursor));
+    const offset = found >= 0 ? found : (nodes[0]?.start ?? 0);
+    if (found >= 0) state.fenceCursor = found + 1;
+    let line = found >= 0 ? 0 : 1 + (tok.map?.[0] ?? 0);
+    for (let i = 0; i < offset; i++) if (state.body.charCodeAt(i) === 10) line++;
+    const el: ElementNode = {
+      type: "element",
+      name: "diagram",
+      attrs: {},
+      children: [],
+      raw: tok.content,
+      selfClosing: false,
+      start: offset,
+      end: offset,
+      contentStart: offset,
+      contentEnd: offset,
+      inline: false,
+      line: Math.max(line, 1),
+      col: 1,
+    };
+    tok.type = "html_block";
+    tok.content = `${renderElement(el, state)}\n`;
+    return;
+  }
+  if (lang === "" || !isSupportedLang(lang)) return;
+  const code = tok.content.endsWith("\n") ? tok.content.slice(0, -1) : tok.content;
+  tok.type = "html_block";
+  tok.content = `<pre><code class="language-${escapeHtml(lang)}">${highlightLines(code, lang).join("\n")}\n</code></pre>\n`;
+}
+
+/** Mermaid fences in Markdown text (outside raw-children Components), for `prepareDoc`. */
+function mermaidFences(nodes: Node[], registry: Registry, topLevel: boolean, out: string[]): void {
+  let buf = "";
+  for (const node of nodes) {
+    if (node.type === "text") {
+      buf += node.value;
+      continue;
+    }
+    buf += node.inline ? "\uE000\uE001" : "<!--adhd-->";
+    if (registry.get(node.name)?.def.children !== "raw") mermaidFences(node.children, registry, false, out);
+  }
+  if (!buf.includes("mermaid")) return;
+  for (const tok of md.parse(topLevel ? buf : dedent(buf), {})) {
+    if (tok.type === "fence" && fenceLang(tok) === "mermaid") out.push(tok.content);
+  }
 }
 
 function renderNodes(nodes: Node[], state: State, inline: boolean, topLevel: boolean): string {
@@ -231,6 +297,12 @@ export async function prepareDoc(source: string, options: RenderOptions): Promis
     }
   };
   walk(tree.nodes);
+  const diagram = options.registry.get("diagram")?.def;
+  if (diagram?.prepare) {
+    const fences: string[] = [];
+    mermaidFences(tree.nodes, options.registry, true, fences);
+    for (const source of fences) jobs.push(diagram.prepare({ props: {}, source, docPath: options.docPath, settings }));
+  }
   await Promise.allSettled(jobs);
 }
 
@@ -239,6 +311,8 @@ export function renderDoc(source: string, options: RenderOptions): RenderedDoc {
   const tree = parseTags(fm.body, { isRaw: (n) => options.registry.get(n)?.def.children === "raw" });
   const state: State = {
     registry: options.registry,
+    body: fm.body,
+    fenceCursor: 0,
     docPath: options.docPath,
     settings: settingsFor(fm.meta, options),
     diagnostics: [...fm.diagnostics, ...tree.diagnostics],
