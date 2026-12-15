@@ -1,0 +1,45 @@
+.x-steps {
+  list-style: none;
+  margin: var(--space-5) 0;
+  padding: 0;
+  counter-reset: x-step;
+}
+.x-steps > .x-step {
+  counter-increment: x-step;
+  position: relative;
+  margin: 0;
+  padding: 0 0 var(--space-5) calc(var(--space-6) + var(--space-3));
+}
+.x-steps > .x-step:last-child { padding-bottom: 0; }
+/* Marker: the step number, or a glyph for finished states. */
+.x-steps > .x-step::before {
+  content: counter(x-step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--space-6);
+  height: var(--space-6);
+  display: grid;
+  place-items: center;
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-heading);
+}
+/* Connector to the next step. */
+.x-steps > .x-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--space-6) / 2 - var(--border-width) / 2);
+  top: calc(var(--space-6) + var(--space-1));
+  bottom: var(--space-1);
+  width: var(--border-width);
+  background: var(--color-border);
+}
+.x-steps > .x-step--done::before { content: "✓"; color: var(--color-accent-fg); background: var(--status-success); border-color: var(--status-success); }
+.x-steps > .x-step--doing::before { color: var(--status-info); background: var(--status-info-soft); border-color: var(--status-info); }
+.x-steps > .x-step--blocked::before { content: "!"; color: var(--status-danger); background: var(--status-danger-soft); border-color: var(--status-danger); }
+.x-steps > .x-step--skipped::before { content: "–"; color: var(--color-text-subtle); border-style: dashed; }
+.x-steps > .x-step--skipped .x-step-title { color: var(--color-text-subtle); text-decoration: line-through; }
