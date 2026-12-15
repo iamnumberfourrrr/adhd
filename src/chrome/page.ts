@@ -33,6 +33,32 @@ const MODE_TOGGLE_SCRIPT = `(()=>{const b=document.querySelector(".adhd-toggle[d
 const THEME_SWITCHER_SCRIPT = `(()=>{const s=document.querySelector(".adhd-toggle[data-toggle=theme]");if(!s)return;const root=document.documentElement;s.addEventListener("change",async()=>{const name=s.value;try{const r=await fetch(${JSON.stringify(THEME_CSS_ROUTE)}+encodeURIComponent(name)+".css");if(!r.ok)throw new Error(await r.text());document.getElementById("adhd-theme").textContent=await r.text();root.dataset.theme=name;const u=new URL(location.href);u.searchParams.set("theme",name);history.replaceState(null,"",u);document.dispatchEvent(new CustomEvent("adhd:theme",{detail:name}))}catch(e){s.value=root.dataset.theme;alert(String(e.message||e))}})})();`;
 /** Makes Doc blocks that scroll sideways (code, wide tables, diagrams) reachable by keyboard, and only those. */
 const SCROLL_FOCUS_SCRIPT = `(()=>{const f=()=>{for(const e of document.querySelectorAll(".adhd-doc pre,.adhd-doc div")){const o=getComputedStyle(e).overflowX;if((o==="auto"||o==="scroll")&&e.scrollWidth>e.clientWidth+1)e.tabIndex=0;else if(e.getAttribute("tabindex")==="0")e.removeAttribute("tabindex")}};f();addEventListener("resize",f)})();`;
+/** A built site's menu, Theme menu and search (linked as a shared file, not inlined). */
+export const SITE_CLIENT = readFileSync(join(import.meta.dir, "site.client.js"), "utf8");
+/** Before first paint, swaps in the Theme the reader picked on any page of the site (`data-themes` maps names to stylesheets). */
+const SITE_THEME_HEAD_SCRIPT = `(()=>{try{const l=document.getElementById("adhd-theme");const m=JSON.parse(l.dataset.themes);const t=localStorage.getItem("adhd-theme");if(t&&m[t]){l.href=m[t];document.documentElement.dataset.theme=t}}catch{}})();`;
+
+/** Links to one Page of a site, relative to the Page being rendered. */
+export interface SiteLink {
+  title: string;
+  href: string;
+}
+
+/** A Collection build's navigation around every Page: top bar, sidebar, Theme menu, search and previous/next links. */
+export interface SiteChrome {
+  name: string;
+  home: string;
+  /** The site root relative to this Page (`""`, `"../"`, …): search results link from it. */
+  root: string;
+  sections: { title?: string; items: (SiteLink & { current: boolean })[] }[];
+  prev?: SiteLink;
+  next?: SiteLink;
+  /** Every Theme a reader can pick, with its stylesheet's URL. */
+  themes: { name: string; href: string }[];
+  /** URLs of the search index and the site's client script. */
+  search: string;
+  script: string;
+}
 
 export interface PageInput {
   title: string;
@@ -63,6 +89,8 @@ export interface PageInput {
   linked?: LinkedAssets;
   /** `app` gives tools like the playground the full width; Docs keep the reading layout (default). */
   layout?: "doc" | "app";
+  /** Site navigation (Collection builds only); replaces the floating toggles with a top bar. */
+  site?: SiteChrome;
 }
 
 /** URLs (relative to the Page) of a static site's shared files, replacing the inline styles and scripts. */
@@ -94,7 +122,7 @@ export function renderStatus(registry: Registry, status: Status): SafeHtml {
 }
 
 export function renderPage(input: PageInput): string {
-  const { chrome, registry } = input;
+  const { chrome, registry, site } = input;
   const used = new Set(input.used);
   const showHeader = chrome.header;
   if (showHeader && input.status) used.add("badge");
@@ -118,9 +146,10 @@ export function renderPage(input: PageInput): string {
       );
     }
   }
+  const themeMap = site ? JSON.stringify(Object.fromEntries(site.themes.map((t) => [t.name, t.href]))) : undefined;
   const head = linked
-    ? html`${linked.fonts ? html`<link rel="stylesheet" href="${linked.fonts}">\n` : null}<link rel="stylesheet" id="adhd-theme" href="${linked.theme}">
-<link rel="stylesheet" href="${linked.shared}">
+    ? html`${linked.fonts ? html`<link rel="stylesheet" href="${linked.fonts}">\n` : null}<link rel="stylesheet" id="adhd-theme" href="${linked.theme}"${themeMap ? html` data-themes="${themeMap}"` : null}>
+${site && chrome.toggles ? html`<script>${raw(SITE_THEME_HEAD_SCRIPT)}</script>\n` : null}<link rel="stylesheet" href="${linked.shared}">
 ${styles}`
     : html`${input.fontCss ? html`<style>${raw(input.fontCss)}</style>\n` : null}<style id="adhd-theme">${raw(input.themeCss)}</style>
 <style>${raw(SHARED_CSS)}</style>
@@ -152,15 +181,45 @@ ${styles.length > 0 ? html`<style>${styles}</style>` : null}`;
         )}</ul></div>`
       : null;
 
-  const toggles = chrome.toggles
-    ? html`<div class="adhd-toggles">${
-        input.themes
-          ? html`<select class="adhd-toggle" data-toggle="theme" aria-label="Preview Theme">${input.themes.map(
-              (t) => html`<option value="${t}"${raw(t === input.themeName ? " selected" : "")}>${t}</option>`,
-            )}</select>`
-          : null
-      }<button type="button" class="adhd-toggle" data-toggle="mode" aria-label="Toggle light or dark mode">Mode</button></div>`
+  const modeButton = html`<button type="button" class="adhd-toggle" data-toggle="mode" aria-label="Toggle light or dark mode">Mode</button>`;
+  const toggles =
+    chrome.toggles && !site
+      ? html`<div class="adhd-toggles">${
+          input.themes
+            ? html`<select class="adhd-toggle" data-toggle="theme" aria-label="Preview Theme">${input.themes.map(
+                (t) => html`<option value="${t}"${raw(t === input.themeName ? " selected" : "")}>${t}</option>`,
+              )}</select>`
+            : null
+        }${modeButton}</div>`
+      : null;
+
+  const siteBar = site
+    ? html`<header class="adhd-site-bar">
+<button type="button" class="adhd-toggle adhd-site-menu" aria-controls="adhd-site-nav" aria-expanded="false">Menu</button>
+<a class="adhd-site-name" href="${site.home}">${site.name}</a>
+<div class="adhd-search" data-index="${site.search}" data-root="${site.root}"><input type="search" class="adhd-search-input" placeholder="Search" aria-label="Search the docs" autocomplete="off"><ul class="adhd-search-results" hidden></ul></div>
+${
+  chrome.toggles
+    ? html`<div class="adhd-site-tools"><select class="adhd-toggle" data-toggle="site-theme" aria-label="Theme">${site.themes.map(
+        (t) => html`<option value="${t.name}" data-href="${t.href}"${raw(t.name === input.themeName ? " selected" : "")}>${t.name}</option>`,
+      )}</select>${modeButton}</div>`
+    : null
+}
+</header>`
     : null;
+  const siteNav = site
+    ? html`<nav id="adhd-site-nav" class="adhd-site-nav" aria-label="Docs">${site.sections.map(
+        (s) => html`<div class="adhd-site-section">${s.title ? html`<div class="adhd-site-section-title">${s.title}</div>` : null}<ul>${s.items.map(
+          (i) => html`<li><a href="${i.href}"${raw(i.current ? ' aria-current="page"' : "")}>${i.title}</a></li>`,
+        )}</ul></div>`,
+      )}</nav>`
+    : null;
+  const pager =
+    site && (site.prev || site.next)
+      ? html`<nav class="adhd-pager" aria-label="Previous and next">${
+          site.prev ? html`<a class="adhd-pager-prev" href="${site.prev.href}"><span>Previous</span>${site.prev.title}</a>` : null
+        }${site.next ? html`<a class="adhd-pager-next" href="${site.next.href}"><span>Next</span>${site.next.title}</a>` : null}</nav>`
+      : null;
 
   const scripts = [
     SCROLL_FOCUS_SCRIPT,
@@ -183,17 +242,20 @@ ${styles.length > 0 ? html`<style>${styles}</style>` : null}`;
 ${chrome.toggles ? html`<script>${raw(MODE_HEAD_SCRIPT)}</script>` : null}
 ${head}
 </head>
-<body>
-${toggles}
-<div class="adhd-layout${showToc ? " has-toc" : ""}${chrome.textWidth === "wide" ? " adhd-layout--wide-text" : ""}${input.layout === "app" ? " adhd-layout--app" : ""}">
+<body${site ? raw(' class="adhd-site-page"') : null}>
+${toggles}${siteBar}
+${site ? raw('<div class="adhd-site">') : null}${siteNav}
+<div class="adhd-layout${showToc ? (site ? " has-site-toc" : " has-toc") : ""}${chrome.textWidth === "wide" ? " adhd-layout--wide-text" : ""}${input.layout === "app" ? " adhd-layout--app" : ""}">
 ${header}
 ${toc}
 <main class="adhd-doc">
 ${problems}
 ${raw(input.content)}
+${pager}
 </main>
 </div>
-${clients}${scripts.map((s) => html`<script>${raw(s)}</script>\n`)}
+${site ? raw("</div>") : null}
+${clients}${scripts.map((s) => html`<script>${raw(s)}</script>\n`)}${site ? html`<script src="${site.script}"></script>\n` : null}
 </body>
 </html>
 `.value;

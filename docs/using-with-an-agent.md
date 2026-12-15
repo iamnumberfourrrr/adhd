@@ -1,5 +1,6 @@
 ---
 title: Using adhd with an agent
+order: 2
 summary: How to ask a coding agent for a Doc, what it does on its own, and how you steer, review and keep the result.
 status: stable
 ---

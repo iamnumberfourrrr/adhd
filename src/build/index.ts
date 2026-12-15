@@ -1,20 +1,20 @@
 /**
  * `adhd build`: Pages as static files. One Doc becomes a single self-contained `.html` (everything inlined, fonts
- * subset to the glyphs it shows); a Collection becomes a static site with an index and shared assets.
- * Both run every Doc's `prepare` and `check` first and write nothing when any Doc has errors.
+ * subset to the glyphs it shows); a Collection becomes a static site with a sidebar, search, a reader's Theme menu
+ * and shared assets. Both run every Doc's `prepare` and `check` first and write nothing when any Doc has errors.
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
-import { type LinkedAssets, renderPage, SHARED_CSS } from "../chrome/page.ts";
+import { type LinkedAssets, renderPage, SHARED_CSS, SITE_CLIENT, type SiteChrome } from "../chrome/page.ts";
 import { type DocEntry, listCollectionDocs } from "../collections.ts";
 import type { Registry } from "../component.ts";
 import type { Collection, Config } from "../config.ts";
 import type { Diagnostic } from "../diagnostics.ts";
-import { prepareDoc } from "../doc/render.ts";
+import { plainText, prepareDoc } from "../doc/render.ts";
 import { type DocPage, docPage, indexCollections, indexPage, type PageOptions, themeStylesheet, themeWithFallback } from "../pages.ts";
-import type { ResolvedTheme } from "../theme/compile.ts";
+import { listThemes, loadTheme, type ResolvedTheme, ThemeError } from "../theme/compile.ts";
 import { type FontFile, familyFontFiles, fontFaceCss, themeFontFiles } from "../theme/fonts.ts";
-import { glyphText, subsetFonts } from "./fonts.ts";
+import { glyphText, subsetFonts, weightRanges } from "./fonts.ts";
 import { dataUrl, rewriteRefs } from "./refs.ts";
 
 /** Marks a folder `adhd build` wrote, so a rebuild may replace it. */
@@ -79,7 +79,7 @@ export async function buildDoc(path: string, out: string, config: Config, regist
     fontCss: fontFaceCss(familyFontFiles(doc.fonts), slot),
     problems: undefined,
   });
-  const subsets = await subsetFonts(fonts, glyphText([page]));
+  const subsets = await subsetFonts(fonts, glyphText([page]), weightRanges([theme]));
   const html = page.replace(
     FONT_SLOT,
     (_, i: string) => `data:font/woff2;base64,${Buffer.from(subsets.get(fonts[Number(i)]!)!).toString("base64")}`,
@@ -91,6 +91,43 @@ export async function buildDoc(path: string, out: string, config: Config, regist
 
 /** `<rel>.md` → `<rel>.html`. */
 const htmlPath = (rel: string) => rel.replace(/\.md$/i, ".html");
+/** A site-relative path as a URL path. */
+const urlPath = (rel: string) => rel.split("/").map(encodeURIComponent).join("/");
+
+/** One Doc as the sidebar sees it: `url` is its page, relative to the site root. */
+interface NavDoc {
+  rel: string;
+  url: string;
+  title: string;
+  order?: number;
+}
+
+/** The sidebar: top-level Docs first, then one section per folder; within each, by `order`, then title. */
+function siteSections(docs: NavDoc[]): { title?: string; docs: NavDoc[] }[] {
+  const groups = new Map<string, NavDoc[]>();
+  for (const d of docs) {
+    const folder = d.rel.includes("/") ? d.rel.slice(0, d.rel.indexOf("/")) : "";
+    groups.set(folder, [...(groups.get(folder) ?? []), d]);
+  }
+  const byOrder = (a: NavDoc, b: NavDoc) => (a.order ?? Number.POSITIVE_INFINITY) - (b.order ?? Number.POSITIVE_INFINITY) || a.title.localeCompare(b.title);
+  return [...groups.keys()]
+    .sort((a, b) => (a === "" ? -1 : b === "" ? 1 : a.localeCompare(b)))
+    .map((folder) => ({ title: folder || undefined, docs: groups.get(folder)!.sort(byOrder) }));
+}
+
+/** Every Theme a site's reader can pick: bundled and user Themes but `base` (familiar is base). One that fails to load is left out; Docs using it report it. */
+function siteThemes(): ResolvedTheme[] {
+  return listThemes()
+    .filter((name) => name !== "base")
+    .flatMap((name) => {
+      try {
+        return [loadTheme(name)];
+      } catch (err) {
+        if (err instanceof ThemeError) return [];
+        throw err;
+      }
+    });
+}
 
 /** Refuse to replace a non-empty folder that `adhd build` did not write. */
 function assertReplaceable(dir: string): void {
@@ -158,6 +195,30 @@ async function writeSite(
     };
   };
 
+  const navDocs: NavDoc[] = pages.map((page, i) => ({ rel: entries[i]!.rel, url: urlPath(htmlPath(entries[i]!.rel)), title: page.input.title, order: page.doc.meta.order }));
+  const sections = siteSections(navDocs);
+  const order = sections.flatMap((s) => s.docs);
+  const switchable = siteThemes();
+  for (const theme of switchable) themes.set(theme.name, theme);
+  /** The site chrome for the page at `rel`, the Doc `current` (none for the index). */
+  const site = (rel: string, current?: string): SiteChrome => {
+    const up = "../".repeat(rel.split("/").length - 1);
+    const link = (d: NavDoc) => ({ title: d.title, href: up + d.url });
+    const at = current === undefined ? -1 : order.findIndex((d) => d.rel === current);
+    const next = current === undefined ? order[0] : order[at + 1];
+    return {
+      name: collection.name === "project" ? options.config.project.name : collection.name,
+      home: `${up}index.html`,
+      root: up,
+      sections: sections.map((s) => ({ title: s.title, items: s.docs.map((d) => ({ ...link(d), current: d.rel === current })) })),
+      prev: at > 0 ? link(order[at - 1]!) : undefined,
+      next: next ? link(next) : undefined,
+      themes: switchable.map((t) => ({ name: t.name, href: `${up}assets/themes/${encodeURIComponent(t.name)}.css` })),
+      search: `${up}assets/search.js`,
+      script: `${up}assets/site.js`,
+    };
+  };
+
   pages.forEach((page, i) => {
     const entry = entries[i]!;
     const rel = htmlPath(entry.rel);
@@ -172,15 +233,24 @@ async function writeSite(
         return link + suffix;
       },
     });
-    files.set(rel, renderPage({ ...page.input, content, problems: undefined, linked: linked(rel, page.theme, fonts.length > 0) }));
+    files.set(rel, renderPage({ ...page.input, content, problems: undefined, linked: linked(rel, page.theme, fonts.length > 0), site: site(rel, entry.rel) }));
   });
 
   const index = indexPage(
     options,
     indexCollections({ ...options.config, collections: [collection] }, options.registry),
-    (d) => htmlPath(d.rel).split("/").map(encodeURIComponent).join("/"),
+    (d) => urlPath(htmlPath(d.rel)),
   );
-  files.set("index.html", renderPage({ ...index.input, problems: undefined, linked: linked("index.html", index.theme, false) }));
+  files.set("index.html", renderPage({ ...index.input, problems: undefined, linked: linked("index.html", index.theme, false), site: site("index.html") }));
+  // Search reads titles, headings and text; a script rather than JSON so it also loads from file://.
+  const search = pages.map((page, i) => ({
+    t: page.input.title,
+    u: navDocs[i]!.url,
+    h: (page.input.headings ?? []).map((h) => [h.text, h.id]),
+    x: plainText(page.input.content).slice(0, 20_000),
+  }));
+  files.set("assets/search.js", `window.__adhdSearch=${JSON.stringify(search)};\n`);
+  files.set("assets/site.js", SITE_CLIENT);
 
   const fontPath = (f: FontFile) => `fonts/${f.slug}/${encodeURIComponent(f.name)}`;
   const fonts = new Set(docFonts);
@@ -192,7 +262,7 @@ async function writeSite(
   if (docFonts.size > 0) files.set("assets/fonts.css", fontFaceCss([...docFonts], fontPath));
   for (const [path, text] of componentFiles) files.set(path, text);
 
-  const subsets = await subsetFonts(fonts, glyphText([...files.values()] as string[]));
+  const subsets = await subsetFonts(fonts, glyphText([...files.values()] as string[]), weightRanges(themes.values()));
   for (const [f, bytes] of subsets) files.set(`assets/fonts/${f.slug}/${f.name}`, bytes);
 
   rmSync(dir, { recursive: true, force: true });

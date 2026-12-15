@@ -1,5 +1,6 @@
 ---
 title: Architecture
+order: 7
 summary: How adhd turns a Doc into a Page, from the modules and the serve request flow to the tag pre-pass and the caches.
 status: stable
 ---
@@ -97,7 +98,7 @@ Each box is a folder or file under `src/`. The `uses` links follow real imports.
 <x-service name="Build" kind="module" tech="subset-font" uses="Pages (docPage and indexPage), Doc (prepareDoc), Theme (font files)">
 `src/build/index.ts`, `fonts.ts`, `refs.ts`.
 
-- `buildDoc` writes one self-contained `.html`; `buildCollections` writes a static site per Collection
+- `buildDoc` writes one self-contained `.html`; `buildCollections` writes a static site per Collection, with a sidebar, search index, every Theme's stylesheet and fonts subset across the whole site
 - Prepares and checks every Doc first, and writes nothing if any has errors
 - Subsets bundled fonts to the glyphs the output shows
 </x-service>

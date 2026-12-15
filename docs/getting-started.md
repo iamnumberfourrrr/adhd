@@ -1,5 +1,6 @@
 ---
 title: Getting started
+order: 1
 summary: Install adhd, write a first scratch Doc, check it, view the Page, pin a Theme, promote the Doc to the project and build the site.
 status: stable
 ---
@@ -165,7 +166,7 @@ $ adhd build docs/hello.md --out /tmp/hello.html
 adhd build: /tmp/hello.html
 </x-command>
 
-The built folder holds `index.html`, one `.html` per Doc, and shared `assets/`. `adhd build` marks its folders, so a rebuild replaces its own output but refuses to overwrite a folder it did not write.
+The built folder holds `index.html`, one `.html` per Doc, and shared `assets/`. Every page has a sidebar of all the Docs, search, previous/next links and a Theme menu for the reader; `order: 1` in a Doc's frontmatter puts it first in the sidebar. `adhd build` marks its folders, so a rebuild replaces its own output but refuses to overwrite a folder it did not write.
 
 <x-callout kind="note" title="Clean up scratch later">
 Scratch Docs pile up. `adhd prune --older 30d --dry-run` lists the ones that have not changed in 30 days; see [prune](cli.md#prune).

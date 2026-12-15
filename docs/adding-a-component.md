@@ -1,5 +1,6 @@
 ---
 title: Adding a Component
+order: 6
 summary: How to add a Component as one folder under src/components with a defineComponent call, an optional style and client script, and the checks that run on it.
 status: stable
 ---

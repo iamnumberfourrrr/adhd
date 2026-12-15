@@ -1,5 +1,6 @@
 ---
 title: Configuration
+order: 4
 summary: The config cascade, every config key with its type and default, Doc frontmatter keys, Collections and where scratch Docs live.
 status: stable
 ---
@@ -70,6 +71,7 @@ A Doc starts with a YAML mapping between `---` lines. It must close with `---` o
 
 <x-schema title="Frontmatter keys">
 title: string — Page title. Required by convention; without it the first `#` heading is used.
+order: number — Position in a built site's sidebar. Lower comes first; Docs without one follow, sorted by title.
 summary: string — One sentence shown on the index.
 status: draft, review, stable or outdated — Shown as a badge in the header and on the index. Any other value is a `invalid-status` error.
 theme: string — Theme for this Doc, overriding the config cascade.

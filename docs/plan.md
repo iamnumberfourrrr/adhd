@@ -1,5 +1,6 @@
 ---
 title: Implementation plan
+order: 8
 summary: The seven vertical slices that built adhd v1, the shapes they share, the risks, and the open follow-ups.
 status: stable
 ---

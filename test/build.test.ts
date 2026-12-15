@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { buildCollections, buildDoc } from "../src/build/index.ts";
+import { weightRanges } from "../src/build/fonts.ts";
 import { loadComponents } from "../src/component.ts";
 import { loadConfig } from "../src/config.ts";
 import { PACKAGE_ROOT } from "../src/paths.ts";
-import { BUNDLED_FONTS } from "../src/theme/fonts.ts";
+import { loadTheme } from "../src/theme/compile.ts";
+import { BUNDLED_FONTS, themeFontFiles } from "../src/theme/fonts.ts";
 import { tempDir } from "./helpers.ts";
 
 const registry = await loadComponents();
@@ -158,6 +160,39 @@ describe("adhd build <collection>", () => {
     expect(team).toContain('href="../assets/themes/paper.css"');
     expect(team).toContain('src="../assets/components/command/client.js"');
     expect(team).not.toContain("tabs/client.js");
+  });
+
+  test("site chrome: ordered sidebar with folder sections, previous/next, every Theme, search over the pages", async () => {
+    write("docs/zeta.md", "---\norder: 1\n---\n# Zeta first\n\nBody.\n");
+    write("docs/alpha.md", "# Alpha\n\nBody about retries.\n");
+    write("docs/sub/team.md", "# Team\n\n## Who\n\nThe on-call rota.\n");
+    const config = loadConfig(project);
+    const out = join(dir, "site");
+    expect((await buildCollections(config.collections.filter((c) => c.name === "project"), out, config, registry)).ok).toBe(true);
+    const site = join(out, "project");
+    const alpha = readFileSync(join(site, "alpha.html"), "utf8");
+    // `order` first, then by title; a folder is its own section after the top level.
+    const nav = [...alpha.matchAll(/<li><a href="[^"]+"( aria-current="page")?>([^<]+)<\/a>/g)].map((m) => `${m[1] ? "*" : ""}${m[2]}`);
+    expect(nav).toEqual(["Zeta first", "*Alpha", "Team"]);
+    expect(alpha).toContain('<div class="adhd-site-section-title">sub</div>');
+    expect(alpha).toContain('<a class="adhd-pager-prev" href="zeta.html">');
+    expect(alpha).toContain('<a class="adhd-pager-next" href="sub/team.html">');
+    // From a page in a folder, links climb back to the root.
+    expect(readFileSync(join(site, "sub/team.html"), "utf8")).toContain('href="../alpha.html"');
+    // Every Theme a reader can pick has its stylesheet; base (which familiar is) is not offered.
+    const themes = [...alpha.matchAll(/<option value="([^"]+)" data-href="([^"]+)"/g)];
+    expect(themes.map((t) => t[1])).toContain("paper");
+    expect(themes.map((t) => t[1])).not.toContain("base");
+    for (const t of themes) expect(existsSync(join(site, t[2]!)), t[2]).toBe(true);
+    // Search covers every page's title, headings and text.
+    const search = readFileSync(join(site, "assets/search.js"), "utf8");
+    for (const text of ["Zeta first", "on-call rota", '["Who","who"]']) expect(search).toContain(text);
+  });
+
+  test("variable fonts keep only the weights the Theme can ask for: body, headings and bold", () => {
+    const paper = loadTheme("paper");
+    const ranges = weightRanges([paper]);
+    for (const file of themeFontFiles(paper)) expect({ file: file.name, range: ranges.get(file) }).toEqual({ file: file.name, range: { min: 400, max: 700 } });
   });
 });
 

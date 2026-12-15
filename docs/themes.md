@@ -1,5 +1,6 @@
 ---
 title: Themes
+order: 5
 summary: How a Theme sets the look through Tokens, with the YAML file format, the Token list, the starter Themes and how a Page picks one.
 status: stable
 ---

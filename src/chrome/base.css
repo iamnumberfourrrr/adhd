@@ -298,6 +298,132 @@ span.adhd-error > .adhd-error-title { display: inline; margin-right: var(--space
   .adhd-play-status { margin-left: 0; }
 }
 
+/*
+ * Site (Collection builds): a sticky top bar, the sidebar of every Doc, the layout beside it with its contents on the
+ * right on wide screens, and previous/next links. Below 60rem the sidebar opens from the Menu button.
+ */
+html:has(> body.adhd-site-page) { --adhd-bar-h: 3.25rem; scroll-padding-top: calc(var(--adhd-bar-h) + var(--space-4)); }
+.adhd-site-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--adhd-bar-h);
+  padding: 0 var(--space-4);
+  background: var(--color-bg);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+.adhd-site-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-heading);
+  font-weight: var(--font-weight-heading);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.adhd-search { position: relative; flex: 1 1 12rem; max-width: 24rem; margin-left: auto; }
+.adhd-search-input {
+  width: 100%;
+  font: inherit;
+  font-size: var(--text-sm);
+  padding: var(--space-1) var(--space-3);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+.adhd-search-results {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  width: min(32rem, calc(100vw - 2 * var(--space-4)));
+  max-height: 70vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  background: var(--color-surface-raised);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+.adhd-search-results a { display: block; padding: var(--space-2); border-radius: var(--radius-sm); color: var(--color-text); text-decoration: none; font-size: var(--text-sm); }
+.adhd-search-results a:hover, .adhd-search-results a:focus-visible { background: var(--color-accent-soft); }
+.adhd-search-results span { display: block; margin-top: var(--space-1); color: var(--color-text-muted); font-size: var(--text-xs); }
+.adhd-search-empty { padding: var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); }
+.adhd-site-tools { display: flex; flex: none; gap: var(--space-2); }
+.adhd-site-menu { display: none; flex: none; }
+.adhd-site { display: grid; grid-template-columns: minmax(0, 1fr); }
+.adhd-site-nav { display: none; padding: var(--space-5) var(--space-4); font-size: var(--text-sm); }
+.adhd-site-page[data-nav-open] .adhd-site-nav { display: block; position: fixed; inset: var(--adhd-bar-h) 0 0; z-index: 9; overflow-y: auto; background: var(--color-bg); }
+.adhd-site-section + .adhd-site-section { margin-top: var(--space-5); }
+.adhd-site-section-title {
+  margin: 0 0 var(--space-2) var(--space-2);
+  font-weight: var(--font-weight-heading);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-subtle);
+}
+.adhd-site-nav ul { list-style: none; margin: 0; padding: 0; }
+.adhd-site-nav a { display: block; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); color: var(--color-text-muted); text-decoration: none; }
+.adhd-site-nav a:hover { color: var(--color-text); background: var(--color-surface); }
+.adhd-site-nav a[aria-current="page"] { color: var(--color-accent); background: var(--color-accent-soft); font-weight: var(--font-weight-heading); }
+/* Beside the sidebar the viewport-based bleed would overshoot, so wide content keeps to the text column. */
+.adhd-site .adhd-layout { --adhd-bleed-start: 0px; --adhd-bleed-end: 0px; }
+.adhd-pager { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-top: var(--space-8); padding-top: var(--space-5); border-top: var(--border-width) solid var(--color-border); }
+.adhd-pager a { display: block; padding: var(--space-3) var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); text-decoration: none; }
+.adhd-pager a:hover { border-color: var(--color-accent); }
+.adhd-pager span { display: block; font-size: var(--text-xs); color: var(--color-text-muted); }
+.adhd-pager-next { grid-column: 2; text-align: right; }
+@media (max-width: 59.99rem) {
+  .adhd-site-menu { display: inline-block; }
+}
+/* Phones: the bar keeps the name, search and Mode; the Theme menu is a wide-screen extra. */
+@media (max-width: 40rem) {
+  .adhd-site-tools select { display: none; }
+  .adhd-site-name { flex: none; max-width: 30vw; }
+}
+@media (min-width: 60rem) {
+  .adhd-site { grid-template-columns: 16rem minmax(0, 1fr); }
+  .adhd-site-nav {
+    display: block;
+    position: sticky;
+    top: var(--adhd-bar-h);
+    align-self: start;
+    max-height: calc(100vh - var(--adhd-bar-h));
+    overflow-y: auto;
+    border-right: var(--border-width) solid var(--color-border);
+  }
+}
+@media (min-width: 85rem) {
+  .adhd-site .adhd-layout.has-site-toc {
+    --adhd-rail: 13rem;
+    --adhd-gap: var(--space-8);
+    max-width: calc(var(--adhd-text) + var(--adhd-rail) + var(--adhd-gap) + 2 * var(--adhd-gutter));
+    grid-template-columns: minmax(0, var(--adhd-text)) var(--adhd-rail);
+    grid-template-areas: "header toc" "main toc";
+    column-gap: var(--adhd-gap);
+  }
+  .adhd-site .adhd-layout.has-site-toc .adhd-toc {
+    position: sticky;
+    top: calc(var(--adhd-bar-h) + var(--space-5));
+    align-self: start;
+    max-height: calc(100vh - var(--adhd-bar-h) - var(--space-6));
+    overflow-y: auto;
+    margin: 0;
+    padding: 0 0 0 var(--space-4);
+    border: 0;
+    border-left: var(--border-width) solid var(--color-border);
+    border-radius: 0;
+    background: transparent;
+  }
+}
+
 /* Wide content: last, so it wins over the typography rules above (same specificity). */
 .adhd-doc > :is(table, pre, .adhd-table) {
   margin-left: calc(-1 * var(--adhd-bleed-start));

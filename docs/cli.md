@@ -1,5 +1,6 @@
 ---
 title: CLI reference
+order: 3
 summary: Every adhd command with its usage, flags, defaults, output, exit codes and an example.
 status: stable
 ---
@@ -95,7 +96,7 @@ $ adhd build [<doc.md> | <collection>] [--out <path>]
 
 | Argument or flag | Default | Meaning |
 | --- | --- | --- |
-| `<collection>` | every Collection except scratch | Builds a site into `<out>/<collection>/`: `index.html`, one `.html` per Doc, and `assets/`. |
+| `<collection>` | every Collection except scratch | Builds a site into `<out>/<collection>/`: `index.html`, one `.html` per Doc, and `assets/`. Every page has a top bar with search, a Theme menu and the Mode toggle, a sidebar of the Collection's Docs (top-level Docs first, then a section per folder, ordered by frontmatter `order` and then title), the table of contents on the right on wide screens, and previous/next links. A reader's Theme choice applies across the site; each Theme's fonts load only when it is picked. |
 | `<doc.md>` | none | Builds one self-contained `.html` file, with everything inlined. |
 | `--out <path>` | `build.out` (`<root>/dist/adhd`) | Output folder for a Collection, or the output file for a Doc. A relative path resolves against the project root. |
 

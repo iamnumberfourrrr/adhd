@@ -1,5 +1,6 @@
 ---
 title: adhd v1 build report
+order: 9
 summary: What the v1 swarm built, the test and size numbers at the end of the build, and the five open follow-ups with their severities.
 status: stable
 ---

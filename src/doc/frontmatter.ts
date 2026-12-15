@@ -14,6 +14,8 @@ export const DocMeta = z
     theme: z.string().min(1).optional(),
     chrome: ChromeInput.optional(),
     diagrams: DiagramsSetting.optional(),
+    /** Position in a built site's sidebar: lower comes first; Docs without one follow, by title. */
+    order: z.number().optional(),
   })
   .passthrough();
 export type DocMeta = z.infer<typeof DocMeta>;
