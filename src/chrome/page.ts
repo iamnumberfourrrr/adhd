@@ -6,6 +6,7 @@ import { type Diagnostic, formatDiagnostic } from "../diagnostics.ts";
 import type { Status } from "../doc/frontmatter.ts";
 import type { Heading } from "../doc/render.ts";
 import { html, raw, type SafeHtml } from "../html.ts";
+import type { Mode } from "../theme/compile.ts";
 
 const BASE_CSS = readFileSync(join(import.meta.dir, "base.css"), "utf8");
 const UTILITIES_CSS = readFileSync(join(import.meta.dir, "utilities.css"), "utf8");
@@ -17,16 +18,26 @@ const STATUS_TONES: Record<Status, string> = {
   outdated: "warning",
 };
 
-/** Applies the stored Mode before first paint, then wires the toggle button. */
-const MODE_HEAD_SCRIPT = `(()=>{try{const m=localStorage.getItem("adhd-mode");if(m==="light"||m==="dark")document.documentElement.dataset.mode=m}catch{}})();`;
-const MODE_TOGGLE_SCRIPT = `(()=>{const b=document.querySelector(".adhd-toggle[data-toggle=mode]");if(!b)return;const root=document.documentElement;const effective=()=>root.dataset.mode||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");const label=()=>{b.textContent=effective()==="dark"?"Light":"Dark"};label();b.addEventListener("click",()=>{const next=effective()==="dark"?"light":"dark";root.dataset.mode=next;try{localStorage.setItem("adhd-mode",next)}catch{}label()})})();`;
+/** Serve route returning a Theme's stylesheet (`@font-face` rules plus Tokens): `<prefix><name>.css`. */
+export const THEME_CSS_ROUTE = "/__adhd/theme/";
+
+/** Applies the stored Mode before first paint (unless the Page forces one), then wires the toggle button. */
+const MODE_HEAD_SCRIPT = `(()=>{try{const r=document.documentElement;if(r.dataset.mode)return;const m=localStorage.getItem("adhd-mode");if(m==="light"||m==="dark")r.dataset.mode=m}catch{}})();`;
+const MODE_TOGGLE_SCRIPT = `(()=>{const b=document.querySelector(".adhd-toggle[data-toggle=mode]");if(!b)return;const root=document.documentElement;const effective=()=>root.dataset.mode||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");const label=()=>{b.textContent=effective()==="dark"?"Light":"Dark"};label();b.addEventListener("click",()=>{const next=effective()==="dark"?"light":"dark";root.dataset.mode=next;try{localStorage.setItem("adhd-mode",next)}catch{}const u=new URL(location.href);if(u.searchParams.has("mode")){u.searchParams.set("mode",next);history.replaceState(null,"",u)}label()})})();`;
+/** Theme switcher (serve preview): fetch the chosen Theme's stylesheet and swap it in place; the URL keeps `?theme=` so reloads keep the preview. */
+const THEME_SWITCHER_SCRIPT = `(()=>{const s=document.querySelector(".adhd-toggle[data-toggle=theme]");if(!s)return;const root=document.documentElement;s.addEventListener("change",async()=>{const name=s.value;try{const r=await fetch(${JSON.stringify(THEME_CSS_ROUTE)}+encodeURIComponent(name)+".css");if(!r.ok)throw new Error(await r.text());document.getElementById("adhd-theme").textContent=await r.text();root.dataset.theme=name;const u=new URL(location.href);u.searchParams.set("theme",name);history.replaceState(null,"",u);document.dispatchEvent(new CustomEvent("adhd:theme",{detail:name}))}catch(e){s.value=root.dataset.theme;alert(String(e.message||e))}})})();`;
 
 export interface PageInput {
   title: string;
   /** Rendered content HTML. */
   content: string;
   themeName: string;
+  /** The Theme's stylesheet: `@font-face` rules and Token custom properties. */
   themeCss: string;
+  /** Forces a Mode (`data-mode`); otherwise the stored toggle choice or the system setting applies. */
+  mode?: Mode;
+  /** Every Theme name: shows the Theme switcher next to the Mode toggle (serve preview only; needs `chrome.toggles`). */
+  themes?: string[];
   chrome: ChromeConfig;
   registry: Registry;
   /** Components used by the content; their styles (and client scripts) are included. */
@@ -101,19 +112,30 @@ export function renderPage(input: PageInput): string {
       : null;
 
   const toggles = chrome.toggles
-    ? html`<div class="adhd-toggles"><button type="button" class="adhd-toggle" data-toggle="mode" aria-label="Toggle light or dark mode">Mode</button></div>`
+    ? html`<div class="adhd-toggles">${
+        input.themes
+          ? html`<select class="adhd-toggle" data-toggle="theme" aria-label="Preview Theme">${input.themes.map(
+              (t) => html`<option value="${t}"${raw(t === input.themeName ? " selected" : "")}>${t}</option>`,
+            )}</select>`
+          : null
+      }<button type="button" class="adhd-toggle" data-toggle="mode" aria-label="Toggle light or dark mode">Mode</button></div>`
     : null;
 
-  const scripts = [...clients, ...(chrome.toggles ? [MODE_TOGGLE_SCRIPT] : []), ...(input.scripts ?? [])];
+  const scripts = [
+    ...clients,
+    ...(chrome.toggles ? [MODE_TOGGLE_SCRIPT] : []),
+    ...(chrome.toggles && input.themes ? [THEME_SWITCHER_SCRIPT] : []),
+    ...(input.scripts ?? []),
+  ];
 
   return html`<!doctype html>
-<html lang="en" data-theme="${input.themeName}">
+<html lang="en" data-theme="${input.themeName}"${input.mode ? html` data-mode="${input.mode}"` : null}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${input.title}</title>
 ${chrome.toggles ? html`<script>${raw(MODE_HEAD_SCRIPT)}</script>` : null}
-<style>${raw(input.themeCss)}</style>
+<style id="adhd-theme">${raw(input.themeCss)}</style>
 <style>${raw(BASE_CSS)}
 ${raw(UTILITIES_CSS)}</style>
 ${styles.length > 0 ? html`<style>${raw(styles.join("\n"))}</style>` : null}

@@ -1,10 +1,25 @@
 import { existsSync, type FSWatcher, mkdirSync, statSync, watch } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { z } from "zod";
+import { THEME_CSS_ROUTE } from "./chrome/page.ts";
 import { loadComponents } from "./component.ts";
-import { type Config, configFileCandidates, loadConfig } from "./config.ts";
+import {
+  type Config,
+  ConfigError,
+  configFileCandidates,
+  configFileForScope,
+  formatZodIssues,
+  loadConfig,
+  writeConfigValue,
+} from "./config.ts";
+import { PIN_ROUTE, renderGalleryPage } from "./gallery.ts";
 import { escapeHtml } from "./html.ts";
-import { renderDocPage, renderIndexPage } from "./pages.ts";
+import { GALLERY_ROUTE, type PageOptions, renderDocPage, renderIndexPage, themeStylesheet } from "./pages.ts";
 import { adhdHome, THEMES_DIR } from "./paths.ts";
+import { listThemes, loadTheme, ThemeError } from "./theme/compile.ts";
+import { fontFileForRoute } from "./theme/fonts.ts";
+
+const PinRequest = z.object({ theme: z.string().min(1), scope: z.enum(["global", "project"]) }).strict();
 
 export const EVENTS_PATH = "/__adhd/events";
 const LIVE_RELOAD_SCRIPT = `(()=>{const es=new EventSource(${JSON.stringify(EVENTS_PATH)});es.addEventListener("reload",()=>location.reload())})();`;
@@ -111,12 +126,32 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
     new Response(body, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
   const errorPage = (status: number, message: string) =>
     page(`<!doctype html><meta charset="utf-8"><title>${status}</title><pre>${escapeHtml(message)}</pre>`, status);
+  const json = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+
+  /** POST `{ theme, scope }`: write `theme:` into the scope's config file, keeping its other keys and comments. */
+  const pin = async (req: Request): Promise<Response> => {
+    if (req.method !== "POST") return json(405, { error: "use POST" });
+    const body = PinRequest.safeParse(await req.json().catch(() => undefined));
+    if (!body.success) return json(400, { error: formatZodIssues(body.error) });
+    const { theme, scope } = body.data;
+    if (!listThemes().includes(theme)) return json(400, { error: `No Theme "${theme}"` });
+    try {
+      loadTheme(theme);
+      const file = writeConfigValue(configFileForScope(options.cwd, scope), "theme", theme);
+      log(`pinned theme ${theme} in ${file}`);
+      return json(200, { file });
+    } catch (err) {
+      if (err instanceof ThemeError || err instanceof ConfigError) return json(400, { error: err.message });
+      throw err;
+    }
+  };
 
   const server = Bun.serve({
     port: options.port ?? config.serve.port,
     hostname: "127.0.0.1",
     idleTimeout: 0,
-    fetch(req) {
+    async fetch(req) {
       const url = new URL(req.url);
       if (url.pathname === EVENTS_PATH) {
         let self: ReadableStreamDefaultController<Uint8Array>;
@@ -134,14 +169,47 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
           headers: { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" },
         });
       }
+      if (url.pathname.startsWith(THEME_CSS_ROUTE) && url.pathname.endsWith(".css")) {
+        const name = decodeURIComponent(url.pathname.slice(THEME_CSS_ROUTE.length, -".css".length));
+        if (!listThemes().includes(name)) return new Response(`No Theme "${name}"`, { status: 404 });
+        try {
+          return new Response(themeStylesheet(loadTheme(name)), {
+            headers: { "content-type": "text/css; charset=utf-8", "cache-control": "no-store" },
+          });
+        } catch (err) {
+          if (err instanceof ThemeError) return new Response(err.message, { status: 500 });
+          throw err;
+        }
+      }
+      const font = fontFileForRoute(url.pathname);
+      if (font) {
+        return new Response(Bun.file(font.path), {
+          headers: { "content-type": "font/woff2", "cache-control": "public, max-age=86400" },
+        });
+      }
+      if (url.pathname === PIN_ROUTE) return pin(req);
       try {
         config = loadConfig(options.cwd);
       } catch (err) {
         return errorPage(500, String(err));
       }
-      const pageOptions = { config, registry, scripts: [LIVE_RELOAD_SCRIPT] };
+      const mode = url.searchParams.get("mode");
+      const pageOptions: PageOptions = {
+        config,
+        registry,
+        scripts: [LIVE_RELOAD_SCRIPT],
+        preview: {
+          themes: listThemes(),
+          theme: url.searchParams.get("theme") ?? undefined,
+          mode: mode === "light" || mode === "dark" ? mode : undefined,
+        },
+      };
       try {
         if (url.pathname === "/") return page(renderIndexPage(pageOptions));
+        if (url.pathname === GALLERY_ROUTE) {
+          const pinFiles = { global: configFileForScope(options.cwd, "global"), project: configFileForScope(options.cwd, "project") };
+          return page(renderGalleryPage(pageOptions, pinFiles));
+        }
         const parts = url.pathname.split("/").slice(1).map(decodeURIComponent);
         const collection = config.collections.find((c) => c.name === parts[0]);
         if (!collection || parts.length < 2) return errorPage(404, `Not found: ${url.pathname}`);

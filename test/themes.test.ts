@@ -60,24 +60,28 @@ describe("Theme validation", () => {
     expect(theme.modes.dark["color-text"]).toBe("rgb(1, 2, 3)");
   });
 
-  test("missing Tokens fail", () => {
+  test("missing Tokens fail, naming the Theme's file and the key", () => {
     write("partial", "name: partial\nshared:\n  font-body: serif\n");
     const p = problems("partial");
-    expect(p).toContain('missing shared Token "font-mono"');
-    expect(p).toContain('missing Token "color-bg" in modes.dark');
+    const file = join(dir, "partial.yaml");
+    expect(p).toContain(`${file}: shared.font-mono: missing Token (no Theme in partial sets it)`);
+    expect(p).toContain(`${file}: modes.dark.color-bg: missing Token (no Theme in partial sets it)`);
   });
 
-  test("unknown Tokens, unknown primitives, and extends cycles fail", () => {
+  test("unknown Tokens, unknown primitives, and extends problems fail, naming the file that set the key", () => {
     write("typo", "name: typo\nextends: root\nshared:\n  font-bdy: serif\nmodes:\n  light:\n    color-bg: paper-50\n");
-    expect(problems("typo")).toEqual([
-      'typo: "font-bdy" is not a shared Token',
-      'modes.light."color-bg": unknown primitive "paper-50"',
-    ]);
+    write("typo-child", "name: typo-child\nextends: typo\n");
+    const typo = join(dir, "typo.yaml");
+    const expected = [`${typo}: shared.font-bdy: not a shared Token`, `${typo}: modes.light.color-bg: unknown primitive "paper-50"`];
+    expect(problems("typo")).toEqual(expected);
+    expect(problems("typo-child")).toEqual(expected);
     write("a", "name: a\nextends: b\n");
     write("b", "name: b\nextends: a\n");
-    expect(problems("a")).toEqual(["extends cycle: a -> b -> a"]);
+    expect(problems("a")).toEqual([`${join(dir, "b.yaml")}: extends: cycle a -> b -> a`]);
+    write("orphan", "name: orphan\nextends: nowhere\n");
+    expect(problems("orphan")[0]).toStartWith(`${join(dir, "orphan.yaml")}: extends: no Theme "nowhere"`);
     write("misnamed", "name: other\n");
-    expect(problems("misnamed")[0]).toContain("must equal the file name");
+    expect(problems("misnamed")[0]).toBe(`${join(dir, "misnamed.yaml")}: name: "other" must equal the file name`);
     expect(problems("absent")[0]).toContain("no file");
   });
 });

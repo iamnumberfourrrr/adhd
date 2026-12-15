@@ -9,20 +9,39 @@ import type { Diagnostic } from "./diagnostics.ts";
 import type { Status } from "./doc/frontmatter.ts";
 import { renderDoc } from "./doc/render.ts";
 import { html, raw } from "./html.ts";
-import { compileThemeCss, loadTheme, type ResolvedTheme, ThemeError } from "./theme/compile.ts";
+import { compileThemeCss, loadTheme, type Mode, type ResolvedTheme, ThemeError } from "./theme/compile.ts";
+import { type FontFile, fontFaceCss, serveFontUrl, themeFontFiles } from "./theme/fonts.ts";
+
+/** Serve-only preview state: the Theme switcher, `?theme=` / `?mode=` overrides and the Gallery link. */
+export interface Preview {
+  /** Every Theme name, for the switcher. */
+  themes: string[];
+  /** Theme chosen in the switcher; wins over frontmatter and config. */
+  theme?: string;
+  mode?: Mode;
+}
+
+export const GALLERY_ROUTE = "/gallery";
 
 export interface PageOptions {
   config: Config;
   registry: Registry;
   /** Extra inline scripts (serve adds live reload). */
   scripts?: string[];
+  preview?: Preview;
+}
+
+/** A Theme's full stylesheet: `@font-face` rules for the bundled fonts it uses, then its Tokens. */
+export function themeStylesheet(theme: ResolvedTheme, fontUrl: (file: FontFile) => string = serveFontUrl): string {
+  const faces = fontFaceCss(themeFontFiles(theme), fontUrl);
+  return `${faces ? `${faces}\n` : ""}${compileThemeCss(theme)}`;
 }
 
 /** Load the first Theme in `names` that resolves; problems with earlier ones become diagnostics. */
-function themeWithFallback(names: string[], diagnostics: Diagnostic[]): ResolvedTheme {
+export function themeWithFallback(names: (string | undefined)[], diagnostics: Diagnostic[]): ResolvedTheme {
   const tried = new Set<string>();
   for (const name of [...names, "familiar", "base"]) {
-    if (tried.has(name)) continue;
+    if (name === undefined || tried.has(name)) continue;
     tried.add(name);
     try {
       return loadTheme(name);
@@ -39,13 +58,15 @@ export function renderDocPage(entry: Pick<DocEntry, "path" | "collection">, opti
   const { registry } = options;
   const { doc, diagnostics } = checkSource(readFileSync(entry.path, "utf8"), { registry, docPath: entry.path });
   const effective = applyDocOverrides(options.config, doc.meta);
-  const theme = themeWithFallback([effective.theme, options.config.theme], diagnostics);
+  const theme = themeWithFallback([options.preview?.theme, effective.theme, options.config.theme], diagnostics);
   const content = (effective.chrome.header ? "" : (doc.titleHtml ?? "")) + doc.html;
   return renderPage({
     title: doc.title ?? entry.path.split("/").pop()!.replace(/\.md$/i, ""),
     content,
     themeName: theme.name,
-    themeCss: compileThemeCss(theme),
+    themeCss: themeStylesheet(theme),
+    mode: options.preview?.mode,
+    themes: options.preview?.themes,
     chrome: effective.chrome,
     registry,
     used: doc.used,
@@ -90,10 +111,10 @@ const FILTER_SCRIPT = `(()=>{const input=document.querySelector(".adhd-index-fil
 export function renderIndexPage(options: PageOptions): string {
   const { config, registry } = options;
   const diagnostics: Diagnostic[] = [];
-  const theme = themeWithFallback([config.theme], diagnostics);
+  const theme = themeWithFallback([options.preview?.theme, config.theme], diagnostics);
   const collections = indexCollections(config, registry);
   const content = html`<h1>Docs</h1>
-<p class="u-muted">${config.project.name}</p>
+<p class="u-muted">${config.project.name}${options.preview ? html` · <a href="${GALLERY_ROUTE}">Component Gallery</a>` : null}</p>
 <input class="adhd-index-filter" type="search" placeholder="Filter by title, summary or path" aria-label="Filter Docs">
 ${collections.map(
   (c) => html`<section class="adhd-index-collection">
@@ -115,7 +136,9 @@ ${d.summary ? html`<p class="adhd-index-summary">${d.summary}</p>` : null}
     title: `adhd · ${config.project.name}`,
     content: content.value,
     themeName: theme.name,
-    themeCss: compileThemeCss(theme),
+    themeCss: themeStylesheet(theme),
+    mode: options.preview?.mode,
+    themes: options.preview?.themes,
     chrome: { header: false, toc: { enabled: false, minHeadings: 0 }, toggles: config.chrome.toggles },
     registry,
     used: ["badge"],
