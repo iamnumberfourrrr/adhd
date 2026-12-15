@@ -136,6 +136,8 @@ theme: paper
 
 The bundled Themes are `base`, `familiar` (the default), `paper`, `swiss`, `terminal`, `lamplight`, `blueprint`, `broadsheet`, `riso` and `legible`; the [Themes](themes.md) page says what each is made for. A Doc can still override the choice with `theme:` in its own frontmatter.
 
+To try a Component with your own content, open `http://localhost:4321/playground`: pick a Component, edit its markup, and the preview renders it under the Theme and Mode you choose, with any problems listed by line. Every Gallery entry has a "Try it" link that opens it there.
+
 ## 7. Promote it to the project
 
 Scratch is for throwaway work. A Doc that should live with the code moves into `./docs`:
@@ -173,3 +175,4 @@ Scratch Docs pile up. `adhd prune --older 30d --dry-run` lists the ones that hav
 
 - [CLI reference](cli.md): every command, flag, default and exit code.
 - [Configuration](config.md): the config cascade, every key, and Doc frontmatter.
+- [Using adhd with an agent](using-with-an-agent.md): asking for Docs, steering them and keeping what you like.

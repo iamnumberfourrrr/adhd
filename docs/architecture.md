@@ -34,7 +34,7 @@ Each box is a folder or file under `src/`. The `uses` links follow real imports.
 <x-service name="Serve" kind="module" tech="Bun.serve, fs.watch, SSE" uses="Doc (prepare and render a Doc), Pages (Doc and index Pages), Theme (stylesheet and font routes)">
 `src/serve.ts`.
 
-- Routes: `/`, `/gallery`, `/<collection>/<path>.md`, `/__adhd/events`, `/__adhd/theme/<name>.css`, `/__adhd/fonts/…`, and the Gallery pin endpoint
+- Routes: `/`, `/gallery`, `/playground`, `/<collection>/<path>.md`, `/__adhd/events`, `/__adhd/render`, `/__adhd/theme/<name>.css`, `/__adhd/fonts/…`, and the Gallery pin endpoint
 - Loads the Component registry once at startup
 - Watches Collections, both Theme folders and the config directories, debounced by 60 ms
 </x-service>
