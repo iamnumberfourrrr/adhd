@@ -1,5 +1,5 @@
 ---
-title: Code walkthrough
+recipe: Code walkthrough
 useFor: Explaining how a piece of code works, or a change to it, by reading through the real source in order.
 components: [tldr, filetree, code, diff, callout]
 ---

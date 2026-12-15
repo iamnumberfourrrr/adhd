@@ -1,5 +1,5 @@
 ---
-title: Decision
+recipe: Decision
 useFor: Choosing between options, comparing tools or approaches, recording an architecture decision (ADR)
 components: [tldr, proscons, compare, decision, callout]
 ---

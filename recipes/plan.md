@@ -1,5 +1,5 @@
 ---
-title: Plan
+recipe: Plan
 useFor: Project plans, specs, roadmaps and rollout plans; anything with phases, owners, dates and open tasks
 components: [tldr, callout, steps, timeline, checklist, details, cards, tabs]
 ---

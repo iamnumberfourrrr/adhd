@@ -7,7 +7,8 @@ import { RECIPES_DIR } from "./paths.ts";
 
 export const RecipeMeta = z
   .object({
-    title: z.string().min(1),
+    /** The Recipe's name. Not `title`: that key would become the title of every Doc copied from the Recipe. */
+    recipe: z.string().min(1),
     useFor: z.string().min(1),
     components: z.array(z.string().min(1)).min(1),
   })
@@ -23,7 +24,7 @@ export interface Recipe extends z.infer<typeof RecipeMeta> {
 
 const FRONTMATTER = /^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n|$)/;
 
-/** Discover Recipes: every `<dir>/<name>.md` with `title`, `useFor` and `components` frontmatter. */
+/** Discover Recipes: every `<dir>/<name>.md` with `recipe`, `useFor` and `components` frontmatter. */
 export function loadRecipes(dir: string = RECIPES_DIR): Recipe[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
@@ -33,7 +34,7 @@ export function loadRecipes(dir: string = RECIPES_DIR): Recipe[] {
       const path = join(dir, file);
       const source = readFileSync(path, "utf8").replace(/\r\n?/g, "\n");
       const fm = FRONTMATTER.exec(source);
-      if (!fm) throw new Error(`${path}: a Recipe needs frontmatter with title, useFor and components`);
+      if (!fm) throw new Error(`${path}: a Recipe needs frontmatter with recipe, useFor and components`);
       const parsed = RecipeMeta.safeParse(parseYaml(fm[1]!));
       if (!parsed.success) throw new Error(`${path}: ${formatZodIssues(parsed.error)}`);
       return { ...parsed.data, name: basename(file, ".md"), path, body: source.slice(fm[0].length) };

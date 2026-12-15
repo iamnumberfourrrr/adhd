@@ -17,7 +17,7 @@ export function generateSkill(registry: Registry, recipes: Recipe[]): string {
     recipes.length === 0
       ? "No Recipes yet: pick Components from the list below.\n"
       : `Start from the Recipe that matches the request: copy its skeleton and use the Components it names.\n\n| Recipe | Use for | Components |\n| --- | --- | --- |\n${recipes
-          .map((r) => `| [${cell(r.title)}](recipes/${basename(r.path)}) | ${cell(r.useFor)} | ${r.components.map((c) => `\`${c}\``).join(", ")} |`)
+          .map((r) => `| [${cell(r.recipe)}](recipes/${basename(r.path)}) | ${cell(r.useFor)} | ${r.components.map((c) => `\`${c}\``).join(", ")} |`)
           .join("\n")}\n`;
   const components = [...registry.values()]
     .map(({ def }) => `| \`<x-${def.name}>\` | ${cell(def.useWhen)} |`)

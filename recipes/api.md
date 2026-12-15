@@ -1,5 +1,5 @@
 ---
-title: API reference
+recipe: API reference
 useFor: Reference for an HTTP API, listing each endpoint with its parameters, request and response bodies, and examples.
 components: [tldr, callout, endpoint, schema, code, command]
 ---

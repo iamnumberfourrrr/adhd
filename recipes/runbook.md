@@ -1,5 +1,5 @@
 ---
-title: Runbook
+recipe: Runbook
 useFor: Step-by-step operational procedures someone runs under pressure, like deploys, rotations, restores and incident fixes.
 components: [tldr, callout, command, code, badge]
 ---
