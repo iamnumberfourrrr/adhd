@@ -1,8 +1,9 @@
 # adhd vs raw Claude. Stages: bun bench/run.ts, then score.ts, judge.ts, report.ts (each takes --run <id>).
-model: claude-sonnet-5-5
-judgeModel: claude-opus-5-5
-seeds: 1
-concurrency: 4
+harness: omp
+model: anthropic/claude-sonnet-5.5
+judgeModel: anthropic/claude-opus-5.5
+seeds: 3
+concurrency: 8
 repo:
   name: ky
   url: https://github.com/sindresorhus/ky
@@ -35,3 +36,6 @@ followups:
   edit: >-
     In the doc at {doc}, add a short section on how ky handles a 429 Too Many Requests response
     that carries a Retry-After header, including a diagram of the flow.
+  rebrand: >-
+    Apply our brand to every doc: {docs}. Links, accents and headings use the brand colour #0f766e,
+    and all the docs must look the same. Keep the content as it is.

@@ -2,14 +2,15 @@
 /**
  * Stage 2: score every saved doc with the same checks, whatever made it. adhd Docs are built to
  * HTML first (zero model tokens), with the session's own ADHD_HOME so a Theme the agent wrote counts.
- * Writes score/metrics.json, score/doc.txt and score/shots/*.png next to each session.
+ * Writes score/metrics.json, score/doc.txt and score/shots/*.png next to each session, and
+ * score-<task>/ for each doc of a rebrand session. Docs already scored are skipped unless --rescore.
  *
- *   bun bench/score.ts [--run <id>]
+ *   bun bench/score.ts [--run <id>] [--rescore]
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import puppeteer, { type Browser, type Page } from "puppeteer-core";
-import { bench, CHROME, docPath, jobs, pool, ROOT, readJson, runDir, STAGES, stageDir, writeJson } from "./lib.ts";
+import { bench, CHROME, docPath, groupDir, groups, jobs, pool, ROOT, readJson, rebrandDoc, runDir, STAGES, stageDir, writeJson } from "./lib.ts";
 
 const run = runDir();
 const AXE = readFileSync(Bun.resolveSync("axe-core/axe.min.js", ROOT), "utf8");
@@ -119,11 +120,15 @@ const inspect = () => {
   };
 };
 
-async function score(browser: Browser, dir: string, docFile: string, stage: string): Promise<Score | undefined> {
+async function score(browser: Browser, dir: string, docFile: string, stage: string, outName = "score"): Promise<Score | undefined> {
   const ws = join(dir, "ws");
   const doc = join(ws, docFile);
   if (!existsSync(doc)) return undefined;
-  const out = join(dir, "score");
+  const out = join(dir, outName);
+  if (!process.argv.includes("--rescore")) {
+    const done = readJson<Score>(join(out, "metrics.json"));
+    if (done) return done;
+  }
   mkdirSync(join(out, "shots"), { recursive: true });
   const source = sourceMetrics(readFileSync(doc, "utf8"));
   let html = doc;
@@ -193,12 +198,16 @@ async function score(browser: Browser, dir: string, docFile: string, stage: stri
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
 try {
-  const work = jobs().flatMap((job) => STAGES.map((stage) => ({ job, stage })));
-  await pool(work, bench.concurrency, async ({ job, stage }) => {
-    const dir = stageDir(run, job, stage);
-    if (!readJson(join(dir, "session.json"))) return;
-    const m = await score(browser, dir, docPath(job.arm), stage);
-    console.log(`${job.id} ${stage}: ${!m ? "no doc" : "buildError" in m ? "BUILD FAILED" : `${m.words} words, ${m.diagrams} diagrams, ${m.errors.length} errors`}`);
+  const work = [
+    ...jobs().flatMap((job) => STAGES.map((stage) => ({ label: `${job.id} ${stage}`, dir: stageDir(run, job, stage), doc: docPath(job.arm), stage, out: "score" }))),
+    ...groups().flatMap((g) =>
+      bench.tasks.map((t) => ({ label: `${g.arm}.s${g.seed} rebrand ${t.id}`, dir: join(groupDir(run, g.arm, g.seed), "rebrand"), doc: rebrandDoc(g.arm, t.id), stage: "rebrand", out: `score-${t.id}` })),
+    ),
+  ];
+  await pool(work, bench.concurrency, async (w) => {
+    if (!readJson(join(w.dir, "session.json"))) return;
+    const m = await score(browser, w.dir, w.doc, w.stage, w.out);
+    console.log(`${w.label}: ${!m ? "no doc" : "buildError" in m ? "BUILD FAILED" : `${m.words} words, ${m.diagrams} diagrams, ${m.errors.length} errors`}`);
   });
 } finally {
   await browser.close();

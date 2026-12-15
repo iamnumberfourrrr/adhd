@@ -1,14 +1,18 @@
 #!/usr/bin/env bun
 /**
  * Stage 1: run the Claude Code sessions. For each task × arm × seed: write the doc, then two
- * follow-ups (restyle, edit) on copies of the result. Re-running with --run <id> resumes:
- * recorded sessions are skipped, and a doc saved in the wrong folder is moved into place.
+ * follow-ups (restyle, edit) on copies of the result. Then, per arm × seed, one rebrand session
+ * over all of that arm's docs at once.
  *
- *   bun bench/run.ts [--run <id>]
+ *   bun bench/run.ts [--run <id>] [--reuse <id> [--fresh adhd,…]]
+ *
+ * --run resumes a run: recorded sessions are skipped, and a doc saved in the wrong folder is moved
+ * into place. --reuse copies every job of the arms not listed in --fresh (default: adhd) from an
+ * earlier run, with their scores and fact-checks, so only the fresh arms spend sessions.
  */
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { type Arm, bench, BENCH_DIR, claude, copyDir, docPath, type Job, jobs, OUT_DIR, pool, ROOT, readJson, runDir, type Session, type Stage, stageDir, writeJson } from "./lib.ts";
+import { agent, type Arm, arg, bench, BENCH_DIR, copyDir, docPath, groupDir, groups, type Job, jobs, makeWorkspace, OUT_DIR, pool, ROOT, readJson, rebrandDoc, runDir, type Session, stageDir, writeJson } from "./lib.ts";
 
 const run = runDir(true);
 const repo = join(OUT_DIR, "cache", bench.repo.name);
@@ -16,8 +20,31 @@ if (!existsSync(repo)) {
   const clone = Bun.spawnSync(["git", "clone", "--depth", "1", bench.repo.url, repo], { stdout: "inherit", stderr: "inherit" });
   if (!clone.success) throw new Error(`git clone ${bench.repo.url} failed`);
 }
-const commit = Bun.spawnSync(["git", "rev-parse", "HEAD"], { cwd: repo }).stdout.toString().trim();
-const adhdCommit = Bun.spawnSync(["git", "rev-parse", "HEAD"], { cwd: ROOT }).stdout.toString().trim();
+
+const reuse = arg("reuse");
+const fresh = new Set((arg("fresh") ?? "adhd").split(","));
+if (reuse) {
+  const from = join(OUT_DIR, reuse);
+  if (!existsSync(from)) throw new Error(`--reuse: no run ${from}`);
+  const harness = readJson<{ harness?: string }>(join(from, "meta.json"))?.harness ?? "claude";
+  if (harness !== bench.harness) throw new Error(`--reuse: ${reuse} ran on ${harness}, this run on ${bench.harness}; sessions from different harnesses are not comparable`);
+  for (const job of jobs().filter((j) => !fresh.has(j.arm))) {
+    const src = join(from, "jobs", job.id);
+    if (!existsSync(src) || existsSync(join(run, "jobs", job.id))) continue;
+    copyDir(src, join(run, "jobs", job.id));
+    const fact = join(from, "judge", "fact", `${job.id}.json`);
+    if (existsSync(fact)) copyDir(fact, join(run, "judge", "fact", `${job.id}.json`));
+  }
+  for (const g of groups().filter((g) => !fresh.has(g.arm))) {
+    const src = groupDir(from, g.arm, g.seed);
+    if (existsSync(src) && !existsSync(groupDir(run, g.arm, g.seed))) copyDir(src, groupDir(run, g.arm, g.seed));
+  }
+}
+
+if (!existsSync(join(run, "meta.json"))) {
+  const head = (cwd: string) => Bun.spawnSync(["git", "rev-parse", "HEAD"], { cwd }).stdout.toString().trim();
+  writeJson(join(run, "meta.json"), { harness: bench.harness, model: bench.model, repo: bench.repo, repoCommit: head(repo), adhdCommit: head(ROOT), reusedFrom: reuse, freshArms: reuse ? [...fresh] : undefined, started: new Date().toISOString() });
+}
 
 // The arms differ only in the text appended to the system prompt (and adhd on PATH for the adhd arm).
 mkdirSync(join(run, "arms"), { recursive: true });
@@ -31,14 +58,13 @@ writeFileSync(systemFiles.strong!, readFileSync(join(BENCH_DIR, "arms", "strong.
 writeFileSync(
   systemFiles.adhd!,
   `The adhd skill is installed. Its directory is ${join(ROOT, "skill")}; links in it (recipes/…) are relative to that directory. The \`adhd\` command is on PATH.
-In this session, write the file the user names instead of the scratch Collection, and skip \`adhd serve\` and the Page URL: the Doc is done when \`adhd check <file>\` exits 0.
+In this session, write the files the user names instead of the scratch Collection, and skip \`adhd serve\` and the Page URL: a Doc is done when \`adhd check <file>\` exits 0.
 ${skill}`,
 );
 const bin = join(run, "bin");
 mkdirSync(bin, { recursive: true });
 writeFileSync(join(bin, "adhd"), `#!/bin/sh\nexec bun "${join(ROOT, "src", "cli", "main.ts")}" "$@"\n`);
 chmodSync(join(bin, "adhd"), 0o755);
-writeJson(join(run, "meta.json"), { model: bench.model, repo: bench.repo, repoCommit: commit, adhdCommit, started: new Date().toISOString() });
 
 const FORMAT: Record<Arm, string> = {
   raw: "Save the doc as one self-contained HTML file at out/doc.html (libraries may load from a CDN).",
@@ -46,7 +72,7 @@ const FORMAT: Record<Arm, string> = {
   adhd: "Save the doc as an adhd Doc at out/doc.md.",
 };
 const COMMON = "Base it on this repository. Don't ask questions, don't open the file in a browser and don't start servers; the task is done when the file is saved.";
-const FOLLOWUP_COMMON = "Don't ask questions, don't open the file in a browser and don't start servers; the task is done when the file is saved.";
+const FOLLOWUP_COMMON = "Don't ask questions, don't open files in a browser and don't start servers; the task is done when the files are saved.";
 
 /**
  * A doc saved under a subdirectory (the agent changed directory first) is moved, with its `out/`
@@ -59,41 +85,64 @@ function adopt(ws: string, rel: string): string | undefined {
   return relative(ws, found);
 }
 
-async function session(job: Job, stage: Stage, prompt: string): Promise<boolean> {
-  const dir = stageDir(run, job, stage);
-  const doc = join(dir, "ws", docPath(job.arm));
-  const recorded = readJson<Session & { produced: boolean; misplaced?: string }>(join(dir, "session.json"));
+type Recorded = Session & { produced: boolean; misplaced?: string };
+
+/** Writers get the file and shell tools Claude Code's runs had; no subagents, web or eval. */
+const WRITER_TOOLS = ["read", "bash", "edit", "write", "glob", "grep", "find"];
+
+/** One session in `dir/ws`; `docs` are the files it must leave behind. Returns whether they exist. */
+async function session(label: string, dir: string, arm: Arm, prompt: string, docs: string[]): Promise<boolean> {
+  const ws = realpathSync(join(dir, "ws"));
+  const recorded = readJson<Recorded>(join(dir, "session.json"));
   if (recorded) {
     if (recorded.produced) return true;
-    const misplaced = adopt(join(dir, "ws"), docPath(job.arm));
+    const misplaced = docs.length === 1 ? adopt(ws, docs[0]!) : undefined;
     if (misplaced) writeJson(join(dir, "session.json"), { ...recorded, produced: true, misplaced });
     return !!misplaced;
   }
   const env: Record<string, string> = {};
-  if (job.arm === "adhd") {
+  if (arm === "adhd") {
     env.PATH = `${bin}:${process.env.PATH}`;
     env.ADHD_HOME = join(dir, "adhd-home");
   }
   const started = Date.now();
-  console.log(`start ${job.id} ${stage}`);
-  const s = await claude({ prompt, cwd: join(dir, "ws"), model: bench.model, systemFile: systemFiles[job.arm], env, logDir: dir });
-  const misplaced = existsSync(doc) ? undefined : adopt(join(dir, "ws"), docPath(job.arm));
-  const produced = existsSync(doc);
+  console.log(`start ${label}`);
+  const s = await agent({ prompt, cwd: ws, model: bench.model, systemFile: systemFiles[arm], tools: WRITER_TOOLS, env, logDir: dir });
+  const misplaced = docs.length === 1 && !existsSync(join(ws, docs[0]!)) ? adopt(ws, docs[0]!) : undefined;
+  const produced = docs.every((d) => existsSync(join(ws, d)));
   writeJson(join(dir, "session.json"), { ...s, produced, misplaced });
-  console.log(`done  ${job.id} ${stage}: ${s.ok ? "ok" : `error ${s.error?.slice(0, 120)}`}, doc ${produced ? "saved" : "MISSING"}, $${s.costUSD.toFixed(3)}, ${s.outputTokens} out, ${Math.round((Date.now() - started) / 1000)}s`);
+  console.log(`done  ${label}: ${s.ok ? "ok" : `error ${s.error?.slice(0, 120)}`}, ${produced ? "saved" : "MISSING"}${misplaced ? ` (was at ${misplaced})` : ""}, $${s.costUSD.toFixed(3)}, ${s.outputTokens} out, ${Math.round((Date.now() - started) / 1000)}s`);
   return produced;
 }
 
-await pool(jobs(), bench.concurrency, async (job) => {
-  const write = stageDir(run, job, "write");
-  if (!existsSync(join(write, "ws"))) copyDir(repo, join(write, "ws"));
-  if (!(await session(job, "write", `${job.task.prompt}\n\n${FORMAT[job.arm]} ${COMMON}`))) return;
+async function job(j: Job): Promise<void> {
+  const write = stageDir(run, j, "write");
+  makeWorkspace(write, repo);
+  if (!(await session(`${j.id} write`, write, j.arm, `${j.task.prompt}\n\n${FORMAT[j.arm]} ${COMMON}`, [docPath(j.arm)]))) return;
   await Promise.all(
     (["restyle", "edit"] as const).map(async (stage) => {
-      const dir = stageDir(run, job, stage);
-      if (!existsSync(join(dir, "ws"))) copyDir(join(write, "ws"), join(dir, "ws"));
-      await session(job, stage, `${bench.followups[stage].replace("{doc}", docPath(job.arm))}\n\n${FOLLOWUP_COMMON}`);
+      const dir = stageDir(run, j, stage);
+      makeWorkspace(dir, join(write, "ws"));
+      await session(`${j.id} ${stage}`, dir, j.arm, `${bench.followups[stage].replace("{doc}", docPath(j.arm))}\n\n${FOLLOWUP_COMMON}`, [docPath(j.arm)]);
     }),
   );
-});
+}
+
+/** One session restyling every doc an arm wrote for a seed, in one workspace. */
+async function rebrand(arm: Arm, seed: number): Promise<void> {
+  const mine = jobs().filter((j) => j.arm === arm && j.seed === seed);
+  if (!mine.every((j) => readJson<Recorded>(join(stageDir(run, j, "write"), "session.json"))?.produced)) return;
+  const dir = join(groupDir(run, arm, seed), "rebrand");
+  const created = !existsSync(join(dir, "ws"));
+  const ws = makeWorkspace(dir, repo);
+  if (created) {
+    mkdirSync(join(ws, "out"), { recursive: true });
+    for (const j of mine) copyDir(join(stageDir(run, j, "write"), "ws", docPath(arm)), join(ws, rebrandDoc(arm, j.task.id)));
+  }
+  const docs = mine.map((j) => rebrandDoc(arm, j.task.id));
+  await session(`${arm}.s${seed} rebrand`, dir, arm, `${bench.followups.rebrand.replace("{docs}", docs.join(", "))}\n\n${FOLLOWUP_COMMON}`, docs);
+}
+
+await pool(jobs(), bench.concurrency, job);
+await pool(groups(), bench.concurrency, (g) => rebrand(g.arm, g.seed));
 console.log(`run: ${run}`);

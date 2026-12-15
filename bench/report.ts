@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { FactCheck, Preference } from "./judge.ts";
-import { type Arm, bench, type Job, jobs, ROOT, readJson, runDir, type Session, type Stage, stageDir } from "./lib.ts";
+import { type Arm, bench, groupDir, groups, type Job, jobs, ROOT, readJson, runDir, type Session, type Stage, stageDir } from "./lib.ts";
 import type { Metrics, Score } from "./score.ts";
 
 const run = runDir();
@@ -130,6 +130,12 @@ for (const p of judged) {
 }
 const agree = [...pairs.values()].filter((w) => w.length === 2);
 const agreeCount = agree.filter(([a, b]) => a === b).length;
+// Length check: how often the judge's winner was also the longest doc in its ranking.
+const longestWon = judged.filter((p) => {
+  const [, taskId, seed] = p.file.match(/^(.+)\.s(\d+)\.o\d\.json$/) ?? [];
+  const words = (arm: Arm) => metrics(jobs().find((j) => j.task.id === taskId && j.arm === arm && j.seed === Number(seed))!, "write")?.words ?? 0;
+  return words(winner(p)!) === Math.max(...Object.values(p.labels).map(words));
+}).length;
 
 // Follow-ups
 const followups = Object.fromEntries(
@@ -154,7 +160,38 @@ const followups = Object.fromEntries(
   }),
 ) as Record<Arm, { restyleUsd: number; restyleOut: number; darkLight: number; darkDark: number; serif: number; restyled: number; editUsd: number; editOut: number; editDone: number; edited: number }>;
 
-const allSessions = jobs().flatMap((j) => (["write", "restyle", "edit"] as const).map((s) => session(j, s))).filter((s): s is Recorded => !!s);
+// Rebrand: one session per arm and seed over all of its docs; a doc is on brand when its links use the brand colour.
+const BRAND = (bench.followups.rebrand.match(/#([0-9a-f]{6})/i)?.[1] ?? "000000").match(/../g)!.map((h) => Number.parseInt(h, 16));
+const onBrand = (rgb: string) => {
+  const c = (rgb.match(/\d+/g) ?? []).map(Number);
+  return c.length >= 3 && BRAND.every((v, i) => Math.abs(v - c[i]!) <= 12);
+};
+const rebrandDir = (arm: Arm, seed: number) => join(groupDir(run, arm, seed), "rebrand");
+const rebrand = Object.fromEntries(
+  arms.map((arm) => {
+    const runs = groups().filter((g) => g.arm === arm).flatMap((g) => {
+      const s = readJson<Recorded>(join(rebrandDir(arm, g.seed), "session.json"));
+      if (!s) return [];
+      const looks = bench.tasks.map((t) => readJson<Score>(join(rebrandDir(arm, g.seed), `score-${t.id}`, "metrics.json"))).map((m) => (m && !("buildError" in m) ? m.fingerprint : undefined));
+      return [{ s, looks }];
+    });
+    const looks = runs.flatMap((r) => r.looks);
+    const same = (l: (Record<string, string> | undefined)[]) => l.every((f) => f && ["link", "font", "headingFont", "headingSize"].every((k) => f[k] === l[0]?.[k]));
+    return [arm, {
+      usd: median(runs.map((r) => r.s.costUSD)),
+      out: median(runs.map((r) => r.s.outputTokens)),
+      onBrand: looks.filter((f) => f && onBrand(f.link ?? "")).length,
+      docs: looks.length,
+      same: runs.filter((r) => same(r.looks)).length,
+      runs: runs.length,
+    }];
+  }),
+) as Record<Arm, { usd: number; out: number; onBrand: number; docs: number; same: number; runs: number }>;
+
+const allSessions = [
+  ...jobs().flatMap((j) => (["write", "restyle", "edit"] as const).map((s) => session(j, s))),
+  ...groups().map((g) => readJson<Recorded>(join(rebrandDir(g.arm, g.seed), "session.json"))),
+].filter((s): s is Recorded => !!s);
 const judgeSessions = [...jobs().map((j) => fact(j)?.session), ...prefs.map((p) => p.session)].filter((s): s is Session => !!s);
 const base = arms.includes("raw") ? "raw" : arms[0]!;
 const findings = join(run, "findings.md");
@@ -180,7 +217,7 @@ On ${bench.tasks.length} documentation tasks about ${bench.repo.name}, written b
 ## Setup
 
 ${table(["Setting", "Value"], [
-  ["Writer", `\`${bench.model}\` in Claude Code, headless (\`claude -p\`), no skills, MCP or user settings`],
+  ["Writer", `\`${bench.model}\` through ${bench.harness === "omp" ? "omp" : "Claude Code"}, headless (\`${bench.harness} -p\`), no skills, rules, MCP, memory or user settings`],
   ["Judge", `\`${bench.judgeModel}\``],
   ["Source", `[${bench.repo.name}](${bench.repo.url}) at \`${meta?.repoCommit.slice(0, 7) ?? "?"}\`; adhd at \`${meta?.adhdCommit.slice(0, 7) ?? "?"}\``],
   ["Tasks", bench.tasks.map((t) => t.id).join(", ")],
@@ -240,7 +277,7 @@ ${table(["", ...arms.map((a) => NAME[a])], [
 
 ## Reader preference
 
-${bench.judgeModel} ranked each task's docs from screenshots and text, with labels shuffled, twice per task in reversed order. The two orders picked the same winner in ${agreeCount} of ${agree.length} tasks.
+${bench.judgeModel} ranked each task's docs from screenshots and text, with labels shuffled and file paths that don't name the arm, twice per task in reversed order. The two orders picked the same winner in ${agreeCount} of ${agree.length} tasks, and the longest doc won ${longestWon} of ${judged.length} rankings.
 
 ${table(["", ...arms.map((a) => NAME[a])], [
   ["First place", ...arms.map((a) => `${pref[a].first} of ${pref[a].n}`)],
@@ -265,6 +302,17 @@ ${table(["", ...arms.map((a) => NAME[a])], [
   ["Edit: median cost", ...arms.map((a) => usd(followups[a].editUsd))],
   ["Edit: median output tokens", ...arms.map((a) => int(followups[a].editOut))],
   ["Edit added Retry-After and a diagram", ...arms.map((a) => `${followups[a].editDone} of ${followups[a].edited}`)],
+])}
+
+## Rebrand
+
+One session per arm and seed over all ${bench.tasks.length} of its docs: "${bench.followups.rebrand.replace("{docs}", "…").trim()}"
+
+${table(["", ...arms.map((a) => NAME[a])], [
+  ["Median cost", ...arms.map((a) => usd(rebrand[a].usd))],
+  ["Median output tokens", ...arms.map((a) => int(rebrand[a].out))],
+  ["Docs with brand-coloured links", ...arms.map((a) => `${rebrand[a].onBrand} of ${rebrand[a].docs}`)],
+  ["Sessions whose docs all look the same", ...arms.map((a) => `${rebrand[a].same} of ${rebrand[a].runs}`)],
 ])}
 ${existsSync(findings) ? `\n## Findings\n\n${readFileSync(findings, "utf8").trim()}\n` : ""}`;
 

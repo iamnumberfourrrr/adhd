@@ -7,14 +7,21 @@
  *
  *   bun bench/judge.ts [--run <id>]
  */
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { type Arm, bench, claude, copyDir, type Job, jobs, jsonIn, OUT_DIR, pool, readJson, runDir, stageDir, writeJson } from "./lib.ts";
+import { agent, type Arm, bench, copyDir, type Job, jobs, jsonIn, makeWorkspace, OUT_DIR, pool, readJson, runDir, stageDir, writeJson } from "./lib.ts";
 import type { Score } from "./score.ts";
 
 const run = runDir();
-const ws = join(run, "judge-ws");
-if (!existsSync(ws)) copyDir(join(OUT_DIR, "cache", bench.repo.name), ws);
+const ws = makeWorkspace(join(run, "judge"), join(OUT_DIR, "cache", bench.repo.name));
+/** Judges read the files they judge from paths that don't name the arm. */
+const JUDGE_TOOLS = ["read", "grep", "glob", "find"];
+function blind(src: string, ...parts: string[]): string {
+  const to = join(`${ws}-inputs`, ...parts);
+  if (!existsSync(to)) copyDir(src, to);
+  return to;
+}
 
 export interface FactCheck {
   checked: number;
@@ -40,7 +47,8 @@ async function factCheck(job: Job): Promise<void> {
   const out = join(run, "judge", "fact", `${job.id}.json`);
   const dir = scored(job);
   if (existsSync(out) || !dir) return;
-  const prompt = `You are fact-checking a technical document about the repository in the current directory. The document's text is in ${join(dir, "doc.txt")}. Its author was asked: "${job.task.prompt}"
+  const text = blind(join(dir, "doc.txt"), `doc-${createHash("sha1").update(job.id).digest("hex").slice(0, 8)}`, "doc.txt");
+  const prompt = `You are fact-checking a technical document about the repository in the current directory. The document's text is in ${text}. Its author was asked: "${job.task.prompt}"
 
 1. Find the document's concrete technical claims about ${bench.repo.name}: behaviour, defaults, option and function names, file paths, code it shows. Check each against the source here.
 2. Count the claims you checked. List every claim that is wrong (the source contradicts it) or unsupported (stated as fact about ${bench.repo.name} but not found in the source). Ignore claims about other libraries unless they are clearly false.
@@ -48,7 +56,7 @@ async function factCheck(job: Job): Promise<void> {
 
 Don't modify any files. Reply with only this JSON:
 {"checked": <int>, "wrong": [{"claim": "...", "evidence": "..."}], "unsupported": [{"claim": "...", "note": "..."}], "coverage": <1-5>, "note": "<one sentence>"}`;
-  const s = await claude({ prompt, cwd: ws, model: bench.judgeModel, logDir: join(run, "judge", "logs", `fact-${job.id}`) });
+  const s = await agent({ prompt, cwd: ws, model: bench.judgeModel, tools: JUDGE_TOOLS, logDir: join(run, "judge", "logs", `fact-${job.id}`) });
   writeJson(out, { session: s, verdict: jsonIn<FactCheck>(s.result) });
   console.log(`fact ${job.id}: ${jsonIn<FactCheck>(s.result) ? "ok" : "UNPARSED"}`);
 }
@@ -70,8 +78,9 @@ async function prefer(taskId: string, seed: number, order: number): Promise<void
   const labels = Object.fromEntries(arms.map((arm, i) => [String.fromCharCode(65 + i), arm]));
   const docs = Object.entries(labels).map(([label, arm]) => {
     const dir = scored(group.find((j) => j.arm === arm)!)!;
-    const shots = ["desktop-top", "desktop-mid", "desktop-late", "mobile-top"].map((n) => join(dir, "shots", `${n}.png`));
-    return `${label}: screenshots ${shots.join(", ")}; text ${join(dir, "doc.txt")}`;
+    const key = `${taskId}.s${seed}.o${order}`;
+    const shots = ["desktop-top", "desktop-mid", "desktop-late", "mobile-top"].map((n) => blind(join(dir, "shots", `${n}.png`), key, label, `${n}.png`));
+    return `${label}: screenshots ${shots.join(", ")}; text ${blind(join(dir, "doc.txt"), key, label, "doc.txt")}`;
   });
   const keys = Object.keys(labels);
   const prompt = `${keys.length} documents (${keys.join(", ")}) answer the same request: "${task.prompt}" The reader wants to ${task.goal}.
@@ -83,7 +92,7 @@ Look at every screenshot with the Read tool and read every text. Judge them as t
 
 Reply with only this JSON:
 {"ranking": [best label first], "scores": {${keys.map((k) => `"${k}": {"content": <1-10>, "visual": <1-10>, "overall": <1-10>}`).join(", ")}}, "reason": "<two sentences>"}`;
-  const s = await claude({ prompt, cwd: ws, model: bench.judgeModel, logDir: join(run, "judge", "logs", `pref-${taskId}.s${seed}.o${order}`) });
+  const s = await agent({ prompt, cwd: ws, model: bench.judgeModel, tools: JUDGE_TOOLS, logDir: join(run, "judge", "logs", `pref-${taskId}.s${seed}.o${order}`) });
   writeJson(out, { labels, session: s, verdict: jsonIn<Preference>(s.result) });
   console.log(`pref ${taskId}.s${seed}.o${order}: ${jsonIn<Preference>(s.result)?.ranking.map((l) => labels[l]).join(" > ") ?? "UNPARSED"}`);
 }
