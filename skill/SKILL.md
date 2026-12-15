@@ -28,8 +28,11 @@ Start from the Recipe that matches the request: copy its skeleton and use the Co
 
 | Recipe | Use for | Components |
 | --- | --- | --- |
+| [API reference](recipes/api.md) | Reference for an HTTP API, listing each endpoint with its parameters, request and response bodies, and examples. | `tldr`, `callout`, `endpoint`, `schema`, `code`, `command` |
 | [Decision](recipes/decision.md) | Choosing between options, comparing tools or approaches, recording an architecture decision (ADR) | `tldr`, `proscons`, `compare`, `decision`, `callout` |
 | [Plan](recipes/plan.md) | Project plans, specs, roadmaps and rollout plans; anything with phases, owners, dates and open tasks | `tldr`, `callout`, `steps`, `timeline`, `checklist`, `details`, `cards`, `tabs` |
+| [Runbook](recipes/runbook.md) | Step-by-step operational procedures someone runs under pressure, like deploys, rotations, restores and incident fixes. | `tldr`, `callout`, `command`, `code`, `badge` |
+| [Code walkthrough](recipes/walkthrough.md) | Explaining how a piece of code works, or a change to it, by reading through the real source in order. | `tldr`, `filetree`, `code`, `diff`, `callout` |
 
 ## Components
 
@@ -40,11 +43,17 @@ Start from the Recipe that matches the request: copy its skeleton and use the Co
 | `<x-card>` | One item inside <x-cards>: a title, an optional link and tag, and a short Markdown body. |
 | `<x-cards>` | Lay out a handful of parallel items (related Docs, services, options at a glance) as a grid of short cards, each optionally linked. |
 | `<x-checklist>` | Track a flat list of tasks with done, doing, blocked or todo states; use steps for ordered phases that need owners and details. |
+| `<x-code>` | Show source code with highlighting, a filename, marked lines or numbered notes; use diff for changes, command for shell to run. |
+| `<x-command>` | Give the reader a shell command to run, with a copy button and optional expected output; use code for scripts to read, not run. |
 | `<x-compare>` | Compare two or more options across several criteria in one table and highlight the winner; use proscons instead for the trade-offs of a single option. |
 | `<x-decision>` | Record the option that was chosen, why, and what follows from it; use callout for a caveat and compare for the side-by-side evaluation that led here. |
 | `<x-details>` | Tuck away material most readers can skip (full logs, edge cases, background) behind a one-line summary. |
+| `<x-diff>` | Show a change to code as before/after from a unified diff; use code for code that is not a change. |
+| `<x-endpoint>` | Document one HTTP API endpoint: method, path, summary, then its parameters and responses as Markdown tables (and schema for bodies). |
+| `<x-filetree>` | Show where files live in a directory, one indented path per line with an optional `# note`. |
 | `<x-milestone>` | One dated entry inside <x-timeline>: a date (any text, ISO preferred), a title, an optional status and details. |
 | `<x-proscons>` | List the pros and cons of one option side by side; use compare instead to weigh several options against the same criteria. |
+| `<x-schema>` | List the fields of a data shape (request/response body, config, event) with type, required and description; dotted names nest. |
 | `<x-step>` | One phase inside <x-steps>: a title, a status (todo, doing, done, blocked, skipped), an optional owner and details. |
 | `<x-steps>` | Lay out the ordered phases of a plan or rollout, each with a status and owner; use timeline when dates matter more than order, checklist for a flat to-do list. |
 | `<x-tab>` | One alternative inside <x-tabs>; its label names the tab. |

@@ -1,0 +1,56 @@
+.x-diff {
+  margin: var(--space-5) 0;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+.x-diff-title {
+  padding: var(--space-2) var(--space-4);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  background: var(--color-surface-sunken);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+.x-diff-scroll { overflow-x: auto; padding: var(--space-1) 0; }
+.adhd-doc .x-diff-table {
+  display: table;
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  line-height: 1.5;
+}
+.x-diff--split .x-diff-table { table-layout: fixed; }
+.x-diff-col-num { width: 6ch; }
+.adhd-doc .x-diff-table td {
+  padding: 0 var(--space-2);
+  border: 0;
+  vertical-align: top;
+  white-space: pre;
+}
+.adhd-doc .x-diff--split .x-diff-table td.x-diff-code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.adhd-doc .x-diff-table td.x-diff-num {
+  text-align: right;
+  color: var(--color-text-subtle);
+  user-select: none;
+}
+.adhd-doc .x-diff--unified td.x-diff-num { width: 1%; }
+.adhd-doc .x-diff--unified td.x-diff-code { width: 100%; }
+.x-diff-sign { color: var(--color-text-subtle); user-select: none; padding-right: var(--space-2); }
+.adhd-doc .x-diff-table td.x-diff-sign { width: 1%; padding-right: 0; }
+.x-diff-row.is-add, .x-diff-code.is-add, .x-diff-num.is-add { background: var(--status-success-soft); }
+.x-diff-row.is-del, .x-diff-code.is-del, .x-diff-num.is-del { background: var(--status-danger-soft); }
+.x-diff-row.is-add .x-diff-sign, .x-diff-code.is-add .x-diff-sign { color: var(--status-success); }
+.x-diff-row.is-del .x-diff-sign, .x-diff-code.is-del .x-diff-sign { color: var(--status-danger); }
+.x-diff-code.is-empty { background: var(--color-surface-sunken); }
+.x-diff--split .x-diff-row > td:nth-child(3) { border-left: var(--border-width) solid var(--color-border); }
+.adhd-doc .x-diff-hunk td {
+  padding: var(--space-1) var(--space-3);
+  color: var(--color-text-muted);
+  background: var(--color-accent-soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
