@@ -37,6 +37,7 @@ export const ConfigFile = z
     diagrams: DiagramsSetting.optional(),
     collections: z.array(CollectionInput).optional(),
     serve: z.object({ port: z.number().int().min(0).max(65535).optional() }).strict().optional(),
+    build: z.object({ out: z.string().min(1).optional() }).strict().optional(),
   })
   .strict();
 export type ConfigFile = z.infer<typeof ConfigFile>;
@@ -59,6 +60,8 @@ export interface Config {
   diagrams: z.infer<typeof DiagramsSetting>;
   collections: Collection[];
   serve: { port: number };
+  /** `build.out`: absolute output folder of `adhd build` (relative values resolve against the project root). */
+  build: { out: string };
   project: { root: string; name: string };
   /** Config files that were read, lowest precedence first. */
   files: string[];
@@ -125,6 +128,7 @@ function mergeLayer(config: Config, layer: ConfigFile, baseDir: string): Config 
     diagrams: layer.diagrams ?? config.diagrams,
     collections,
     serve: { port: layer.serve?.port ?? config.serve.port },
+    build: { out: layer.build?.out ? resolveConfigPath(layer.build.out, config.project.root) : config.build.out },
   };
 }
 
@@ -140,6 +144,7 @@ export function defaultConfig(cwd: string): Config {
       { name: "scratch", path: join(adhdHome(), "scratch", name) },
     ],
     serve: { port: 4321 },
+    build: { out: join(root, "dist", "adhd") },
     project: { root, name },
     files: [],
   };

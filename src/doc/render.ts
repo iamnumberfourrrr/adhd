@@ -34,6 +34,16 @@ export interface RenderedDoc {
   /** Body source with frontmatter blanked (same line numbers as the file). */
   body: string;
   tree: TagTree;
+  /** Text Components sent through `ctx.renderMarkdown`, so `check` can lint it like Doc text. */
+  fragments: MarkdownFragment[];
+}
+
+export interface MarkdownFragment {
+  source: string;
+  /** The tag pre-pass of `source` (its own code and raw ranges). */
+  tree: TagTree;
+  /** The element whose Component rendered it; its offsets are in the Doc body unless it was itself parsed from a fragment. */
+  element: ElementNode;
 }
 
 export interface RenderOptions {
@@ -53,6 +63,7 @@ interface State {
   headings: Heading[];
   slugs: Map<string, number>;
   tldr?: string;
+  fragments: MarkdownFragment[];
 }
 
 const BLOCK_SLOT = /<!--adhd:(\d+)-->/g;
@@ -140,6 +151,7 @@ function renderElement(el: ElementNode, state: State): string {
     renderMarkdown: (source, options) => {
       const tree = parseTags(source, { isRaw: (n) => state.registry.get(n)?.def.children === "raw" });
       state.diagnostics.push(...tree.diagnostics.map((d) => ({ ...d, line: el.line, col: el.col })));
+      state.fragments.push({ source, tree, element: el });
       return raw(renderNodes(tree.nodes, state, options?.inline ?? false, false));
     },
     useFont: (family) => {
@@ -246,6 +258,7 @@ export function renderDoc(source: string, options: RenderOptions): RenderedDoc {
     fonts: new Set(),
     headings: [],
     slugs: new Map(),
+    fragments: [],
   };
   const { tokens, slots } = renderTokens(tree.nodes, state, false, true);
 
@@ -281,5 +294,6 @@ export function renderDoc(source: string, options: RenderOptions): RenderedDoc {
     diagnostics: state.diagnostics.sort((a, b) => a.line - b.line || a.col - b.col),
     body: fm.body,
     tree,
+    fragments: state.fragments,
   };
 }

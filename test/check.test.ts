@@ -52,4 +52,49 @@ describe("adhd check lints", () => {
     ].join("\n");
     expect(codes(src, doc)).toEqual(["2:7 broken-link", "3:4 broken-link", "4:8 broken-link"]);
   });
+
+  test("styling inside text Components render as Markdown (compare cells, proscons items)", () => {
+    const src = [
+      "<x-compare>",
+      "| Criterion | A | B |",
+      "| --- | --- | --- |",
+      '| Speed | <span style="color: red">fast</span> | ✓ <font color="#f00">ok</font> |',
+      "| Code | `<b style=\"x\">` is code | fine |",
+      "</x-compare>",
+      "",
+      '<x-proscons option="A">',
+      "+ Cheap",
+      '- <b class="loud">Slow</b> on cold start',
+      "</x-proscons>",
+    ].join("\n");
+    expect(codes(src)).toEqual(["4:17 style-attribute", "4:58 hardcoded-color", "10:6 unknown-class"]);
+  });
+
+  test("broken links inside compare cells are reported", () => {
+    const dir = tempDir();
+    const src = "<x-compare>\n| C | A | B |\n| --- | --- | --- |\n| Docs | [spec](gone.md) | ok |\n</x-compare>";
+    expect(codes(src, join(dir, "doc.md"))).toEqual(["4:17 broken-link"]);
+  });
+
+  test("code bodies stay unlinted: they legitimately contain CSS and colors", () => {
+    const src = [
+      '<x-code lang="html">',
+      '<p style="color: #ff0000">hi</p>',
+      "<style>p { color: rgb(1 2 3) }</style>",
+      "</x-code>",
+      "",
+      '<x-diff lang="css">',
+      "--- a/x.css",
+      "+++ b/x.css",
+      "@@ -1 +1 @@",
+      "-a { color: #fff }",
+      '+a { color: var(--c) } /* <b style="x"> */',
+      "</x-diff>",
+      "",
+      "<x-command>",
+      "$ echo '<div style=\"color:#000\">'",
+      "</x-command>",
+    ].join("\n");
+    expect(codes(src)).toEqual([]);
+  });
 });

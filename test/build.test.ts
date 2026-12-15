@@ -1,0 +1,198 @@
+import { beforeEach, describe, expect, test } from "bun:test";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { buildCollections, buildDoc } from "../src/build/index.ts";
+import { loadComponents } from "../src/component.ts";
+import { loadConfig } from "../src/config.ts";
+import { PACKAGE_ROOT } from "../src/paths.ts";
+import { BUNDLED_FONTS } from "../src/theme/fonts.ts";
+import { tempDir } from "./helpers.ts";
+
+const registry = await loadComponents();
+const MAIN = join(PACKAGE_ROOT, "src", "cli", "main.ts");
+// 1x1 transparent PNG.
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
+
+let dir: string;
+let project: string;
+beforeEach(() => {
+  dir = tempDir();
+  process.env.ADHD_HOME = join(dir, "home");
+  project = join(dir, "proj");
+  mkdirSync(join(project, "docs", "sub"), { recursive: true });
+  mkdirSync(join(project, ".git"));
+  // Paper uses bundled fonts (serif body, mono code), so the build has fonts to subset.
+  writeFileSync(join(project, ".adhd.yaml"), "theme: paper\n");
+});
+
+const write = (rel: string, text: string | Buffer) => {
+  const path = join(project, rel);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, text);
+  return path;
+};
+
+const DOC = `---
+title: Release notes
+---
+
+<x-tldr>
+Ship it on **Friday**; see [the plan](plan.md#rollout) and [the vendor docs](https://vendor.example/guide).
+</x-tldr>
+
+![diagram](img/flow.png)
+
+<x-tabs>
+<x-tab label="macOS">
+
+Run the installer.
+
+</x-tab>
+<x-tab label="Linux">
+
+Use the package.
+
+</x-tab>
+</x-tabs>
+
+\`\`\`sh
+curl http://inside.code.example/install.sh
+\`\`\`
+`;
+
+/** Every `href`/`src` value and every `url(...)` in a file. */
+const refs = (html: string) => [
+  ...[...html.matchAll(/\s(?:href|src)="([^"]*)"/g)].map((m) => m[1]!),
+  ...[...html.matchAll(/url\("([^"]*)"\)/g)].map((m) => m[1]!),
+];
+
+describe("adhd build <doc>", () => {
+  test("one self-contained file: inlined subset fonts and assets, no serve-only bits, other Docs as text", async () => {
+    write("docs/plan.md", "# Rollout plan\n\n## Rollout\n");
+    write("docs/img/flow.png", PNG);
+    const doc = write("docs/notes.md", DOC);
+    const out = join(dir, "elsewhere", "notes.html");
+    const result = await buildDoc(doc, out, loadConfig(project), registry);
+    expect(result).toEqual({ ok: true, written: [out] });
+    const html = readFileSync(out, "utf8");
+
+    // Only the user's link to the web is external; code stays code.
+    expect([...html.matchAll(/https?:\/\/[^\s"'<>)]+/g)].map((m) => m[0])).toEqual([
+      "https://vendor.example/guide",
+      "http://inside.code.example/install.sh",
+    ]);
+    expect(html).toContain("curl http://inside.code.example/install.sh");
+    expect(html).not.toContain("/__adhd/");
+    for (const ref of refs(html)) {
+      expect(ref.startsWith("data:") || ref.startsWith("#") || ref === "https://vendor.example/guide").toBe(true);
+    }
+    expect(html).toContain('src="data:image/png;base64,');
+
+    // The link to another Doc becomes plain text naming it.
+    expect(html).not.toMatch(/href="[^"]*\.md/);
+    expect(html).toContain("the plan<span");
+    expect(html).toContain("Rollout plan");
+
+    // Fonts: data URLs, each a subset much smaller than the bundled file.
+    const faces = [...html.matchAll(/@font-face \{ font-family: "([^"]+)"; src: url\("([^"]+)"\)[^}]*font-style: (\w+);/g)];
+    expect(faces.length).toBeGreaterThanOrEqual(2);
+    for (const [, family, url, style] of faces) {
+      expect(url!.startsWith("data:font/woff2;base64,")).toBe(true);
+      const subset = Buffer.from(url!.slice("data:font/woff2;base64,".length), "base64");
+      const original = BUNDLED_FONTS.get(family!)!.find((f) => f.style === style)!;
+      expect(subset.length).toBeLessThan(readFileSync(original.path).length / 3);
+    }
+
+    // Scripts: the used interactive Component and the Mode toggle; no Theme switcher or live reload.
+    expect(html).toContain(registry.get("tabs")!.client!);
+    expect(html).not.toContain(registry.get("command")!.client!);
+    expect(html).toContain('data-toggle="mode"');
+    expect(html).not.toContain('data-toggle="theme"');
+    expect(html).not.toContain("EventSource");
+    expect(html).not.toContain('role="alert"');
+  });
+});
+
+describe("adhd build <collection>", () => {
+  test("static site: index, mirrored pages, rewritten links that resolve, shared assets", async () => {
+    write("README.md", "# Readme outside the Collection\n");
+    write("docs/img/flow.png", PNG);
+    write("docs/notes.md", DOC);
+    write("docs/plan.md", "---\nstatus: review\n---\n# Rollout plan\n\n## Rollout\n\nBack to [notes](notes.md), the [team page](sub/team.md#who) and the [readme](../README.md).\n");
+    write("docs/sub/team.md", "# Team\n\n## Who\n\nSee [the plan](../plan.md#rollout).\n\n<x-command>\n$ make deploy\n</x-command>\n");
+    const config = loadConfig(project);
+    const out = join(dir, "site");
+    const result = await buildCollections(config.collections.filter((c) => c.name === "project"), out, config, registry);
+    expect(result.ok).toBe(true);
+    const site = join(out, "project");
+
+    const pages = ["index.html", "notes.html", "plan.html", "sub/team.html"];
+    for (const page of pages) expect(existsSync(join(site, page))).toBe(true);
+    expect(existsSync(join(site, "img", "flow.png"))).toBe(true);
+
+    const plan = readFileSync(join(site, "plan.html"), "utf8");
+    expect(plan).toContain('href="sub/team.html#who"');
+    expect(plan).toContain('href="notes.html"');
+    expect(plan).toContain("Readme outside the Collection");
+    expect(plan).not.toMatch(/href="[^"]*\.md/);
+    expect(readFileSync(join(site, "index.html"), "utf8")).toContain('href="sub/team.html"');
+
+    // Every local reference of every page and stylesheet points at a file that exists.
+    const files = [...pages, ...[...new Bun.Glob("assets/**/*.css").scanSync(site)]];
+    for (const file of files) {
+      const text = readFileSync(join(site, file), "utf8");
+      for (const ref of refs(text)) {
+        if (/^(?:[a-z]+:|#)/.test(ref)) continue;
+        const target = resolve(dirname(join(site, file)), decodeURIComponent(ref.replace(/[?#].*$/, "")));
+        expect(existsSync(target), `${file} → ${ref}`).toBe(true);
+      }
+    }
+    // Shared assets: base styles, the Theme, used Components only, the interactive one's script, subset fonts.
+    expect(existsSync(join(site, "assets/shared.css"))).toBe(true);
+    expect(existsSync(join(site, "assets/themes/paper.css"))).toBe(true);
+    expect(existsSync(join(site, "assets/components/tabs/client.js"))).toBe(true);
+    expect(existsSync(join(site, "assets/components/command/client.js"))).toBe(true);
+    expect(existsSync(join(site, "assets/components/compare/style.css"))).toBe(false);
+    expect([...new Bun.Glob("assets/fonts/**/*.woff2").scanSync(site)].length).toBeGreaterThanOrEqual(2);
+    const team = readFileSync(join(site, "sub/team.html"), "utf8");
+    expect(team).toContain('href="../assets/themes/paper.css"');
+    expect(team).toContain('src="../assets/components/command/client.js"');
+    expect(team).not.toContain("tabs/client.js");
+  });
+});
+
+describe("adhd build (CLI)", () => {
+  const adhd = (args: string[]) => {
+    const p = Bun.spawnSync(["bun", MAIN, "build", ...args], {
+      cwd: project,
+      env: { ...process.env, ADHD_HOME: join(dir, "home") },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    return { code: p.exitCode, out: p.stdout.toString(), err: p.stderr.toString() };
+  };
+
+  test("a Doc with check errors fails the build and writes nothing", () => {
+    write("docs/good.md", "# Good\n");
+    write("docs/bad.md", '# Bad\n\n<x-sparkle>shiny</x-sparkle>\n\n<x-proscons option="A">\n+ <b style="color: red">loud</b>\n</x-proscons>\n');
+    const single = adhd(["docs/bad.md", "--out", "out/bad.html"]);
+    expect(single.code).toBe(1);
+    expect(single.out).toContain("docs/bad.md:3:1: error");
+    expect(single.out).toContain("[style-attribute]");
+    expect(existsSync(join(project, "out"))).toBe(false);
+    const all = adhd([]);
+    expect(all.code).toBe(1);
+    expect(existsSync(join(project, "dist"))).toBe(false);
+  });
+
+  test("no argument builds every Collection but scratch into build.out", () => {
+    write("docs/good.md", "# Good\n");
+    const scratch = join(dir, "home", "scratch", "proj");
+    mkdirSync(scratch, { recursive: true });
+    writeFileSync(join(scratch, "tmp.md"), "# Scratch\n");
+    const r = adhd([]);
+    expect(r.code).toBe(0);
+    expect(existsSync(join(project, "dist/adhd/project/good.html"))).toBe(true);
+    expect(existsSync(join(project, "dist/adhd/scratch"))).toBe(false);
+  });
+});

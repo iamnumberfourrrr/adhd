@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { relative } from "node:path";
 import { checkSource } from "./check.ts";
-import { formatDate, renderPage, renderStatus } from "./chrome/page.ts";
+import { formatDate, type PageInput, renderPage, renderStatus } from "./chrome/page.ts";
 import { type DocEntry, listCollectionDocs, updatedAt } from "./collections.ts";
 import type { Registry } from "./component.ts";
 import { applyDocOverrides, type Config } from "./config.ts";
 import type { Diagnostic } from "./diagnostics.ts";
 import type { Status } from "./doc/frontmatter.ts";
-import { renderDoc } from "./doc/render.ts";
+import { type RenderedDoc, renderDoc } from "./doc/render.ts";
 import { html, raw } from "./html.ts";
 import { compileThemeCss, loadTheme, type Mode, type ResolvedTheme, ThemeError } from "./theme/compile.ts";
 import { type FontFile, familyFontFiles, fontFaceCss, serveFontUrl, themeFontFiles } from "./theme/fonts.ts";
@@ -53,8 +53,16 @@ export function themeWithFallback(names: (string | undefined)[], diagnostics: Di
   throw new Error("No usable Theme: even the base Theme failed to load");
 }
 
-/** Render one Doc to a Page, with its `check` problems shown inline. */
-export function renderDocPage(entry: Pick<DocEntry, "path" | "collection">, options: PageOptions): string {
+/** One Doc's Page before assembly: `renderDocPage` renders `input` as is, `adhd build` adjusts it first. */
+export interface DocPage {
+  input: PageInput;
+  doc: RenderedDoc;
+  theme: ResolvedTheme;
+  /** `check` problems plus Theme loading problems (also shown in `input.problems`). */
+  diagnostics: Diagnostic[];
+}
+
+export function docPage(entry: { path: string; collection?: string }, options: PageOptions): DocPage {
   const { registry } = options;
   const { doc, diagnostics } = checkSource(readFileSync(entry.path, "utf8"), {
     registry,
@@ -64,7 +72,7 @@ export function renderDocPage(entry: Pick<DocEntry, "path" | "collection">, opti
   const effective = applyDocOverrides(options.config, doc.meta);
   const theme = themeWithFallback([options.preview?.theme, effective.theme, options.config.theme], diagnostics);
   const content = (effective.chrome.header ? "" : (doc.titleHtml ?? "")) + doc.html;
-  return renderPage({
+  const input: PageInput = {
     title: doc.title ?? entry.path.split("/").pop()!.replace(/\.md$/i, ""),
     content,
     themeName: theme.name,
@@ -81,7 +89,13 @@ export function renderDocPage(entry: Pick<DocEntry, "path" | "collection">, opti
     collection: entry.collection,
     problems: { file: relative(process.cwd(), entry.path) || entry.path, diagnostics },
     scripts: options.scripts,
-  });
+  };
+  return { input, doc, theme, diagnostics };
+}
+
+/** Render one Doc to a Page, with its `check` problems shown inline. */
+export function renderDocPage(entry: Pick<DocEntry, "path" | "collection">, options: PageOptions): string {
+  return renderPage(docPage(entry, options).input);
 }
 
 export interface IndexItem extends DocEntry {
@@ -92,7 +106,7 @@ export interface IndexItem extends DocEntry {
 }
 
 /** Every Doc of every Collection with its index metadata, newest first within each Collection. */
-export function indexCollections(config: Config, registry: Registry): { name: string; path: string; docs: IndexItem[] }[] {
+export function indexCollections(config: Config, registry: Registry): IndexCollection[] {
   return config.collections.map((c) => ({
     name: c.name,
     path: c.path,
@@ -113,23 +127,36 @@ export function indexCollections(config: Config, registry: Registry): { name: st
 
 const FILTER_SCRIPT = `(()=>{const input=document.querySelector(".adhd-index-filter");if(!input)return;input.addEventListener("input",()=>{const q=input.value.trim().toLowerCase();for(const li of document.querySelectorAll(".adhd-index-item"))li.hidden=q!==""&&!li.dataset.filter.includes(q);for(const s of document.querySelectorAll(".adhd-index-collection"))s.hidden=q!==""&&!s.querySelector(".adhd-index-item:not([hidden])")})})();`;
 
-export function renderIndexPage(options: PageOptions): string {
+export interface IndexCollection {
+  name: string;
+  path: string;
+  docs: IndexItem[];
+}
+
+/**
+ * The index Page: Docs grouped by Collection, with a filter. `href` maps a Doc to its link (serve URL by default);
+ * Collection paths and the Gallery link show only in serve's preview.
+ */
+export function indexPage(
+  options: PageOptions,
+  collections: IndexCollection[] = indexCollections(options.config, options.registry),
+  href: (doc: IndexItem) => string = (d) => d.url,
+): { input: PageInput; theme: ResolvedTheme; diagnostics: Diagnostic[] } {
   const { config, registry } = options;
   const diagnostics: Diagnostic[] = [];
   const theme = themeWithFallback([options.preview?.theme, config.theme], diagnostics);
-  const collections = indexCollections(config, registry);
   const content = html`<h1>Docs</h1>
 <p class="u-muted">${config.project.name}${options.preview ? html` · <a href="${GALLERY_ROUTE}">Component Gallery</a>` : null}</p>
 <input class="adhd-index-filter" type="search" placeholder="Filter by title, summary or path" aria-label="Filter Docs">
 ${collections.map(
   (c) => html`<section class="adhd-index-collection">
-<h2>${c.name} <span class="adhd-index-path">${c.path}</span></h2>
+<h2>${c.name}${options.preview ? html` <span class="adhd-index-path">${c.path}</span>` : null}</h2>
 ${
   c.docs.length === 0
     ? html`<p class="adhd-index-empty">No Docs yet.</p>`
     : html`<ul class="adhd-index-list">${c.docs.map(
         (d) => html`<li class="adhd-index-item" data-filter="${[d.title, d.summary ?? "", d.rel, d.status ?? ""].join(" ").toLowerCase()}">
-<div class="adhd-index-head"><a href="${d.url}">${d.title}</a>${d.status ? renderStatus(registry, d.status) : null}<span class="adhd-index-date">${formatDate(d.updated)}</span></div>
+<div class="adhd-index-head"><a href="${href(d)}">${d.title}</a>${d.status ? renderStatus(registry, d.status) : null}<span class="adhd-index-date">${formatDate(d.updated)}</span></div>
 ${d.summary ? html`<p class="adhd-index-summary">${d.summary}</p>` : null}
 <div class="adhd-index-path">${d.rel}</div>
 </li>`,
@@ -137,7 +164,7 @@ ${d.summary ? html`<p class="adhd-index-summary">${d.summary}</p>` : null}
 }
 </section>`,
 )}`;
-  return renderPage({
+  const input: PageInput = {
     title: `adhd · ${config.project.name}`,
     content: content.value,
     themeName: theme.name,
@@ -149,5 +176,10 @@ ${d.summary ? html`<p class="adhd-index-summary">${d.summary}</p>` : null}
     used: ["badge"],
     problems: diagnostics.length > 0 ? { file: "config", diagnostics } : undefined,
     scripts: [FILTER_SCRIPT, ...(options.scripts ?? [])],
-  });
+  };
+  return { input, theme, diagnostics };
+}
+
+export function renderIndexPage(options: PageOptions): string {
+  return renderPage(indexPage(options).input);
 }
