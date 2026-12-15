@@ -49,7 +49,7 @@ test("a used Component's client.js is inlined once", () => {
     content: "",
     themeName: "familiar",
     themeCss: "",
-    chrome: { header: true, toc: { enabled: true, minHeadings: 3 }, toggles: false, textWidth: "measure" },
+    chrome: { header: true, toc: { enabled: true, minHeadings: 3 }, toggles: false, textWidth: "measure", mode: "auto" },
     registry: fake,
     used: ["badge", "badge"],
     status: "draft",
@@ -60,6 +60,11 @@ test("a used Component's client.js is inlined once", () => {
 test("chrome.textWidth: wide gives the layout the wide-text class; the default keeps the reading measure", () => {
   expect(page("---\nchrome: { textWidth: wide }\n---\n# T\n")).toContain('class="adhd-layout adhd-layout--wide-text"');
   expect(page("# T\n")).toContain('<div class="adhd-layout">');
+});
+
+test("chrome.mode opens the Page in that Mode as a default the reader's toggle can override; auto sets no Mode", () => {
+  expect(page("---\nchrome: { mode: dark }\n---\n# T\n")).toContain('<html lang="en" data-theme="familiar" data-mode="dark" data-mode-default>');
+  expect(page("# T\n")).toContain('<html lang="en" data-theme="familiar">');
 });
 
 test("fonts a Component asks for get their own @font-face, outside the swappable Theme style", async () => {

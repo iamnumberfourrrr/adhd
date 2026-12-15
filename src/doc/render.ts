@@ -209,8 +209,9 @@ function renderTokens(nodes: Node[], state: State, inline: boolean, topLevel: bo
       continue;
     }
     if (tok.type !== "heading_open") continue;
-    const content = tokens[t + 1]?.content ?? "";
-    const text = plainText(content.replace(INLINE_SLOT, (_, i: string) => slots[Number(i)]!));
+    // The heading as rendered, not its Markdown source: no backticks, emphasis markers or link URLs.
+    const inline = md.renderer.renderInline(tokens[t + 1]?.children ?? [], md.options, env);
+    const text = plainText(inline.replace(INLINE_SLOT, (_, i: string) => slots[Number(i)]!));
     const id = slugify(text, state.slugs);
     tok.attrSet("id", id);
     const level = Number(tok.tag.slice(1));

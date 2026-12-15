@@ -80,6 +80,8 @@ const TEXT_PAIRS: [fg: string, bg: string][] = [
   ...["color-text", "color-text-muted", "color-link"].flatMap((fg) =>
     ["color-bg", "color-surface"].map((bg): [string, string] => [fg, bg]),
   ),
+  // Subtle text is still text (file-tree notes, dates, line numbers, the TOC title), on pages and on code.
+  ...["color-bg", "color-surface", "color-surface-sunken"].map((bg): [string, string] => ["color-text-subtle", bg]),
   ["color-accent-fg", "color-accent"],
   // Components use the accent as text too (TL;DR and decision labels, card titles, tabs, summaries).
   ...["color-bg", "color-surface", "color-accent-soft"].map((bg): [string, string] => ["color-accent", bg]),
@@ -91,6 +93,17 @@ const CHART_TOKENS = MODED_TOKENS.filter((t) => t.startsWith("chart-"));
 test("finds the designed Themes", () => {
   expect(DESIGNED_THEMES).toEqual(expect.arrayContaining(["paper", "swiss", "terminal"]));
 });
+
+function expectTextPairs(theme: ThemeFile, mode: Mode): void {
+  const v = resolveMode(theme, mode);
+  for (const [fg, bg] of TEXT_PAIRS) {
+    const ratio = contrast(v[fg]!, v[bg]!);
+    expect({ fg, bg, ok: ratio >= AA, ratio }).toMatchObject({ fg, bg, ok: true });
+  }
+}
+
+// base (and familiar, which is base) has system font stacks and no `extends`, so it sits outside the designed-Theme suite.
+test.each(MODES)("base meets WCAG AA for text pairs in %s", (mode) => expectTextPairs(loadTheme("base"), mode));
 
 describe.each(DESIGNED_THEMES)("designed Theme %s", (name) => {
   const theme = loadTheme(name);
@@ -117,13 +130,7 @@ describe.each(DESIGNED_THEMES)("designed Theme %s", (name) => {
     }
   });
 
-  test.each(MODES)("meets WCAG AA for text pairs in %s", (mode) => {
-    const v = resolveMode(theme, mode);
-    for (const [fg, bg] of TEXT_PAIRS) {
-      const ratio = contrast(v[fg]!, v[bg]!);
-      expect({ fg, bg, ok: ratio >= AA, ratio }).toMatchObject({ fg, bg, ok: true });
-    }
-  });
+  test.each(MODES)("meets WCAG AA for text pairs in %s", (mode) => expectTextPairs(theme, mode));
 
   if (AAA_THEMES.has(name)) {
     test.each(MODES)("meets WCAG AAA for body text and links in %s", (mode) => {

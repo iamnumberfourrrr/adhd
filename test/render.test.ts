@@ -52,6 +52,12 @@ describe("Doc rendering", () => {
     expect(doc.summary).toBe("Intro text.");
   });
 
+  test("TOC entries show the heading as rendered: no backticks, emphasis markers or link URLs", () => {
+    const doc = render("# T\n\n## Lifecycle of `ky.get(url)`\n\n## The *retry* [loop](https://example.com/retry)\n");
+    expect(doc.headings.map((h) => h.text)).toEqual(["Lifecycle of ky.get(url)", "The retry loop"]);
+    expect(doc.headings[1]!.id).not.toContain("example");
+  });
+
   test("summary prefers frontmatter, then tldr", () => {
     expect(render("---\nsummary: From FM\n---\n<x-tldr>From tldr</x-tldr>").summary).toBe("From FM");
     expect(render("Para first.\n\n<x-tldr>\nFrom *tldr*\n</x-tldr>").summary).toBe("From tldr");

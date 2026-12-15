@@ -38,6 +38,7 @@ chrome.toc.enabled: boolean — Default `true`.
 chrome.toc.minHeadings: integer — Show the table of contents only with at least this many headings. Default `3`, minimum `0`.
 chrome.toggles: boolean — Show the Mode toggle, and in `serve` the Theme switcher. Default `true`.
 chrome.textWidth: measure or wide — `measure` keeps text at the Theme's reading width, with figures, tables and code extending beside it. `wide` gives the text the full width (the measure plus 20rem), so everything shares one edge. Default `measure`.
+chrome.mode: auto, light or dark — The Mode a Page opens in. `auto` follows the reader's system setting; `light` or `dark` opens every reader in that Mode. A reader who flips the Mode toggle keeps their own choice. Default `auto`.
 diagrams: sketch or mermaid — Renderer for diagrams. Default `sketch`.
 collections: list — Each item has `name` and `path`.
 collections[].name: string — Lowercase letters, digits, `-` and `_`, starting with a letter or digit. Names compare case-insensitively.

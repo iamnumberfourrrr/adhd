@@ -1,7 +1,7 @@
 ---
 recipe: Code walkthrough
 useFor: Explaining how a piece of code works, or a change to it, by reading through the real source in order.
-components: [tldr, filetree, code, diff, callout]
+components: [tldr, filetree, diagram, code, diff, callout]
 ---
 
 # How session rotation works
@@ -22,6 +22,18 @@ src/
   routes/
     admin.ts       # the endpoint that triggers rotation
 </x-filetree>
+
+## The path at a glance
+
+<!-- One small diagram of the route the walkthrough follows, so the reader has a map before reading line by line.
+     Only the steps the sections below cover, named as the sections name them. -->
+<x-diagram caption="Rotation: generate, publish, then retire">
+flowchart LR
+  A[POST /admin/rotate] --> B[KeyStore.rotate]
+  B --> C[generate next key]
+  C --> D[publish next key]
+  D --> E[retire current key]
+</x-diagram>
 
 ## The entry point
 

@@ -19,6 +19,8 @@ export const ChromeInput = z
     toggles: z.boolean().optional(),
     /** `measure` keeps text at the Theme's reading width with wide content beside it; `wide` gives text the full width. */
     textWidth: z.enum(["measure", "wide"]).optional(),
+    /** The Mode a Page opens in: `auto` follows the reader's system; a reader's own toggle choice still wins. */
+    mode: z.enum(["auto", "light", "dark"]).optional(),
   })
   .strict();
 export type ChromeInput = z.infer<typeof ChromeInput>;
@@ -49,6 +51,7 @@ export interface ChromeConfig {
   toc: { enabled: boolean; minHeadings: number };
   toggles: boolean;
   textWidth: "measure" | "wide";
+  mode: "auto" | "light" | "dark";
 }
 
 export interface Collection {
@@ -114,6 +117,7 @@ export function applyChrome(base: ChromeConfig, input: ChromeInput | undefined):
     toc,
     toggles: input.toggles ?? base.toggles,
     textWidth: input.textWidth ?? base.textWidth,
+    mode: input.mode ?? base.mode,
   };
 }
 
@@ -141,7 +145,7 @@ export function defaultConfig(cwd: string): Config {
   const name = projectName(root);
   return {
     theme: "familiar",
-    chrome: { header: true, toc: { enabled: true, minHeadings: 3 }, toggles: true, textWidth: "measure" },
+    chrome: { header: true, toc: { enabled: true, minHeadings: 3 }, toggles: true, textWidth: "measure", mode: "auto" },
     diagrams: "sketch",
     collections: [
       { name: "project", path: join(root, "docs") },

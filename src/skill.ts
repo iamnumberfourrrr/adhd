@@ -1,11 +1,23 @@
-import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { UTILITIES } from "./chrome/utilities.ts";
 import type { Registry } from "./component.ts";
 import type { Recipe } from "./recipes.ts";
-import { SKILL_DIR } from "./paths.ts";
+import { SKILL_DIR, THEMES_DIR } from "./paths.ts";
+import { listThemes } from "./theme/compile.ts";
 
 const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
+
+/** The bundled Themes (never the user's own), each with the comment its file opens with. */
+function themeList(): string {
+  return listThemes([THEMES_DIR])
+    .map((name) => {
+      const lines = readFileSync(join(THEMES_DIR, `${name}.yaml`), "utf8").split("\n");
+      const comment = lines.slice(0, Math.max(0, lines.findIndex((l) => !l.startsWith("#")))).map((l) => l.replace(/^#\s*/, ""));
+      return `- \`${name}\`: ${comment.join(" ").replace(/^[A-Z][a-z]+:\s*/, "")}`;
+    })
+    .join("\n");
+}
 
 /** SKILL.md: the workflow, a Recipe -> Components routing table, and a one-line-per-Component list. */
 export function generateSkill(registry: Registry, recipes: Recipe[]): string {
@@ -48,6 +60,12 @@ You write content only. Appearance comes from the Theme: never write CSS, \`<sty
 - Components are tags: \`<x-name prop="value">Markdown</x-name>\` or \`<x-name />\`. Put block Components on their own lines; inline ones (like badge) go mid-sentence.
 - Run \`adhd components <name>\` for a Component's props and example before using it. Never guess props.
 - Raw HTML only when no Component fits, with no classes except these utilities: ${utilities}.
+
+## Changing the look
+
+Never restyle: set the look in the Doc's frontmatter. \`theme: <name>\` picks a Theme; \`chrome: { mode: dark }\` (or \`light\`) opens the Page in that Mode for every reader; \`chrome: { textWidth: wide }\` gives text the full width. "Make it dark with a serif font" is \`theme: lamplight\` plus \`chrome: { mode: dark }\`. Bundled Themes:
+
+${themeList()}
 
 ## Recipes
 

@@ -23,11 +23,16 @@ const STATUS_TONES: Record<Status, string> = {
 /** Serve route returning a Theme's stylesheet (`@font-face` rules plus Tokens): `<prefix><name>.css`. */
 export const THEME_CSS_ROUTE = "/__adhd/theme/";
 
-/** Applies the stored Mode before first paint (unless the Page forces one), then wires the toggle button. */
-const MODE_HEAD_SCRIPT = `(()=>{try{const r=document.documentElement;if(r.dataset.mode)return;const m=localStorage.getItem("adhd-mode");if(m==="light"||m==="dark")r.dataset.mode=m}catch{}})();`;
+/**
+ * Before first paint, applies the reader's stored toggle choice. A forced Mode (serve's `?mode=`) wins over it;
+ * an author's `chrome.mode` (marked `data-mode-default`) does not.
+ */
+const MODE_HEAD_SCRIPT = `(()=>{try{const r=document.documentElement;if(r.dataset.mode&&!r.hasAttribute("data-mode-default"))return;const m=localStorage.getItem("adhd-mode");if(m==="light"||m==="dark")r.dataset.mode=m}catch{}})();`;
 const MODE_TOGGLE_SCRIPT = `(()=>{const b=document.querySelector(".adhd-toggle[data-toggle=mode]");if(!b)return;const root=document.documentElement;const effective=()=>root.dataset.mode||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");const label=()=>{b.textContent=effective()==="dark"?"Light":"Dark"};label();b.addEventListener("click",()=>{const next=effective()==="dark"?"light":"dark";root.dataset.mode=next;try{localStorage.setItem("adhd-mode",next)}catch{}const u=new URL(location.href);if(u.searchParams.has("mode")){u.searchParams.set("mode",next);history.replaceState(null,"",u)}label()})})();`;
 /** Theme switcher (serve preview): fetch the chosen Theme's stylesheet and swap it in place; the URL keeps `?theme=` so reloads keep the preview. */
 const THEME_SWITCHER_SCRIPT = `(()=>{const s=document.querySelector(".adhd-toggle[data-toggle=theme]");if(!s)return;const root=document.documentElement;s.addEventListener("change",async()=>{const name=s.value;try{const r=await fetch(${JSON.stringify(THEME_CSS_ROUTE)}+encodeURIComponent(name)+".css");if(!r.ok)throw new Error(await r.text());document.getElementById("adhd-theme").textContent=await r.text();root.dataset.theme=name;const u=new URL(location.href);u.searchParams.set("theme",name);history.replaceState(null,"",u);document.dispatchEvent(new CustomEvent("adhd:theme",{detail:name}))}catch(e){s.value=root.dataset.theme;alert(String(e.message||e))}})})();`;
+/** Makes Doc blocks that scroll sideways (code, wide tables, diagrams) reachable by keyboard, and only those. */
+const SCROLL_FOCUS_SCRIPT = `(()=>{const f=()=>{for(const e of document.querySelectorAll(".adhd-doc pre,.adhd-doc div")){const o=getComputedStyle(e).overflowX;if((o==="auto"||o==="scroll")&&e.scrollWidth>e.clientWidth+1)e.tabIndex=0;else if(e.getAttribute("tabindex")==="0")e.removeAttribute("tabindex")}};f();addEventListener("resize",f)})();`;
 
 export interface PageInput {
   title: string;
@@ -38,7 +43,7 @@ export interface PageInput {
   themeCss: string;
   /** `@font-face` rules for fonts Components asked for (`ctx.useFont`); kept apart so switching Themes keeps them. */
   fontCss?: string;
-  /** Forces a Mode (`data-mode`); otherwise the stored toggle choice or the system setting applies. */
+  /** Forces a Mode (`data-mode`), over the reader's toggle choice; otherwise `chrome.mode`, the toggle choice or the system setting applies. */
   mode?: Mode;
   /** Every Theme name: shows the Theme switcher next to the Mode toggle (serve preview only; needs `chrome.toggles`). */
   themes?: string[];
@@ -158,13 +163,19 @@ ${styles.length > 0 ? html`<style>${styles}</style>` : null}`;
     : null;
 
   const scripts = [
+    SCROLL_FOCUS_SCRIPT,
     ...(chrome.toggles ? [MODE_TOGGLE_SCRIPT] : []),
     ...(chrome.toggles && input.themes ? [THEME_SWITCHER_SCRIPT] : []),
     ...(input.scripts ?? []),
   ];
+  const mode = input.mode
+    ? html` data-mode="${input.mode}"`
+    : chrome.mode !== "auto"
+      ? html` data-mode="${chrome.mode}" data-mode-default`
+      : null;
 
   return html`<!doctype html>
-<html lang="en" data-theme="${input.themeName}"${input.mode ? html` data-mode="${input.mode}"` : null}>
+<html lang="en" data-theme="${input.themeName}"${mode}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
