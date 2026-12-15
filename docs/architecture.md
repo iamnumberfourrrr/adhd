@@ -12,7 +12,7 @@ adhd renders a Doc to a Page in **one synchronous pass** over a tag tree, after 
 
 ## Context
 
-adhd is a CLI (`bun src/cli/main.ts`, installed as `adhd`) for an agent that writes **Docs** in Markdown plus `x-*` **Components**. It has no database and no state beyond `adhd serve`. Inputs are Docs in Collections, the Theme YAML files in `themes/`, and the bundled fonts in `assets/fonts/`. Outputs are Pages: HTML served live, or static files from `adhd build`.
+adhd (Agent Docs, Human Design) is a CLI (`bun src/cli/main.ts`, installed as `adhd`) for an agent that writes **Docs** in Markdown plus `x-*` **Components**. It has no database and no state beyond `adhd serve`. Inputs are Docs in Collections, the Theme YAML files in `themes/`, and the bundled fonts in `assets/fonts/`. Outputs are Pages: HTML served live, or static files from `adhd build`.
 
 Three rules shape the design:
 

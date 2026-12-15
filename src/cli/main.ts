@@ -19,7 +19,7 @@ async function load(name: string): Promise<Command> {
 
 async function help(): Promise<string> {
   const lines = await Promise.all(names.map(async (n) => `  ${n.padEnd(12)}${(await load(n)).summary}`));
-  return `adhd: write Docs as Markdown + Components, rendered to themed Pages.\n\nUsage: adhd <command> [args]\n\nCommands:\n${lines.join("\n")}\n\nRun \`adhd <command> --help\` for details.`;
+  return `adhd (Agent Docs, Human Design): write Docs as Markdown + Components, rendered to themed Pages.\n\nUsage: adhd <command> [args]\n\nCommands:\n${lines.join("\n")}\n\nRun \`adhd <command> --help\` for details.`;
 }
 
 async function main(argv: string[]): Promise<number> {

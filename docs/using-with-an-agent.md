@@ -10,7 +10,7 @@ status: stable
 Install once, keep `adhd serve` running, and ask your agent for what you want to read: "explain how auth works", "write a decision doc for the queue". The agent writes Markdown with Components, runs `adhd check` until it passes and hands you a URL. It never writes styles, so you get a finished-looking Page for the tokens of the content alone, and you change the look with a Theme instead of asking again.
 </x-tldr>
 
-adhd is built for this loop. The skill in `skill/SKILL.md` tells the agent which [Recipe](#pick-the-shape-of-the-doc) fits a request, which Components exist and how to check its work. You decide what the Doc says, where it lives and how it looks.
+adhd, short for Agent Docs, Human Design, is built for this loop: the agent writes the Doc, and the look comes from design people made once. The skill in `skill/SKILL.md` tells the agent which [Recipe](#pick-the-shape-of-the-doc) fits a request, which Components exist and how to check its work. You decide what the Doc says, where it lives and how it looks.
 
 ## Set up once
 

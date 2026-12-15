@@ -1,6 +1,6 @@
-# adhd
+# adhd: Agent Docs, Human Design
 
-A personal toolkit that lets an agent produce good-looking documentation by writing content only, with styling coming from a shared design system instead of being generated each time.
+A toolkit where agents write documentation as content only and the look comes from human-made design (Themes and Components) instead of styling generated each time.
 
 ## Language
 

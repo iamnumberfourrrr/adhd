@@ -1,6 +1,6 @@
-# adhd
+# adhd: Agent Docs, Human Design
 
-Docs your agent writes, without spending tokens on how they look.
+Agents write the docs; the design is made by people, once. So your agent never spends tokens on how a page looks.
 
 You ask a coding agent for something to read: an architecture explainer, a decision record, a plan, a runbook. It writes Markdown with prebuilt Components (`<x-callout>`, `<x-compare>`, `<x-diagram>` and 26 more), runs `adhd check`, and hands you a URL. A Theme supplies the whole look, so the agent never writes CSS, and a look you don't like is a Theme switch away, not another round of generation.
 

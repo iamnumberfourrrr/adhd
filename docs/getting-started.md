@@ -43,7 +43,7 @@ Confirm the bin works:
 
 <x-command>
 $ adhd --help
-adhd: write Docs as Markdown + Components, rendered to themed Pages.
+adhd (Agent Docs, Human Design): write Docs as Markdown + Components, rendered to themed Pages.
 
 Usage: adhd <command> [args]
 
