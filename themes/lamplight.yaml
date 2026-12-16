@@ -34,7 +34,7 @@ primitives:
   amber-400: "#e89a3c"
   amber-700: "#93520c"
   amber-800: "#7c4508"
-  amber-900: "#3c2a12"
+  amber-900: "#392812"
   amber-100: "#f1d9ae"
   # Honey, moss, ember, heather and rose (status, syntax, chart)
   honey-300: "#e8d27a"
@@ -97,6 +97,7 @@ modes:
     color-border: sepia-300
     color-border-strong: sepia-500
     color-text: umber-950
+    color-heading: umber-950
     color-text-muted: umber-700
     color-text-subtle: umber-650
     color-accent: amber-800
@@ -137,6 +138,7 @@ modes:
     color-border: soot-700
     color-border-strong: soot-600
     color-text: candle-100
+    color-heading: candle-100
     color-text-muted: candle-200
     color-text-subtle: candle-300
     color-accent: amber-300

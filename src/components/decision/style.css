@@ -33,6 +33,7 @@
 .x-decision-status--accepted { color: var(--status-success); background: var(--status-success-soft); }
 .x-decision-date { margin-left: auto; font-size: var(--text-sm); color: var(--color-text-subtle); }
 .x-decision-chosen {
+  color: var(--color-heading);
   font-family: var(--font-heading);
   font-weight: var(--font-weight-heading);
   font-size: var(--text-2xl);

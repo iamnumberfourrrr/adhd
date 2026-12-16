@@ -11,6 +11,7 @@
 .x-finding--low, .x-finding--info { border-left-color: var(--status-info); }
 .x-finding-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); margin-bottom: var(--space-2); }
 .x-finding-title {
+  color: var(--color-heading);
   font-family: var(--font-heading);
   font-weight: var(--font-weight-heading);
   font-size: var(--text-lg);

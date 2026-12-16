@@ -50,7 +50,7 @@ primitives:
   signal-700: "#935100"
   signal-950: "#3d3420"
   # Cyanotype wash: highlighted regions stay in the blueprint, the signal stays in the linework
-  wash-800: "#1a4b80"
+  wash-800: "#164172"
   redline-100: "#f6dcd4"
   redline-300: "#ff8f73"
   redline-700: "#b1361c"
@@ -93,6 +93,7 @@ modes:
     color-border: vellum-300
     color-border-strong: vellum-500
     color-text: ink-950
+    color-heading: ink-950
     color-text-muted: ink-700
     color-text-subtle: ink-650
     color-accent: signal-700
@@ -133,6 +134,7 @@ modes:
     color-border: line-500
     color-border-strong: line-300
     color-text: cyan-50
+    color-heading: cyan-50
     color-text-muted: cyan-200
     color-text-subtle: cyan-300
     color-accent: signal-300

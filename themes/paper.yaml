@@ -27,7 +27,7 @@ primitives:
   clay-300: "#e3a17c"
   clay-600: "#9b4a2b"
   clay-700: "#843d22"
-  clay-900: "#3d2a20"
+  clay-900: "#37271e"
   # Status hues
   blue-100: "#e2eaf1"
   blue-300: "#97bcdc"
@@ -96,6 +96,7 @@ modes:
     color-border: paper-300
     color-border-strong: paper-400
     color-text: ink-900
+    color-heading: ink-900
     color-text-muted: ink-600
     color-text-subtle: ink-500
     color-accent: clay-600
@@ -136,6 +137,7 @@ modes:
     color-border: ink-750
     color-border-strong: ink-600
     color-text: ink-200
+    color-heading: ink-200
     color-text-muted: ink-300
     color-text-subtle: ink-400
     color-accent: clay-300
