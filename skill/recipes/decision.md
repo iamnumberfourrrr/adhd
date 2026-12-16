@@ -1,7 +1,7 @@
 ---
 recipe: Decision
 useFor: Choosing between options, comparing tools or approaches, recording an architecture decision (ADR)
-components: [tldr, proscons, compare, decision, callout]
+components: [tldr, proscons, compare, code, decision, callout]
 ---
 
 # Choose a datastore for the orders service
@@ -28,7 +28,8 @@ Constraints:
 
 ## Options
 
-<!-- One proscons per serious option (two to four). Same order as the compare columns. "+ " lines are pros, "- " lines are cons. -->
+<!-- One proscons per serious option (two to four). Same order as the compare columns. "+ " lines are pros, "- " lines are cons.
+Under each, one "Evidence:" line naming where the claims come from: a file, config, doc page, benchmark or incident. A claim you cannot point to does not go in. -->
 
 <x-proscons option="Postgres">
 + The team already runs it, with backups and on-call in place
@@ -37,17 +38,23 @@ Constraints:
 - Sharding past one node is manual work
 </x-proscons>
 
+Evidence: `infra/postgres/` holds the running cluster and its backup jobs; the finance report list is in `docs/reporting.md`.
+
 <x-proscons option="MongoDB">
 + Flexible documents fit the variable line-item metadata
 - Multi-document transactions are slower and easy to misuse
 - A new cluster to run, with no one on the team who has run it before
 </x-proscons>
 
+Evidence: the MongoDB manual's transactions page on performance; the team skills matrix in `docs/team.md`.
+
 <x-proscons option="DynamoDB">
 + Fully managed; scales without our involvement
 - Transactions cap at 100 items
 - Every reporting query needs an export to another store
 </x-proscons>
+
+Evidence: the DynamoDB developer guide's limits page (`TransactWriteItems`); the cost row below comes from the AWS pricing calculator at 1k rps.
 
 ## Comparison
 
@@ -62,6 +69,29 @@ Cells: ✓ (yes), ✗ (no), ~ (partly), optionally followed by a short note; or 
 | Ops burden       | ~ we run it already | ✗ new cluster  | ✓ fully managed   |
 | Cost at 1k rps   | **$400/mo**         | $650/mo        | $900/mo           |
 </x-compare>
+
+## What adoption looks like
+
+<!-- A short worked example of the chosen option in this codebase: the config, migration, call site or command that adopting it means. Ten to twenty lines, with the real file path as title. Delete only if the decision touches no code. -->
+
+<x-code lang="sql" title="migrations/0001_orders.sql">
+BEGIN;
+CREATE TABLE orders (
+  id         bigserial PRIMARY KEY,
+  customer   bigint NOT NULL,
+  total      numeric(12, 2) NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE payments (
+  order_id   bigint NOT NULL REFERENCES orders(id),
+  amount     numeric(12, 2) NOT NULL
+);
+CREATE VIEW daily_revenue AS
+  SELECT date_trunc('day', created_at) AS day, sum(total) FROM orders GROUP BY 1;
+COMMIT;
+</x-code>
+
+One transaction writes the order and its payment; finance reads `daily_revenue` directly, with no export.
 
 ## Decision
 
@@ -81,3 +111,10 @@ Consequences:
 <x-callout kind="warning" title="Revisit trigger">
 If wholesale volume lands at 10× the forecast instead of 3×, reopen this decision before adding read replicas.
 </x-callout>
+
+## When to choose otherwise
+
+<!-- The conditions under which a rejected option would be the right call, one bullet per option. Name the measurable change (volume, team, constraint) that would flip it. -->
+
+- **MongoDB** if line-item metadata becomes the main query path and transactions stop spanning orders and payments.
+- **DynamoDB** if reporting moves to a separate warehouse and the team can no longer carry database on-call.

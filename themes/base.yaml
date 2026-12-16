@@ -17,7 +17,7 @@ primitives:
   night-800: "#212830"
   night-700: "#3d444d"
   night-600: "#656c76"
-  night-400: "#7e858f"
+  night-400: "#868d97"
   night-300: "#9198a1"
   night-50: "#f0f6fc"
   blue-50: "#ddf4ff"
@@ -26,7 +26,7 @@ primitives:
   blue-600: "#0969da"
   blue-700: "#0550ae"
   blue-900: "#0a3069"
-  blue-950: "#11264a"
+  blue-950: "#112446"
   sky-200: "#a5d6ff"
   green-50: "#dafbe1"
   green-400: "#3fb950"
@@ -45,7 +45,7 @@ primitives:
   red-950: "#2d1214"
   purple-200: "#d2a8ff"
   purple-400: "#a371f7"
-  purple-600: "#8250df"
+  purple-600: "#7f4cdc"
   orange-300: "#ffa657"
   orange-500: "#db6d28"
   orange-600: "#bc4c00"
@@ -88,6 +88,7 @@ modes:
     color-border: gray-200
     color-border-strong: gray-400
     color-text: gray-900
+    color-heading: gray-900
     color-text-muted: gray-600
     color-text-subtle: gray-500
     color-accent: blue-600
@@ -128,6 +129,7 @@ modes:
     color-border: night-700
     color-border-strong: night-600
     color-text: night-50
+    color-heading: night-50
     color-text-muted: night-300
     color-text-subtle: night-400
     color-accent: blue-400

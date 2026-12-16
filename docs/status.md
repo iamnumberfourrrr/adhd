@@ -7,6 +7,10 @@ status: stable
 
 # adhd v1 build report
 
+<x-callout kind="note" title="Historical">
+This page records the state at the end of the v1 build; its numbers are not kept current. For open work, see [the backlog](backlog.md).
+</x-callout>
+
 <x-tldr>
 Nine workers built adhd v1 in three waves. Final main has **266 tests** across 21 files, **29 Components**, 5 Themes and 7 Recipes, and `adhd check` on all 7 Recipes takes 0.6 s. The one medium finding is that sketch diagrams are 10–20× larger than plain ones; the other four are low or info.
 </x-tldr>

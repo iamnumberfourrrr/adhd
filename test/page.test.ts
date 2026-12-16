@@ -41,6 +41,15 @@ test("frontmatter chrome switches pieces off; the h1 returns to the content with
   expect(html).toContain('<h1 id="title">Title</h1>');
 });
 
+test("a frontmatter title that differs from the # heading: one h1 shows the heading, <title> keeps the frontmatter title", () => {
+  const source = "---\ntitle: Short\n---\n# Long Heading\n\nBody.\n";
+  for (const html of [page(source), page(source.replace("title: Short", "title: Short\nchrome: { header: false }"))]) {
+    expect(html.match(/<h1[ >]/g)).toHaveLength(1);
+    expect(html).toContain("Long Heading</h1>");
+    expect(html).toContain("<title>Short</title>");
+  }
+});
+
 test("a used Component's client.js is inlined once", () => {
   const base = registry.get("badge")!;
   const fake: Registry = new Map([["badge", { ...base, client: "window.__badgeClient = 1;" }]]);
@@ -49,7 +58,7 @@ test("a used Component's client.js is inlined once", () => {
     content: "",
     themeName: "familiar",
     themeCss: "",
-    chrome: { header: true, toc: { enabled: true, minHeadings: 3 }, toggles: false, textWidth: "measure", mode: "auto" },
+    chrome: { header: true, toc: { enabled: true, minHeadings: 3 }, toggles: false, textWidth: "measure", mode: "auto", themes: [] },
     registry: fake,
     used: ["badge", "badge"],
     status: "draft",

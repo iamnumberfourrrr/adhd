@@ -113,6 +113,23 @@ describe("adhd build <doc>", () => {
     expect(html).not.toContain('data-toggle="theme"');
     expect(html).not.toContain("EventSource");
     expect(html).not.toContain('role="alert"');
+    expect(html).not.toContain('data-toggle="doc-theme"');
+  });
+
+  test("chrome.themes adds a Theme menu: every listed Theme's Tokens inline, fonts only for the Doc's own", async () => {
+    const doc = write("docs/notes.md", "---\nchrome:\n  themes: [swiss, terminal]\n---\n# Notes\n\nBody.\n");
+    const out = join(dir, "notes.html");
+    expect((await buildDoc(doc, out, loadConfig(project), registry)).ok).toBe(true);
+    const html = readFileSync(out, "utf8");
+    expect([...html.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1])).toEqual(["paper", "swiss", "terminal"]);
+    for (const name of ["paper", "swiss", "terminal"]) expect(html).toContain(`:root[data-theme="${name}"] {`);
+    const families = new Set([...html.matchAll(/@font-face \{ font-family: "([^"]+)"/g)].map((m) => m[1]));
+    expect(families).toEqual(new Set(themeFontFiles(loadTheme("paper")).map((f) => f.family)));
+
+    write("docs/notes.md", "---\nchrome:\n  themes: [no-such-theme]\n---\n# Notes\n");
+    const failed = await buildDoc(doc, join(dir, "bad.html"), loadConfig(project), registry);
+    expect(failed.ok).toBe(false);
+    expect(existsSync(join(dir, "bad.html"))).toBe(false);
   });
 });
 
@@ -150,17 +167,28 @@ describe("adhd build <collection>", () => {
         expect(existsSync(target), `${file} → ${ref}`).toBe(true);
       }
     }
-    // Shared assets: base styles, the Theme, used Components only, the interactive one's script, subset fonts.
-    expect(existsSync(join(site, "assets/shared.css"))).toBe(true);
-    expect(existsSync(join(site, "assets/themes/paper.css"))).toBe(true);
-    expect(existsSync(join(site, "assets/components/tabs/client.js"))).toBe(true);
-    expect(existsSync(join(site, "assets/components/command/client.js"))).toBe(true);
-    expect(existsSync(join(site, "assets/components/compare/style.css"))).toBe(false);
-    expect([...new Bun.Glob("assets/fonts/**/*.woff2").scanSync(site)].length).toBeGreaterThanOrEqual(2);
+    // Shared assets: base styles, the Theme, one stylesheet of the used Components only, the interactive ones'
+    // scripts, subset fonts. Each is named by a hash of its content, so a host can cache it for good.
+    const assets = [...new Bun.Glob("assets/**/*").scanSync(site)].sort();
+    for (const asset of assets) {
+      const hash = asset.match(/\.([0-9a-f]{8})\.\w+$/)?.[1];
+      expect(hash, asset).toBe(new Bun.CryptoHasher("sha256").update(readFileSync(join(site, asset))).digest("hex").slice(0, 8));
+    }
+    const named = (pattern: string) => assets.filter((a) => new RegExp(`^assets/${pattern}\\.[0-9a-f]{8}\\.\\w+$`).test(a));
+    for (const name of ["shared", "site", "search", "themes/paper", "components/tabs", "components/command"]) expect(named(name), name).toHaveLength(1);
+    expect(named("components")).toHaveLength(1);
+    const componentCss = readFileSync(join(site, named("components")[0]!), "utf8");
+    expect(componentCss).toContain(registry.get("tabs")!.style);
+    expect(componentCss).not.toContain(registry.get("compare")!.style);
+    expect(assets.filter((a) => a.endsWith(".woff2")).length).toBeGreaterThanOrEqual(2);
     const team = readFileSync(join(site, "sub/team.html"), "utf8");
-    expect(team).toContain('href="../assets/themes/paper.css"');
-    expect(team).toContain('src="../assets/components/command/client.js"');
-    expect(team).not.toContain("tabs/client.js");
+    expect(team).toContain(`href="../${named("themes/paper")[0]}"`);
+    expect(team).toContain(`src="../${named("components/command")[0]}"`);
+    expect(team).not.toContain("components/tabs.");
+    // Site pages share keyboard scrolling and the Mode toggle through the site script instead of inlining them.
+    expect(team).not.toContain("overflowX");
+    expect(team).not.toContain("prefers-color-scheme");
+    expect(readFileSync(join(site, named("site")[0]!), "utf8")).toContain("overflowX");
   });
 
   test("site chrome: ordered sidebar with folder sections, previous/next, every Theme, search over the pages", async () => {
@@ -186,7 +214,7 @@ describe("adhd build <collection>", () => {
     expect(themes.map((t) => t[1])).not.toContain("base");
     for (const t of themes) expect(existsSync(join(site, t[2]!)), t[2]).toBe(true);
     // Search covers every page's title, headings and text.
-    const search = readFileSync(join(site, "assets/search.js"), "utf8");
+    const search = readFileSync(join(site, [...new Bun.Glob("assets/search.*.js").scanSync(site)][0]!), "utf8");
     for (const text of ["Zeta first", "on-call rota", '["Who","who"]']) expect(search).toContain(text);
   });
 

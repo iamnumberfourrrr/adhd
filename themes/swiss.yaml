@@ -94,6 +94,7 @@ modes:
     color-border: grey-200
     color-border-strong: grey-950
     color-text: grey-950
+    color-heading: grey-950
     color-text-muted: grey-600
     color-text-subtle: grey-500
     color-accent: red-600
@@ -134,6 +135,7 @@ modes:
     color-border: grey-800
     color-border-strong: grey-50
     color-text: grey-50
+    color-heading: grey-50
     color-text-muted: grey-400
     color-text-subtle: grey-450
     color-accent: red-500

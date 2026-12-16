@@ -40,6 +40,7 @@ chrome.toc.minHeadings: integer — Show the table of contents only with at leas
 chrome.toggles: boolean — Show the Mode toggle, and in `serve` the Theme switcher. Default `true`.
 chrome.textWidth: measure or wide — `measure` keeps text at the Theme's reading width, with figures, tables and code extending beside it. `wide` gives the text the full width (the measure plus 20rem), so everything shares one edge. Default `measure`.
 chrome.mode: auto, light or dark — The Mode a Page opens in. `auto` follows the reader's system setting; `light` or `dark` opens every reader in that Mode. A reader who flips the Mode toggle keeps their own choice. Default `auto`.
+chrome.themes: list of strings — Theme names a single-file build (`adhd build <doc.md>`) offers in a Theme menu next to the Mode toggle, which shows even with `chrome.toggles` off. The Doc's own Theme is added first if the list leaves it out. Default empty: no menu. A name that is not a Theme fails the build. Built sites and `serve` ignore it; they have their own Theme menus.
 diagrams: sketch or mermaid — Renderer for diagrams. Default `sketch`.
 collections: list — Each item has `name` and `path`.
 collections[].name: string — Lowercase letters, digits, `-` and `_`, starting with a letter or digit. Names compare case-insensitively.
@@ -69,12 +70,21 @@ site:
   editUrl: https://github.com/org/repo/edit/main/{path}
 </x-code>
 
+### Theme menu in a single file
+
+`chrome.themes` puts each listed Theme's Tokens into the file, a few KB per Theme, and switches between them in the browser. Only the Doc's own Theme embeds its fonts, subset to the Doc's text. The other Themes fall back to the system fonts named later in their font stacks, so they keep their colours, sizes and spacing but not their exact typefaces. A reader's choice is stored in the browser, like the Mode toggle's, and applied again on later visits when the file offers that Theme.
+
+<x-code lang="yaml" title="Doc frontmatter">
+chrome:
+  themes: [paper, swiss, lamplight]
+</x-code>
+
 ## Doc frontmatter
 
 A Doc starts with a YAML mapping between `---` lines. It must close with `---` or `...`. Keys not listed here are kept, but adhd ignores them. A key that fails validation is dropped and the rest are kept.
 
 <x-schema title="Frontmatter keys">
-title: string — Page title. Required by convention; without it the first `#` heading is used.
+title: string — The Doc's name in the index, the sidebar, search and the browser tab. Required by convention; without it the first `#` heading is used. A leading `#` heading is always the title shown on the Page, so the two may differ.
 order: number — Position in a site's sidebar and in previous/next. Lower comes first; Docs without one follow, sorted by title. On a folder's `index.md`, it also orders that folder's section among the other folders.
 summary: string — One sentence shown on the index.
 status: draft, review, stable or outdated — Shown as a badge in the header and on the index. Any other value is a `invalid-status` error.

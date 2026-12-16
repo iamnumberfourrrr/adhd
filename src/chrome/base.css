@@ -97,6 +97,7 @@ html { scrollbar-color: var(--color-border-strong) var(--color-bg); accent-color
 .adhd-collection { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-text-subtle); }
 .adhd-title {
   margin: var(--space-2) 0 0;
+  color: var(--color-heading);
   font-family: var(--font-heading);
   font-weight: var(--font-weight-heading);
   font-size: var(--text-3xl);
@@ -143,6 +144,7 @@ html { scrollbar-color: var(--color-border-strong) var(--color-bg); accent-color
 
 /* Content typography */
 .adhd-doc h1, .adhd-doc h2, .adhd-doc h3, .adhd-doc h4, .adhd-doc h5, .adhd-doc h6 {
+  color: var(--color-heading);
   font-family: var(--font-heading);
   font-weight: var(--font-weight-heading);
   line-height: var(--line-height-heading);
@@ -169,6 +171,7 @@ html { scrollbar-color: var(--color-border-strong) var(--color-bg); accent-color
 .adhd-doc code, .adhd-doc kbd, .adhd-doc pre { font-family: var(--font-mono); font-size: 0.9em; }
 .adhd-doc :not(pre) > code {
   padding: 0.1em 0.35em;
+  overflow-wrap: anywhere;
   border-radius: var(--radius-sm);
   background: var(--color-surface-sunken);
 }
