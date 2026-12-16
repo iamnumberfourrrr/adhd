@@ -291,6 +291,7 @@ describe("adhd build <collection>", () => {
   });
 });
 
+// Each test spawns `adhd build` as a process; a site build subsets every Theme's fonts, which takes a few seconds.
 describe("adhd build (CLI)", () => {
   const adhd = (args: string[]) => {
     const p = Bun.spawnSync(["bun", MAIN, "build", ...args], {
@@ -313,7 +314,7 @@ describe("adhd build (CLI)", () => {
     const all = adhd([]);
     expect(all.code).toBe(1);
     expect(existsSync(join(project, "dist"))).toBe(false);
-  });
+  }, 20_000);
 
   test("no argument builds every Collection but scratch into build.out", () => {
     write("docs/good.md", "# Good\n");
@@ -324,5 +325,5 @@ describe("adhd build (CLI)", () => {
     expect(r.code).toBe(0);
     expect(existsSync(join(project, "dist/adhd/project/good.html"))).toBe(true);
     expect(existsSync(join(project, "dist/adhd/scratch"))).toBe(false);
-  });
+  }, 20_000);
 });
