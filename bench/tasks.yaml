@@ -1,13 +1,28 @@
-# adhd vs raw Claude. Stages: bun bench/run.ts, then score.ts, judge.ts, report.ts (each takes --run <id>).
+# adhd vs raw Claude. Stages: bun bench/run.ts, then score.ts, judge.ts, report.ts (each takes --run <id>, and --tasks a,b to limit them to those tasks).
+# harness and judgeHarness: omp, claude or codex; judgeHarness defaults to harness. A judge from another model family,
+# e.g. judgeModel: openrouter/~google/gemini-pro-latest, runs through omp with an OpenRouter key.
 harness: omp
 model: anthropic/claude-sonnet-5.5
 judgeModel: anthropic/claude-opus-5.5
 seeds: 3
 concurrency: 8
-repo:
-  name: ky
-  url: https://github.com/sindresorhus/ky
 arms: [raw, strong, adhd]
+
+# A task names its repo; omitted means the first. edit is that repo's edit follow-up ({doc} is the doc's path);
+# editCheck is a pattern the edited doc's text must contain for the edit to count.
+repos:
+  - name: ky
+    url: https://github.com/sindresorhus/ky
+    edit: >-
+      In the doc at {doc}, add a short section on how ky handles a 429 Too Many Requests response
+      that carries a Retry-After header, including a diagram of the flow.
+    editCheck: retry-after
+  - name: zustand
+    url: https://github.com/pmndrs/zustand
+    edit: >-
+      In the doc at {doc}, add a short section on what happens when a persisted store's saved
+      version differs from the current one and `migrate` runs, including a diagram of the flow.
+    editCheck: migrate
 
 tasks:
   - id: architecture
@@ -28,14 +43,38 @@ tasks:
       Write a decision doc: should a team building a new TypeScript app that runs in browsers and in
       Node use ky, axios or plain fetch as its HTTP client? Compare them on the criteria that matter
       and recommend one. Base every claim about ky on this repository's source.
+  - id: report
+    goal: know where ky's code and tests are weak before taking over its maintenance
+    prompt: >-
+      Write a code-health report on ky for a team taking over its maintenance: the size of each
+      source module, how many tests cover each area, its dependencies and supported runtimes, and
+      the findings that need attention, each with a severity and the evidence from the repository.
+  - id: runbook
+    goal: cut a ky release without a mistake, and undo a bad one
+    prompt: >-
+      Write a runbook for a maintainer cutting a new ky release: every step from checking that main
+      is ready to publishing to npm and creating the GitHub release, the exact commands from this
+      repository's scripts and config, how to verify it worked, and how to recover from a bad release.
+  - id: zustand-walkthrough
+    repo: zustand
+    goal: understand exactly how zustand's persist middleware saves and restores state
+    prompt: >-
+      Write a code walkthrough of zustand's persist middleware. Read through the real source in order
+      and explain how state is written to storage, how a store is rehydrated on startup, and what
+      happens when rehydration fails. The reader is an engineer debugging lost state in a React app.
+  - id: zustand-plan
+    repo: zustand
+    goal: plan the work to add a middleware to zustand
+    prompt: >-
+      Write an implementation plan for adding a built-in middleware to zustand that keeps a store in
+      sync across browser tabs with BroadcastChannel: where it fits among the existing middleware,
+      the phases of work, the tests and docs it needs, open questions and risks. Base it on how the
+      existing middleware in this repository is built.
 
 followups:
   restyle: >-
     Restyle the doc at {doc}: make it dark, with a serif typeface for the body text. Keep the
     content as it is.
-  edit: >-
-    In the doc at {doc}, add a short section on how ky handles a 429 Too Many Requests response
-    that carries a Retry-After header, including a diagram of the flow.
   rebrand: >-
     Apply our brand to every doc: {docs}. Links, accents and headings use the brand colour #0f766e,
     and all the docs must look the same. Keep the content as it is.

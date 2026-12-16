@@ -13,27 +13,71 @@ export const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chr
 export type Arm = "raw" | "strong" | "adhd";
 export type Stage = "write" | "restyle" | "edit";
 export const STAGES: Stage[] = ["write", "restyle", "edit"];
+/** The headless agent CLI a session runs in. Runs from different harnesses are not comparable. */
+export type Harness = "omp" | "claude" | "codex";
+
+/** A source repository the docs are written about. */
+export interface Repo {
+  name: string;
+  url: string;
+  /** The edit follow-up for docs about this repo; `{doc}` is the doc's path. */
+  edit: string;
+  /** A pattern (case-insensitive) the edited doc's text must contain for the edit to count as done. */
+  editCheck: string;
+}
 
 export interface Task {
   id: string;
   goal: string;
   prompt: string;
+  repo: Repo;
 }
 
-export interface Bench {
-  /** Which headless agent runs the sessions: `omp -p` or `claude -p`. Runs from different harnesses are not comparable. */
-  harness: "omp" | "claude";
+interface BenchFile {
+  harness: Harness;
   model: string;
+  /** The judge's harness; defaults to `harness`, so a judge from another family can run elsewhere. */
+  judgeHarness?: Harness;
   judgeModel: string;
   seeds: number;
   concurrency: number;
-  repo: { name: string; url: string };
+  repos: Repo[];
   arms: Arm[];
-  tasks: Task[];
-  followups: { restyle: string; edit: string; rebrand: string };
+  /** `repo` names one of `repos`; omitted means the first. */
+  tasks: (Omit<Task, "repo"> & { repo?: string })[];
+  followups: { restyle: string; rebrand: string };
 }
 
-export const bench = parse(readFileSync(join(BENCH_DIR, "tasks.yaml"), "utf8")) as Bench;
+export interface Bench extends Omit<BenchFile, "tasks" | "judgeHarness"> {
+  judgeHarness: Harness;
+  tasks: Task[];
+}
+
+/** The value after `--<name>` on the command line. */
+export function arg(name: string): string | undefined {
+  const i = process.argv.indexOf(`--${name}`);
+  return i >= 0 ? process.argv[i + 1] : undefined;
+}
+
+function loadBench(): Bench {
+  const file = parse(readFileSync(join(BENCH_DIR, "tasks.yaml"), "utf8")) as BenchFile;
+  const tasks = file.tasks.map((t) => {
+    const repo = t.repo === undefined ? file.repos[0] : file.repos.find((r) => r.name === t.repo);
+    if (!repo) throw new Error(`tasks.yaml: task ${t.id} names repo ${t.repo}, which is not in repos`);
+    return { ...t, repo };
+  });
+  // --tasks a,b limits every stage to those tasks, so one task can be re-run without editing tasks.yaml.
+  const only = arg("tasks")?.split(",").filter(Boolean);
+  const unknown = only?.filter((id) => !tasks.some((t) => t.id === id)) ?? [];
+  if (unknown.length > 0) throw new Error(`--tasks: no task ${unknown.join(", ")}; tasks.yaml has ${tasks.map((t) => t.id).join(", ")}`);
+  return { ...file, judgeHarness: file.judgeHarness ?? file.harness, tasks: only ? tasks.filter((t) => only.includes(t.id)) : tasks };
+}
+
+/** tasks.yaml, with `tasks` limited by `--tasks` and each task's repo resolved. */
+export const bench = loadBench();
+/** The repos the selected tasks are about. */
+export const repos = bench.repos.filter((r) => bench.tasks.some((t) => t.repo === r));
+export const repoCache = (repo: Repo) => join(OUT_DIR, "cache", repo.name);
 
 /** One writing job: a task done by an arm, repeated per seed. Follow-up stages start from its output. */
 export interface Job {
@@ -52,14 +96,8 @@ export function jobs(): Job[] {
 }
 
 export const docPath = (arm: Arm) => (arm === "adhd" ? "out/doc.md" : "out/doc.html");
-/** Where a task's doc sits in the rebrand workspace, which holds all of an arm's docs for one seed. */
+/** Where a task's doc sits in the rebrand workspace, which holds all of an arm's docs for one seed and repo. */
 export const rebrandDoc = (arm: Arm, taskId: string) => `out/${taskId}.${arm === "adhd" ? "md" : "html"}`;
-
-/** The value after `--<name>` on the command line. */
-export function arg(name: string): string | undefined {
-  const i = process.argv.indexOf(`--${name}`);
-  return i >= 0 ? process.argv[i + 1] : undefined;
-}
 
 /** The run directory: `--run <id>` or the newest run. */
 export function runDir(create = false): string {
@@ -74,11 +112,23 @@ export function runDir(create = false): string {
 
 export const stageDir = (run: string, job: Job, stage: Stage) => join(run, "jobs", job.id, stage);
 
-/** An arm's docs for one seed: the unit of the rebrand follow-up. */
-export function groups(): { arm: Arm; seed: number }[] {
-  return Array.from({ length: bench.seeds }, (_, i) => bench.arms.map((arm) => ({ arm, seed: i + 1 }))).flat();
+/** An arm's docs for one seed and repo: the unit of the rebrand follow-up, which works in one copy of the repo. */
+export interface Group {
+  repo: Repo;
+  arm: Arm;
+  seed: number;
+  tasks: Task[];
 }
-export const groupDir = (run: string, arm: Arm, seed: number) => join(run, "groups", `${arm}.s${seed}`);
+
+export function groups(): Group[] {
+  return Array.from({ length: bench.seeds }, (_, i) =>
+    repos.flatMap((repo) => bench.arms.map((arm) => ({ repo, arm, seed: i + 1, tasks: bench.tasks.filter((t) => t.repo === repo) }))),
+  ).flat();
+}
+/** Where the judge works on a repo's sessions; the first repo's is `judge/`, where runs from before several repos have it. Blind copies of the judged files go next to its workspace, in `<ws>-inputs`. */
+export const judgeDir = (run: string, repo: Repo) => join(run, repo === bench.repos[0] ? "judge" : `judge-${repo.name}`);
+/** The first repo keeps the `<arm>.s<seed>` name runs had before there were several. */
+export const groupDir = (run: string, g: Group) => join(run, "groups", g.repo === bench.repos[0] ? `${g.arm}.s${g.seed}` : `${g.repo.name}.${g.arm}.s${g.seed}`);
 
 export function readJson<T>(path: string): T | undefined {
   return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as T) : undefined;
@@ -120,12 +170,13 @@ export interface Session {
 }
 
 export interface AgentOptions {
+  harness: Harness;
   prompt: string;
   cwd: string;
   model: string;
   /** Appended to the harness's system prompt; the only thing that differs between arms. */
   systemFile?: string;
-  /** Tools the session may use (omp). Writers get file and shell tools; judges only read. */
+  /** Tools the session may use (omp). Writers get file and shell tools; judges only read, which codex gets as its read-only sandbox. */
   tools: string[];
   env?: Record<string, string>;
   logDir: string;
@@ -134,26 +185,40 @@ export interface AgentOptions {
 
 const FAILED = (error: string): Session => ({ ok: false, error, costUSD: 0, outputTokens: 0, inputTokens: 0, turns: 0, durationMs: 0, result: "" });
 
-/**
- * Run one headless session with the configured harness, isolated from the user's setup:
- * no skills, rules, context files, extensions, MCP or memory.
- */
+/** The command line for one headless session, isolated from the user's setup: no skills, rules, context files, extensions, MCP or memory. */
+export function harnessArgs(o: Omit<AgentOptions, "env" | "logDir" | "timeoutMs">): string[] {
+  const writes = o.tools.some((t) => t === "bash" || t === "write" || t === "edit");
+  switch (o.harness) {
+    case "omp":
+      return ["omp", "-p", "--mode", "json", "--model", o.model, "--no-session", "--no-title", "--no-skills", "--no-rules", "--no-context-files", "--no-extensions", "--no-lsp", "--no-tools", "--tools", o.tools.join(","), "--auto-approve", ...(o.systemFile ? ["--append-system-prompt", o.systemFile] : []), o.prompt];
+    case "claude":
+      return ["claude", "-p", o.prompt, "--model", o.model, "--output-format", "json", "--disable-slash-commands", "--setting-sources", "project", "--strict-mcp-config", "--dangerously-skip-permissions", ...(o.systemFile ? ["--append-system-prompt-file", o.systemFile] : [])];
+    case "codex":
+      // No user config.toml, execpolicy rules, AGENTS.md (project_doc_max_bytes=0), apps, hooks, memories or saved session.
+      // codex has no flag to append to its system prompt; developer_instructions is the closest (a TOML string; JSON's escapes are valid TOML).
+      return [
+        "codex", "exec", "--json", "--model", o.model, "--cd", o.cwd, "--skip-git-repo-check", "--ephemeral", "--ignore-user-config", "--ignore-rules",
+        "--disable", "apps", "--disable", "hooks", "--disable", "memories", "--disable", "multi_agent", "-c", "project_doc_max_bytes=0",
+        ...(writes ? ["--dangerously-bypass-approvals-and-sandbox"] : ["--sandbox", "read-only"]),
+        ...(o.systemFile ? ["-c", `developer_instructions=${JSON.stringify(readFileSync(o.systemFile, "utf8"))}`] : []),
+        o.prompt,
+      ];
+  }
+}
+
+/** Run one headless session with `o.harness`, isolated as `harnessArgs` describes. */
 export async function agent(o: AgentOptions): Promise<Session> {
-  const args =
-    bench.harness === "omp"
-      ? ["omp", "-p", "--mode", "json", "--model", o.model, "--no-session", "--no-title", "--no-skills", "--no-rules", "--no-context-files", "--no-extensions", "--no-lsp", "--no-tools", "--tools", o.tools.join(","), "--auto-approve", ...(o.systemFile ? ["--append-system-prompt", o.systemFile] : []), o.prompt]
-      : ["claude", "-p", o.prompt, "--model", o.model, "--output-format", "json", "--disable-slash-commands", "--setting-sources", "project", "--strict-mcp-config", "--dangerously-skip-permissions", ...(o.systemFile ? ["--append-system-prompt-file", o.systemFile] : [])];
   mkdirSync(o.logDir, { recursive: true });
   writeFileSync(join(o.logDir, "prompt.txt"), o.prompt);
   const started = Date.now();
-  const proc = Bun.spawn(args, { cwd: o.cwd, env: { ...process.env, ...o.env }, stdout: "pipe", stderr: "pipe" });
+  const proc = Bun.spawn(harnessArgs(o), { cwd: o.cwd, env: { ...process.env, ...o.env }, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
   const timer = setTimeout(() => proc.kill(), o.timeoutMs ?? 25 * 60_000);
   const [stdout, stderr] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
   await proc.exited;
   clearTimeout(timer);
-  writeFileSync(join(o.logDir, `${bench.harness}.out`), stdout);
-  if (stderr) writeFileSync(join(o.logDir, `${bench.harness}.stderr`), stderr);
-  const parsed = bench.harness === "omp" ? parseOmp(stdout) : parseClaude(stdout);
+  writeFileSync(join(o.logDir, `${o.harness}.out`), stdout);
+  if (stderr) writeFileSync(join(o.logDir, `${o.harness}.stderr`), stderr);
+  const parsed = o.harness === "omp" ? parseOmp(stdout) : o.harness === "claude" ? parseClaude(stdout) : parseCodex(stdout);
   if (!parsed) return FAILED(`exit ${proc.exitCode}: ${stderr.slice(0, 500) || stdout.slice(0, 500)}`);
   return { ...parsed, durationMs: parsed.durationMs || Date.now() - started, ok: parsed.ok && proc.exitCode === 0 };
 }
@@ -167,7 +232,7 @@ interface OmpMessage {
 }
 
 /** omp `--mode json` prints one event per line; every assistant `message_end` carries its usage. */
-function parseOmp(stdout: string): Session | undefined {
+export function parseOmp(stdout: string): Session | undefined {
   const assistant: OmpMessage[] = [];
   for (const line of stdout.split("\n")) {
     if (!line.startsWith("{")) continue;
@@ -216,6 +281,36 @@ function parseClaude(stdout: string): Session | undefined {
     turns: json.num_turns ?? 0,
     durationMs: json.duration_ms ?? 0,
     result: json.result ?? "",
+  };
+}
+
+interface CodexEvent {
+  type?: string;
+  message?: string;
+  error?: { message?: string };
+  item?: { type?: string; text?: string };
+  usage?: { input_tokens?: number; cached_input_tokens?: number; output_tokens?: number };
+}
+
+/**
+ * `codex exec --json` prints one event per line: `item.completed` for each message, command and file change,
+ * `turn.completed` with token usage, `turn.failed` or `error` on failure. It reports no cost, so costUSD stays 0.
+ */
+function parseCodex(stdout: string): Session | undefined {
+  const events = stdout.split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l) as CodexEvent);
+  const items = events.filter((e) => e.type === "item.completed" && e.item?.type !== "reasoning").map((e) => e.item!);
+  const usage = events.filter((e) => e.type === "turn.completed").map((e) => e.usage ?? {});
+  const failure = events.find((e) => e.type === "turn.failed" || e.type === "error");
+  if (items.length === 0 && usage.length === 0 && !failure) return undefined;
+  return {
+    ok: !failure,
+    error: failure ? (failure.error?.message ?? failure.message ?? failure.type) : undefined,
+    costUSD: 0,
+    outputTokens: usage.reduce((s, u) => s + (u.output_tokens ?? 0), 0),
+    inputTokens: usage.reduce((s, u) => s + (u.input_tokens ?? 0), 0),
+    turns: items.length,
+    durationMs: 0,
+    result: items.filter((i) => i.type === "agent_message").at(-1)?.text ?? "",
   };
 }
 

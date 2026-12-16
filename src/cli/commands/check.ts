@@ -4,13 +4,16 @@ import { checkFilePrepared } from "../../check.ts";
 import { listCollectionDocs, markdownFiles } from "../../collections.ts";
 import { loadComponents } from "../../component.ts";
 import { loadConfig } from "../../config.ts";
-import { formatDiagnostic } from "../../diagnostics.ts";
+import { formatDiagnostic, sortDiagnostics } from "../../diagnostics.ts";
+import { checkSourceRefs } from "../../source-refs.ts";
 import { defineCommand, UsageError } from "../command.ts";
 
 export default defineCommand({
   summary: "Check Docs for unknown Components, bad props, styling in raw HTML, invalid Status and broken links.",
-  usage: "adhd check [paths...]   (files or folders; default: every Collection)",
-  async run(args) {
+  usage: "adhd check [--source] [paths...]   (files or folders; default: every Collection; --source also warns about paths, line numbers and names the Doc's git project no longer has)",
+  async run(argv) {
+    const source = argv.includes("--source");
+    const args = argv.filter((a) => a !== "--source");
     const flags = args.filter((a) => a.startsWith("-"));
     if (flags.length > 0) throw new UsageError(`unknown option ${flags[0]}`);
     const files: string[] = [];
@@ -28,7 +31,8 @@ export default defineCommand({
     let warnings = 0;
     let failedFiles = 0;
     for (const file of files) {
-      const { diagnostics } = await checkFilePrepared(file, registry, loadConfig(process.cwd()).diagrams);
+      const checked = await checkFilePrepared(file, registry, loadConfig(process.cwd()).diagrams);
+      const diagnostics = source ? sortDiagnostics([...checked.diagnostics, ...checkSourceRefs(checked.doc, file)]) : checked.diagnostics;
       const shown = relative(process.cwd(), file) || file;
       for (const d of diagnostics) {
         console.log(formatDiagnostic(shown.startsWith("..") ? file : shown, d));
