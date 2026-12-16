@@ -141,3 +141,5 @@ The first folder with `<name>.yaml` wins, so a brand kit can replace a bundled T
 <x-callout kind="warning" title="Contrast is not checked for custom Themes">
 `test/themes-starter.test.ts` checks the starter Themes for WCAG AA contrast and chart readability. adhd does not check a custom Theme's contrast, so test your text and background pairs before you ship one.
 </x-callout>
+
+To contribute a Theme to the bundled set, see [Theme gallery and contributing](theme-gallery.md).
