@@ -252,6 +252,7 @@ ${toc}
 ${problems}
 ${raw(input.content)}
 ${pager}
+${chrome.credit ? raw('<footer class="adhd-credit">Made with adhd</footer>') : null}
 </main>
 </div>
 ${site ? raw("</div>") : null}

@@ -21,6 +21,8 @@ export const ChromeInput = z
     textWidth: z.enum(["measure", "wide"]).optional(),
     /** The Mode a Page opens in: `auto` follows the reader's system; a reader's own toggle choice still wins. */
     mode: z.enum(["auto", "light", "dark"]).optional(),
+    /** A small "Made with adhd" footer on built pages (`adhd build`; never in `serve`). */
+    credit: z.boolean().optional(),
   })
   .strict();
 export type ChromeInput = z.infer<typeof ChromeInput>;
@@ -52,6 +54,7 @@ export interface ChromeConfig {
   toggles: boolean;
   textWidth: "measure" | "wide";
   mode: "auto" | "light" | "dark";
+  credit: boolean;
 }
 
 export interface Collection {
@@ -118,6 +121,7 @@ export function applyChrome(base: ChromeConfig, input: ChromeInput | undefined):
     toggles: input.toggles ?? base.toggles,
     textWidth: input.textWidth ?? base.textWidth,
     mode: input.mode ?? base.mode,
+    credit: input.credit ?? base.credit,
   };
 }
 
@@ -145,7 +149,7 @@ export function defaultConfig(cwd: string): Config {
   const name = projectName(root);
   return {
     theme: "familiar",
-    chrome: { header: true, toc: { enabled: true, minHeadings: 3 }, toggles: true, textWidth: "measure", mode: "auto" },
+    chrome: { header: true, toc: { enabled: true, minHeadings: 3 }, toggles: true, textWidth: "measure", mode: "auto", credit: true },
     diagrams: "sketch",
     collections: [
       { name: "project", path: join(root, "docs") },

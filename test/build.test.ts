@@ -5,6 +5,7 @@ import { buildCollections, buildDoc } from "../src/build/index.ts";
 import { weightRanges } from "../src/build/fonts.ts";
 import { loadComponents } from "../src/component.ts";
 import { loadConfig } from "../src/config.ts";
+import { renderDocPage, renderIndexPage } from "../src/pages.ts";
 import { PACKAGE_ROOT } from "../src/paths.ts";
 import { loadTheme } from "../src/theme/compile.ts";
 import { BUNDLED_FONTS, themeFontFiles } from "../src/theme/fonts.ts";
@@ -112,6 +113,25 @@ describe("adhd build <doc>", () => {
     expect(html).not.toContain('data-toggle="theme"');
     expect(html).not.toContain("EventSource");
     expect(html).not.toContain('role="alert"');
+  });
+});
+
+describe("chrome.credit", () => {
+  test("built pages carry the 'Made with adhd' footer; chrome.credit: false removes it; serve previews never show it", async () => {
+    const doc = write("docs/notes.md", "# Notes\n");
+    const config = loadConfig(project);
+    const out = join(dir, "notes.html");
+    await buildDoc(doc, out, config, registry);
+    expect(readFileSync(out, "utf8")).toContain("Made with adhd");
+    await buildCollections(config.collections.filter((c) => c.name === "project"), join(dir, "site"), config, registry);
+    for (const page of ["index.html", "notes.html"]) expect(readFileSync(join(dir, "site", "project", page), "utf8")).toContain("Made with adhd");
+    const preview = { themes: ["paper"] };
+    expect(renderDocPage({ path: doc, collection: "project" }, { config, registry, preview })).not.toContain("Made with adhd");
+    expect(renderIndexPage({ config, registry, preview })).not.toContain("Made with adhd");
+
+    write(".adhd.yaml", "theme: paper\nchrome: { credit: false }\n");
+    await buildDoc(doc, out, loadConfig(project), registry);
+    expect(readFileSync(out, "utf8")).not.toContain("Made with adhd");
   });
 });
 

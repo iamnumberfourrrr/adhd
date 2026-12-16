@@ -22,7 +22,7 @@ describe("config cascade", () => {
     expect(c.theme).toBe("familiar");
     expect(c.diagrams).toBe("sketch");
     expect(c.serve.port).toBe(4321);
-    expect(c.chrome).toEqual({ header: true, toc: { enabled: true, minHeadings: 3 }, toggles: true, textWidth: "measure", mode: "auto" });
+    expect(c.chrome).toEqual({ header: true, toc: { enabled: true, minHeadings: 3 }, toggles: true, textWidth: "measure", mode: "auto", credit: true });
     expect(c.project).toEqual({ root: repo, name: "myrepo" });
     expect(c.collections).toEqual([
       { name: "project", path: join(repo, "docs") },
@@ -35,7 +35,7 @@ describe("config cascade", () => {
     writeFileSync(join(repo, "pkg", ".adhd.yaml"), "theme: swiss\nchrome: { header: false }\ncollections:\n  - { name: project, path: ./documentation }\n");
     const c = loadConfig(join(repo, "pkg", "sub"));
     expect(c.theme).toBe("swiss");
-    expect(c.chrome).toEqual({ header: false, toc: { enabled: true, minHeadings: 5 }, toggles: false, textWidth: "wide", mode: "auto" });
+    expect(c.chrome).toEqual({ header: false, toc: { enabled: true, minHeadings: 5 }, toggles: false, textWidth: "wide", mode: "auto", credit: true });
     expect(c.serve.port).toBe(5000);
     expect(c.collections).toEqual([
       { name: "project", path: join(repo, "pkg", "documentation") },
@@ -44,7 +44,7 @@ describe("config cascade", () => {
     ]);
     const doc = applyDocOverrides(c, { theme: "terminal", chrome: { toc: false, textWidth: "measure" } });
     expect(doc.theme).toBe("terminal");
-    expect(doc.chrome).toEqual({ header: false, toc: { enabled: false, minHeadings: 5 }, toggles: false, textWidth: "measure", mode: "auto" });
+    expect(doc.chrome).toEqual({ header: false, toc: { enabled: false, minHeadings: 5 }, toggles: false, textWidth: "measure", mode: "auto", credit: true });
   });
 
   test(".adhd.yaml above the git root is ignored", () => {
