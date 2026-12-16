@@ -59,6 +59,7 @@ You write content only. Appearance comes from the Theme: never write CSS, \`<sty
 - Optional frontmatter: \`title\`, \`summary\`, and for project Docs \`status\` (draft, review, stable, outdated). Frontmatter is YAML: quote a value that contains \`: \` or starts with a special character (\`summary: "Why: the cache"\`).
 - Components are tags: \`<x-name prop="value">Markdown</x-name>\` or \`<x-name />\`. Put block Components on their own lines; inline ones (like badge) go mid-sentence.
 - Run \`adhd components <name>\` for a Component's props and example before using it. Never guess props.
+- State "only", "every", "never", "always" and similar absolutes only after checking each case in the source; otherwise say what you checked.
 - Raw HTML only when no Component fits, with no classes except these utilities: ${utilities}.
 
 ## Changing the look

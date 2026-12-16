@@ -1,4 +1,4 @@
-# Lamplight: night reading. Warm near-black page, candle-amber ink, Literata, soft depth. Dark-first; light Mode is a sepia day page. No blue anywhere.
+# Lamplight: night reading. Warm near-black page, candle-amber ink, Literata, soft depth. Designed dark first; pair with `chrome: { mode: dark }` to open dark. Light Mode is a sepia day page. No blue anywhere.
 name: lamplight
 extends: base
 

@@ -20,6 +20,7 @@ You write content only. Appearance comes from the Theme: never write CSS, `<styl
 - Optional frontmatter: `title`, `summary`, and for project Docs `status` (draft, review, stable, outdated). Frontmatter is YAML: quote a value that contains `: ` or starts with a special character (`summary: "Why: the cache"`).
 - Components are tags: `<x-name prop="value">Markdown</x-name>` or `<x-name />`. Put block Components on their own lines; inline ones (like badge) go mid-sentence.
 - Run `adhd components <name>` for a Component's props and example before using it. Never guess props.
+- State "only", "every", "never", "always" and similar absolutes only after checking each case in the source; otherwise say what you checked.
 - Raw HTML only when no Component fits, with no classes except these utilities: `u-muted`, `u-small`, `u-mono`, `u-stack`, `u-row`, `u-grid-2`, `u-grid-3`, `u-box`, `u-center`.
 
 ## Changing the look
@@ -27,15 +28,15 @@ You write content only. Appearance comes from the Theme: never write CSS, `<styl
 Never restyle: set the look in the Doc's frontmatter. `theme: <name>` picks a Theme; `chrome: { mode: dark }` (or `light`) opens the Page in that Mode for every reader; `chrome: { textWidth: wide }` gives text the full width. "Make it dark with a serif font" is `theme: lamplight` plus `chrome: { mode: dark }`. Bundled Themes:
 
 - `base`: The neutral root Theme: complete, GitHub/Notion-like, system font stacks. Every other Theme extends it (directly or via another Theme).
-- `blueprint`: cyanotype for architecture docs. Prussian-blue ground, pale-cyan linework, IBM Plex, crisp corners. Monochrome blue with one warm signal (safety amber, deepening to redline) for warnings and accent emphasis. Dark-first; light Mode is drafting paper inked in blueprint blue.
+- `blueprint`: cyanotype for architecture docs. Prussian-blue ground, pale-cyan linework, IBM Plex, crisp corners. Monochrome blue with one warm signal (safety amber, deepening to redline) for warnings and accent emphasis. Designed dark first; pair with `chrome: { mode: dark }` to open dark. Light Mode is drafting paper inked in blueprint blue.
 - `broadsheet`: the newspaper. Newsreader serif throughout, ink black on cool newsprint, one press red, hairline rules with heavy black column rules, square corners, big headline scale, narrow column.
 - `familiar`: The default Theme: the neutral base look most readers already know from GitHub and Notion.
-- `lamplight`: night reading. Warm near-black page, candle-amber ink, Literata, soft depth. Dark-first; light Mode is a sepia day page. No blue anywhere.
+- `lamplight`: night reading. Warm near-black page, candle-amber ink, Literata, soft depth. Designed dark first; pair with `chrome: { mode: dark }` to open dark. Light Mode is a sepia day page. No blue anywhere.
 - `legible`: accessibility first. Atkinson Hyperlegible Next and Mono, larger base text, generous line height, AAA (7:1) body text and links, 2px borders, soft corners. Status and chart hues follow Okabe-Ito so they stay apart under red-green color blindness; no red/green pair carries meaning on its own.
 - `paper`: editorial serif on warm off-white, generous measure, soft shadows, muted clay accent.
 - `riso`: a risograph zine. Fluorescent pink and federal-blue inks on cream stock, overprint mixes for charts, Space Grotesk headlines over Inter, chunky corners and heavy rules, no shadows (ink does not cast any). Dark Mode prints the same inks on midnight-blue stock.
 - `swiss`: neutral grotesk, strict 1.25 scale on an 8px grid, black and white with one signal red, minimal radius.
-- `terminal`: monospace everywhere, dense spacing, phosphor green and amber, square corners. Dark-first.
+- `terminal`: monospace everywhere, dense spacing, phosphor green and amber, square corners. Designed dark first; pair with `chrome: { mode: dark }` to open dark.
 
 ## Recipes
 
@@ -45,7 +46,7 @@ Start from the Recipe that matches the request: copy its skeleton and use the Co
 | --- | --- | --- |
 | [API reference](recipes/api.md) | Reference for an HTTP API, listing each endpoint with its parameters, request and response bodies, and examples. | `tldr`, `callout`, `endpoint`, `schema`, `code`, `command` |
 | [Architecture](recipes/architecture.md) | Architecture overviews, system design docs, "how does X work" explainers of services, data flow and ownership | `tldr`, `component-map`, `diagram`, `callout` |
-| [Decision](recipes/decision.md) | Choosing between options, comparing tools or approaches, recording an architecture decision (ADR) | `tldr`, `proscons`, `compare`, `decision`, `callout` |
+| [Decision](recipes/decision.md) | Choosing between options, comparing tools or approaches, recording an architecture decision (ADR) | `tldr`, `proscons`, `compare`, `code`, `decision`, `callout` |
 | [Plan](recipes/plan.md) | Project plans, specs, roadmaps and rollout plans; anything with phases, owners, dates and open tasks | `tldr`, `callout`, `steps`, `timeline`, `checklist`, `details`, `cards`, `tabs` |
 | [Report](recipes/report.md) | Status and metrics reports, audits, reviews, incident or performance write-ups; anything with numbers and findings | `tldr`, `stats`, `chart`, `finding`, `callout` |
 | [Runbook](recipes/runbook.md) | Step-by-step operational procedures someone runs under pressure, like deploys, rotations, restores and incident fixes. | `tldr`, `callout`, `command`, `code`, `badge` |
