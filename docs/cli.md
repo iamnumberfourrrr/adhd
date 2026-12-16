@@ -32,11 +32,13 @@ It binds `127.0.0.1` and prints `adhd serve: http://localhost:<port>/` to stdout
 | Route | Serves |
 | --- | --- |
 | `/` | The index of every Doc. |
-| `/<collection>/<path>.md` | A Page, for example `/scratch/hello.md`. Accepts `?theme=<name>` and `?mode=light` or `?mode=dark`. |
+| `/<collection>/<path>.md` | A Page, for example `/scratch/hello.md`, in the same layout as a built site: the sidebar of its Collection, search, previous/next links and the "Edit this page" link. The top bar's Theme menu is the preview switcher. Accepts `?theme=<name>` and `?mode=light` or `?mode=dark`, and keeps them on the sidebar and previous/next links. |
 | `/gallery` | The Gallery, with the pin form and a "Try it" link per Component. |
 | `/playground` | The playground: pick a Component (`?component=<name>`), edit its markup, and see it render live under the Theme and Mode chosen at the top right. Problems show with their source lines, and the edit is kept in the URL, so a copied link reproduces it. |
 | `POST /__adhd/render` | Body `{source, theme?, mode?}`. Renders the source as a Page without Chrome and returns `{page, diagnostics}`; the playground's preview uses it. |
 | `POST /__adhd/pin` | Body `{theme, scope}`, where `scope` is `global` or `project`. Writes `theme:` into that scope's config file, keeping other keys and comments, and returns `{file}`. |
+| `/__adhd/search/<collection>.js` | The Collection's search index, as a built site's `assets/search.js`. |
+| `/__adhd/site.js` | The site script: the phone menu and search. |
 | `/__adhd/events` | Server-sent events that drive live reload. |
 
 It watches every Collection recursively, the `themes/` folder and the config folders. A Collection that does not exist yet is retried every 2 seconds. The scratch folder is created when it lies under `ADHD_HOME`.
@@ -91,20 +93,23 @@ The summary reads `N Doc(s) checked: E error(s), W warning(s)`, and adds ` in K 
 Builds Collections or one Doc into static HTML. It runs `check` first and writes nothing if there are any errors.
 
 <x-command>
-$ adhd build [<doc.md> | <collection>] [--out <path>]
+$ adhd build [<doc.md> | <collection>] [--out <path>] [--versions]
 </x-command>
 
 | Argument or flag | Default | Meaning |
 | --- | --- | --- |
-| `<collection>` | every Collection except scratch | Builds a site into `<out>/<collection>/`: `index.html`, one `.html` per Doc, and `assets/`. Every page has a top bar with search, a Theme menu and the Mode toggle, a sidebar of the Collection's Docs (top-level Docs first, then a section per folder, ordered by frontmatter `order` and then title), the table of contents on the right on wide screens, and previous/next links. A reader's Theme choice applies across the site; each Theme's fonts load only when it is picked. |
+| `<collection>` | every Collection except scratch | Builds a site into `<out>/<collection>/`: `index.html`, one `.html` per Doc, and `assets/`. Every page has a top bar with search, a Theme menu and the Mode toggle, a sidebar of the Collection's Docs (top-level Docs first, then a section per top-level folder, ordered by frontmatter `order` and then title; a folder's `index.md` names its section, opens it as its landing page and orders the folders by its `order`, otherwise the folder name is the title), the table of contents on the right on wide screens, and previous/next links. With `site.editUrl` set, each Doc's page ends with an "Edit this page" link. A reader's Theme choice applies across the site; each Theme's fonts load only when it is picked. |
 | `<doc.md>` | none | Builds one self-contained `.html` file, with everything inlined. |
 | `--out <path>` | `build.out` (`<root>/dist/adhd`) | Output folder for a Collection, or the output file for a Doc. A relative path resolves against the project root. |
+| `--versions` | off | Builds each Collection once per version into `<out>/<collection>/<version>/`, with a version menu in the top bar: the working tree as `latest`, and every git tag, newest version first. `<out>/<collection>/index.html` redirects to `latest/`. Not for a single Doc. |
 
-Give at most one positional argument, otherwise `give one Doc or Collection` and exit `2`. A name that is neither a Doc nor a Collection prints `"<x>" is neither a Doc (.md file) nor a Collection (...)` and exits `2`. With no argument and no Collection folders, it prints `no Collection folders to build (scratch is never built in bulk)` and exits `2`.
+Give at most one positional argument, otherwise `give one Doc or Collection` and exit `2`. A name that is neither a Doc nor a Collection prints `"<x>" is neither a Doc (.md file) nor a Collection (...)` and exits `2`. With no argument and no Collection folders, it prints `no Collection folders to build (scratch is never built in bulk)` and exits `2`. `--versions` with a Doc prints `--versions builds Collections, not a single Doc` and exits `2`.
 
 If `check` finds errors, it prints them, writes nothing and prints `adhd build: N error(s) in M file(s); nothing written. Fix them (see \`adhd check\`) and build again.` It exits `1`.
 
 It refuses to replace a non-empty folder that lacks the `.adhd-build` marker. A rebuild replaces only folders it marked.
+
+With `--versions`, each tag's Collection folder is read with `git archive`, so only committed files count, and the current config and Components render it. A tag whose Docs have `check` errors, or that has no Docs in the folder, is skipped with `adhd build: skipped tag <tag>: …` on stderr. A `/` in a tag name becomes `-` in its folder name. Errors in the working tree stop the build as usual. Collections build one after another; the first that fails stops the run. The Collection folder must be in a git repository, otherwise `adhd build: --versions needs the Collection <name> (<path>) in a git repository` and exit `1`.
 
 <x-command>
 $ adhd build docs/hello.md --out /tmp/hello.html

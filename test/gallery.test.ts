@@ -101,6 +101,31 @@ describe("Theme switcher", () => {
   });
 });
 
+describe("site layout in serve", () => {
+  test("Collection Docs get their built site's sidebar, previous/next and search, with serve URLs", async () => {
+    mkdirSync(join(project, "docs", "guide"), { recursive: true });
+    writeFileSync(join(project, "docs", "guide", "index.md"), "# Guide home\n\nStart here.\n");
+    writeFileSync(join(project, "docs", "guide", "setup.md"), "# Setup\n\nInstall the zebra package.\n");
+    const setup = (await get("/project/guide/setup.md?theme=paper")).text;
+    expect(setup).toContain('<nav id="adhd-site-nav"');
+    // The folder's index.md titles its section and links it; links keep the preview query.
+    expect(setup).toContain('<a class="adhd-site-section-title" href="/project/guide/index.md?theme=paper">Guide home</a>');
+    expect(setup).toContain('<li><a href="/project/guide/setup.md?theme=paper" aria-current="page">Setup</a></li>');
+    expect(setup).toContain('<a class="adhd-pager-prev" href="/project/guide/index.md?theme=paper">');
+    // Serve's preview switcher stands in for the reader's Theme menu.
+    expect(setup).toContain('data-toggle="theme"');
+    expect(setup).not.toContain('data-toggle="site-theme"');
+    const search = await get("/__adhd/search/project.js");
+    expect(search.type).toStartWith("text/javascript");
+    expect(search.text).toContain('"u":"/project/guide/setup.md"');
+    expect(search.text).toContain("zebra package");
+    expect((await get("/__adhd/site.js")).status).toBe(200);
+    expect((await get("/__adhd/search/nope.js")).status).toBe(404);
+    // The index keeps its own layout.
+    expect((await get("/")).text).not.toContain('<nav id="adhd-site-nav"');
+  });
+});
+
 describe("pin", () => {
   test("global scope rewrites only `theme:` in $ADHD_HOME/config.yaml, and the next render uses it", async () => {
     expect((await get("/")).text).toContain('data-theme="swiss"');

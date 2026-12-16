@@ -10,15 +10,16 @@ import { type DocEntry, listCollectionDocs } from "../collections.ts";
 import type { Registry } from "../component.ts";
 import type { Collection, Config } from "../config.ts";
 import type { Diagnostic } from "../diagnostics.ts";
-import { plainText, prepareDoc } from "../doc/render.ts";
+import { prepareDoc } from "../doc/render.ts";
 import { type DocPage, docPage, indexCollections, indexPage, type PageOptions, themeStylesheet, themeWithFallback } from "../pages.ts";
+import { editLink, searchScript, siteLinks, siteNav } from "../site.ts";
 import { listThemes, loadTheme, type ResolvedTheme, ThemeError } from "../theme/compile.ts";
 import { type FontFile, familyFontFiles, fontFaceCss, themeFontFiles } from "../theme/fonts.ts";
 import { glyphText, subsetFonts, weightRanges } from "./fonts.ts";
 import { dataUrl, rewriteRefs } from "./refs.ts";
 
 /** Marks a folder `adhd build` wrote, so a rebuild may replace it. */
-const MARKER = ".adhd-build";
+export const MARKER = ".adhd-build";
 
 export interface BuildProblems {
   /** Absolute path of the Doc (or `config` for Theme problems in the index). */
@@ -37,13 +38,13 @@ function isInside(dir: string, path: string): boolean {
   return rel !== "" && !rel.startsWith(`..${sep}`) && rel !== ".." && !rel.startsWith(sep);
 }
 
-const errorsOf = (file: string, diagnostics: Diagnostic[]): BuildProblems[] => {
+export const errorsOf = (file: string, diagnostics: Diagnostic[]): BuildProblems[] => {
   const errors = diagnostics.filter((d) => d.severity === "error");
   return errors.length > 0 ? [{ file, diagnostics: errors }] : [];
 };
 
 /** Prepare, check and lay out every Doc; the problems are every Doc's errors. */
-async function loadPages(
+export async function loadPages(
   entries: { path: string; collection?: string }[],
   options: PageOptions,
 ): Promise<{ pages: DocPage[]; problems: BuildProblems[] }> {
@@ -94,27 +95,6 @@ const htmlPath = (rel: string) => rel.replace(/\.md$/i, ".html");
 /** A site-relative path as a URL path. */
 const urlPath = (rel: string) => rel.split("/").map(encodeURIComponent).join("/");
 
-/** One Doc as the sidebar sees it: `url` is its page, relative to the site root. */
-interface NavDoc {
-  rel: string;
-  url: string;
-  title: string;
-  order?: number;
-}
-
-/** The sidebar: top-level Docs first, then one section per folder; within each, by `order`, then title. */
-function siteSections(docs: NavDoc[]): { title?: string; docs: NavDoc[] }[] {
-  const groups = new Map<string, NavDoc[]>();
-  for (const d of docs) {
-    const folder = d.rel.includes("/") ? d.rel.slice(0, d.rel.indexOf("/")) : "";
-    groups.set(folder, [...(groups.get(folder) ?? []), d]);
-  }
-  const byOrder = (a: NavDoc, b: NavDoc) => (a.order ?? Number.POSITIVE_INFINITY) - (b.order ?? Number.POSITIVE_INFINITY) || a.title.localeCompare(b.title);
-  return [...groups.keys()]
-    .sort((a, b) => (a === "" ? -1 : b === "" ? 1 : a.localeCompare(b)))
-    .map((folder) => ({ title: folder || undefined, docs: groups.get(folder)!.sort(byOrder) }));
-}
-
 /** Every Theme a site's reader can pick: bundled and user Themes but `base` (familiar is base). One that fails to load is left out; Docs using it report it. */
 function siteThemes(): ResolvedTheme[] {
   return listThemes()
@@ -130,7 +110,7 @@ function siteThemes(): ResolvedTheme[] {
 }
 
 /** Refuse to replace a non-empty folder that `adhd build` did not write. */
-function assertReplaceable(dir: string): void {
+export function assertReplaceable(dir: string): void {
   if (existsSync(dir) && readdirSync(dir).length > 0 && !existsSync(join(dir, MARKER))) {
     throw new BuildError(`${dir} exists and was not written by adhd build; remove it or pick another --out`);
   }
@@ -167,12 +147,19 @@ export async function buildCollections(
   return { ok: true, written };
 }
 
-async function writeSite(
+/** The versions of a versioned build (`adhd build --versions`): their folder names and the one being written. */
+export interface SiteVersions {
+  names: string[];
+  current: string;
+}
+
+export async function writeSite(
   collection: Collection,
   entries: DocEntry[],
   pages: DocPage[],
   dir: string,
   options: PageOptions,
+  versions?: SiteVersions,
 ): Promise<string[]> {
   const files = new Map<string, string | Uint8Array>();
   const copies = new Map<string, string>();
@@ -195,27 +182,22 @@ async function writeSite(
     };
   };
 
-  const navDocs: NavDoc[] = pages.map((page, i) => ({ rel: entries[i]!.rel, url: urlPath(htmlPath(entries[i]!.rel)), title: page.input.title, order: page.doc.meta.order }));
-  const sections = siteSections(navDocs);
-  const order = sections.flatMap((s) => s.docs);
+  const nav = siteNav(pages.map((page, i) => ({ rel: entries[i]!.rel, title: page.input.title, order: page.doc.meta.order })));
   const switchable = siteThemes();
   for (const theme of switchable) themes.set(theme.name, theme);
-  /** The site chrome for the page at `rel`, the Doc `current` (none for the index). */
-  const site = (rel: string, current?: string): SiteChrome => {
+  /** The site chrome for the page at `rel`, showing the Doc `current` (none for the index). */
+  const site = (rel: string, current?: DocEntry): SiteChrome => {
     const up = "../".repeat(rel.split("/").length - 1);
-    const link = (d: NavDoc) => ({ title: d.title, href: up + d.url });
-    const at = current === undefined ? -1 : order.findIndex((d) => d.rel === current);
-    const next = current === undefined ? order[0] : order[at + 1];
     return {
       name: collection.name === "project" ? options.config.project.name : collection.name,
       home: `${up}index.html`,
       root: up,
-      sections: sections.map((s) => ({ title: s.title, items: s.docs.map((d) => ({ ...link(d), current: d.rel === current })) })),
-      prev: at > 0 ? link(order[at - 1]!) : undefined,
-      next: next ? link(next) : undefined,
+      ...siteLinks(nav, current?.rel, (d) => up + urlPath(htmlPath(d.rel))),
       themes: switchable.map((t) => ({ name: t.name, href: `${up}assets/themes/${encodeURIComponent(t.name)}.css` })),
       search: `${up}assets/search.js`,
       script: `${up}assets/site.js`,
+      edit: current && editLink(options.config.site.editUrl, options.config.project.root, current.path),
+      versions: versions?.names.map((name) => ({ name, href: `${up}../${encodeURIComponent(name)}/index.html`, current: name === versions.current })),
     };
   };
 
@@ -233,7 +215,7 @@ async function writeSite(
         return link + suffix;
       },
     });
-    files.set(rel, renderPage({ ...page.input, content, problems: undefined, linked: linked(rel, page.theme, fonts.length > 0), site: site(rel, entry.rel) }));
+    files.set(rel, renderPage({ ...page.input, content, problems: undefined, linked: linked(rel, page.theme, fonts.length > 0), site: site(rel, entry) }));
   });
 
   const index = indexPage(
@@ -242,14 +224,13 @@ async function writeSite(
     (d) => urlPath(htmlPath(d.rel)),
   );
   files.set("index.html", renderPage({ ...index.input, problems: undefined, linked: linked("index.html", index.theme, false), site: site("index.html") }));
-  // Search reads titles, headings and text; a script rather than JSON so it also loads from file://.
   const search = pages.map((page, i) => ({
-    t: page.input.title,
-    u: navDocs[i]!.url,
-    h: (page.input.headings ?? []).map((h) => [h.text, h.id]),
-    x: plainText(page.input.content).slice(0, 20_000),
+    title: page.input.title,
+    url: urlPath(htmlPath(entries[i]!.rel)),
+    headings: page.input.headings ?? [],
+    html: page.input.content,
   }));
-  files.set("assets/search.js", `window.__adhdSearch=${JSON.stringify(search)};\n`);
+  files.set("assets/search.js", searchScript(search));
   files.set("assets/site.js", SITE_CLIENT);
 
   const fontPath = (f: FontFile) => `fonts/${f.slug}/${encodeURIComponent(f.name)}`;

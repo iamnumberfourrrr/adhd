@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { buildCollections, buildDoc } from "../src/build/index.ts";
 import { weightRanges } from "../src/build/fonts.ts";
+import { buildVersions } from "../src/build/versions.ts";
 import { loadComponents } from "../src/component.ts";
 import { loadConfig } from "../src/config.ts";
 import { PACKAGE_ROOT } from "../src/paths.ts";
@@ -188,6 +189,50 @@ describe("adhd build <collection>", () => {
     const search = readFileSync(join(site, "assets/search.js"), "utf8");
     for (const text of ["Zeta first", "on-call rota", '["Who","who"]']) expect(search).toContain(text);
   });
+
+  test("site.editUrl adds an Edit this page link with the Doc's path from the project root", async () => {
+    write(".adhd.yaml", "theme: paper\nsite: { editUrl: 'https://git.example/edit/main/{path}' }\n");
+    write("docs/sub/team.md", "# Team\n");
+    const config = loadConfig(project);
+    const out = join(dir, "site");
+    expect((await buildCollections(config.collections.filter((c) => c.name === "project"), out, config, registry)).ok).toBe(true);
+    expect(readFileSync(join(out, "project/sub/team.html"), "utf8")).toContain('<a href="https://git.example/edit/main/docs/sub/team.md">Edit this page</a>');
+    expect(readFileSync(join(out, "project/index.html"), "utf8")).not.toContain("Edit this page");
+  });
+
+  test("versions: the working tree as latest and each passing git tag in its own folder, with a version menu", async () => {
+    rmSync(join(project, ".git"), { recursive: true });
+    const git = (...args: string[]) => {
+      const r = Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: project, stderr: "pipe" });
+      if (!r.success) throw new Error(r.stderr.toString());
+    };
+    git("init", "-q");
+    write("docs/old.md", "# Old\n");
+    git("add", "-A");
+    git("commit", "-qm", "one");
+    git("tag", "v1.0");
+    write("docs/broken.md", "# Broken\n\n<x-sparkle>x</x-sparkle>\n");
+    git("add", "-A");
+    git("commit", "-qm", "two");
+    git("tag", "v1.1");
+    rmSync(join(project, "docs/broken.md"));
+    write("docs/new.md", "# New\n");
+    const config = loadConfig(project);
+    const out = join(dir, "site");
+    const warnings: string[] = [];
+    const result = await buildVersions(config.collections.find((c) => c.name === "project")!, out, config, registry, (w) => warnings.push(w));
+    expect(result.ok).toBe(true);
+    expect(warnings).toEqual(["skipped tag v1.1: 1 check error(s) in 1 Doc(s)"]);
+    const site = join(out, "project");
+    expect(existsSync(join(site, "latest/new.html"))).toBe(true);
+    expect(existsSync(join(site, "v1.0/old.html"))).toBe(true);
+    expect(existsSync(join(site, "v1.0/new.html"))).toBe(false);
+    expect(existsSync(join(site, "v1.1"))).toBe(false);
+    expect(readFileSync(join(site, "index.html"), "utf8")).toContain('url=latest/index.html"');
+    const menu = [...readFileSync(join(site, "v1.0/old.html"), "utf8").matchAll(/<option value="([^"]+)"( selected)?>([^<]+)<\/option>/g)];
+    expect(menu.filter((m) => m[1]!.endsWith("/index.html")).map((m) => `${m[2] ? "*" : ""}${m[3]}`)).toEqual(["latest", "*v1.0"]);
+    for (const m of menu.filter((m) => m[1]!.endsWith("/index.html"))) expect(existsSync(resolve(site, "v1.0", m[1]!))).toBe(true);
+  }, 60_000);
 
   test("variable fonts keep only the weights the Theme can ask for: body, headings and bold", () => {
     const paper = loadTheme("paper");

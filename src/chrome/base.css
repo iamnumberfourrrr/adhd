@@ -373,6 +373,8 @@ html:has(> body.adhd-site-page) { --adhd-bar-h: 3.25rem; scroll-padding-top: cal
 .adhd-site-nav a { display: block; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); color: var(--color-text-muted); text-decoration: none; }
 .adhd-site-nav a:hover { color: var(--color-text); background: var(--color-surface); }
 .adhd-site-nav a[aria-current="page"] { color: var(--color-accent); background: var(--color-accent-soft); font-weight: var(--font-weight-heading); }
+.adhd-site-nav a.adhd-site-section-title { margin-left: 0; color: var(--color-text-subtle); }
+.adhd-site-nav a.adhd-site-section-title[aria-current="page"] { color: var(--color-accent); }
 /* Beside the sidebar the viewport-based bleed would overshoot, so wide content keeps to the text column. */
 .adhd-site .adhd-layout { --adhd-bleed-start: 0px; --adhd-bleed-end: 0px; }
 .adhd-pager { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-top: var(--space-8); padding-top: var(--space-5); border-top: var(--border-width) solid var(--color-border); }
@@ -380,6 +382,9 @@ html:has(> body.adhd-site-page) { --adhd-bar-h: 3.25rem; scroll-padding-top: cal
 .adhd-pager a:hover { border-color: var(--color-accent); }
 .adhd-pager span { display: block; font-size: var(--text-xs); color: var(--color-text-muted); }
 .adhd-pager-next { grid-column: 2; text-align: right; }
+.adhd-page-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-6); font-size: var(--text-sm); color: var(--color-text-muted); }
+.adhd-page-foot a { margin-left: auto; }
+.adhd-site-version { flex: none; }
 @media (max-width: 59.99rem) {
   .adhd-site-menu { display: inline-block; }
 }
