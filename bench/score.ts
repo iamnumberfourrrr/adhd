@@ -5,7 +5,7 @@
  * Writes score/metrics.json, score/doc.txt and score/shots/*.png next to each session, and
  * score-<task>/ for each doc of a rebrand session. Docs already scored are skipped unless --rescore.
  *
- *   bun bench/score.ts [--run <id>] [--rescore]
+ *   bun bench/score.ts [--run <id>] [--tasks a,b] [--rescore]
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -223,7 +223,7 @@ try {
   const work = [
     ...jobs().flatMap((job) => STAGES.map((stage) => ({ label: `${job.id} ${stage}`, dir: stageDir(run, job, stage), doc: docPath(job.arm), stage, out: "score" }))),
     ...groups().flatMap((g) =>
-      bench.tasks.map((t) => ({ label: `${g.arm}.s${g.seed} rebrand ${t.id}`, dir: join(groupDir(run, g.arm, g.seed), "rebrand"), doc: rebrandDoc(g.arm, t.id), stage: "rebrand", out: `score-${t.id}` })),
+      g.tasks.map((t) => ({ label: `${g.arm}.s${g.seed} rebrand ${t.id}`, dir: join(groupDir(run, g), "rebrand"), doc: rebrandDoc(g.arm, t.id), stage: "rebrand", out: `score-${t.id}` })),
     ),
   ];
   await pool(work, bench.concurrency, async (w) => {

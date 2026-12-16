@@ -1,24 +1,24 @@
 #!/usr/bin/env bun
 /**
- * Stage 3: judge the written docs with a different, stronger model.
+ * Stage 3: judge the written docs with a different, stronger model (judgeModel, run by judgeHarness).
  * - Fact-check: text only (no styling to recognise), checked against the repository.
  * - Preference: screenshots plus text of every arm's doc for a task, labels shuffled, run twice
  *   with the order reversed so position bias shows up as disagreement.
  *
- *   bun bench/judge.ts [--run <id>]
+ *   bun bench/judge.ts [--run <id>] [--tasks a,b]
  */
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { agent, type Arm, bench, copyDir, type Job, jobs, jsonIn, makeWorkspace, OUT_DIR, pool, readJson, runDir, stageDir, writeJson } from "./lib.ts";
+import { agent, type Arm, bench, copyDir, type Job, jobs, judgeDir, jsonIn, makeWorkspace, pool, type Repo, readJson, repoCache, repos, runDir, stageDir, writeJson } from "./lib.ts";
 import type { Score } from "./score.ts";
 
 const run = runDir();
-const ws = makeWorkspace(join(run, "judge"), join(OUT_DIR, "cache", bench.repo.name));
+const workspaces = new Map(repos.map((r) => [r, makeWorkspace(judgeDir(run, r), repoCache(r))]));
 /** Judges read the files they judge from paths that don't name the arm. */
 const JUDGE_TOOLS = ["read", "grep", "glob", "find"];
-function blind(src: string, ...parts: string[]): string {
-  const to = join(`${ws}-inputs`, ...parts);
+function blind(repo: Repo, src: string, ...parts: string[]): string {
+  const to = join(`${workspaces.get(repo)!}-inputs`, ...parts);
   if (!existsSync(to)) copyDir(src, to);
   return to;
 }
@@ -47,16 +47,17 @@ async function factCheck(job: Job): Promise<void> {
   const out = join(run, "judge", "fact", `${job.id}.json`);
   const dir = scored(job);
   if (existsSync(out) || !dir) return;
-  const text = blind(join(dir, "doc.txt"), `doc-${createHash("sha1").update(job.id).digest("hex").slice(0, 8)}`, "doc.txt");
+  const repo = job.task.repo;
+  const text = blind(repo, join(dir, "doc.txt"), `doc-${createHash("sha1").update(job.id).digest("hex").slice(0, 8)}`, "doc.txt");
   const prompt = `You are fact-checking a technical document about the repository in the current directory. The document's text is in ${text}. Its author was asked: "${job.task.prompt}"
 
-1. Find the document's concrete technical claims about ${bench.repo.name}: behaviour, defaults, option and function names, file paths, code it shows. Check each against the source here.
-2. Count the claims you checked. List every claim that is wrong (the source contradicts it) or unsupported (stated as fact about ${bench.repo.name} but not found in the source). Ignore claims about other libraries unless they are clearly false.
+1. Find the document's concrete technical claims about ${repo.name}: behaviour, defaults, option and function names, file paths, code it shows. Check each against the source here.
+2. Count the claims you checked. List every claim that is wrong (the source contradicts it) or unsupported (stated as fact about ${repo.name} but not found in the source). Ignore claims about other libraries unless they are clearly false.
 3. Rate how fully the document covers what the author was asked, from 1 to 5.
 
 Don't modify any files. Reply with only this JSON:
 {"checked": <int>, "wrong": [{"claim": "...", "evidence": "..."}], "unsupported": [{"claim": "...", "note": "..."}], "coverage": <1-5>, "note": "<one sentence>"}`;
-  const s = await agent({ prompt, cwd: ws, model: bench.judgeModel, tools: JUDGE_TOOLS, logDir: join(run, "judge", "logs", `fact-${job.id}`) });
+  const s = await agent({ harness: bench.judgeHarness, prompt, cwd: workspaces.get(repo)!, model: bench.judgeModel, tools: JUDGE_TOOLS, logDir: join(run, "judge", "logs", `fact-${job.id}`) });
   writeJson(out, { session: s, verdict: jsonIn<FactCheck>(s.result) });
   console.log(`fact ${job.id}: ${jsonIn<FactCheck>(s.result) ? "ok" : "UNPARSED"}`);
 }
@@ -79,8 +80,8 @@ async function prefer(taskId: string, seed: number, order: number): Promise<void
   const docs = Object.entries(labels).map(([label, arm]) => {
     const dir = scored(group.find((j) => j.arm === arm)!)!;
     const key = `${taskId}.s${seed}.o${order}`;
-    const shots = ["desktop-top", "desktop-mid", "desktop-late", "mobile-top"].map((n) => blind(join(dir, "shots", `${n}.png`), key, label, `${n}.png`));
-    return `${label}: screenshots ${shots.join(", ")}; text ${blind(join(dir, "doc.txt"), key, label, "doc.txt")}`;
+    const shots = ["desktop-top", "desktop-mid", "desktop-late", "mobile-top"].map((n) => blind(task.repo, join(dir, "shots", `${n}.png`), key, label, `${n}.png`));
+    return `${label}: screenshots ${shots.join(", ")}; text ${blind(task.repo, join(dir, "doc.txt"), key, label, "doc.txt")}`;
   });
   const keys = Object.keys(labels);
   const prompt = `${keys.length} documents (${keys.join(", ")}) answer the same request: "${task.prompt}" The reader wants to ${task.goal}.
@@ -92,7 +93,7 @@ Look at every screenshot with the Read tool and read every text. Judge them as t
 
 Reply with only this JSON:
 {"ranking": [best label first], "scores": {${keys.map((k) => `"${k}": {"content": <1-10>, "visual": <1-10>, "overall": <1-10>}`).join(", ")}}, "reason": "<two sentences>"}`;
-  const s = await agent({ prompt, cwd: ws, model: bench.judgeModel, tools: JUDGE_TOOLS, logDir: join(run, "judge", "logs", `pref-${taskId}.s${seed}.o${order}`) });
+  const s = await agent({ harness: bench.judgeHarness, prompt, cwd: workspaces.get(task.repo)!, model: bench.judgeModel, tools: JUDGE_TOOLS, logDir: join(run, "judge", "logs", `pref-${taskId}.s${seed}.o${order}`) });
   writeJson(out, { labels, session: s, verdict: jsonIn<Preference>(s.result) });
   console.log(`pref ${taskId}.s${seed}.o${order}: ${jsonIn<Preference>(s.result)?.ranking.map((l) => labels[l]).join(" > ") ?? "UNPARSED"}`);
 }

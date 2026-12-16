@@ -1,18 +1,24 @@
 #!/usr/bin/env bun
 /**
  * Stage 4: aggregate sessions, scores and verdicts into report.md (an adhd report Doc) and build
- * it to report.html. A findings.md in the run directory, if present, becomes the Findings section.
+ * it to report.html. A findings.md in the run directory, if present, becomes the Findings section, and a
+ * ratings.json (human rankings, see humans.ts) adds them next to the judge's.
  *
- *   bun bench/report.ts [--run <id>]
+ *   bun bench/report.ts [--run <id>] [--tasks a,b]
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { FactCheck, Preference } from "./judge.ts";
-import { type Arm, bench, groupDir, groups, type Job, jobs, ROOT, readJson, runDir, type Session, type Stage, stageDir } from "./lib.ts";
+import type { Ratings } from "./humans.ts";
+import { type Arm, bench, type Group, groupDir, groups, type Harness, type Job, jobs, ROOT, readJson, repos, runDir, type Session, type Stage, stageDir } from "./lib.ts";
 import type { Metrics, Score } from "./score.ts";
 
 const run = runDir();
-const meta = readJson<{ repoCommit: string; adhdCommit: string; model: string }>(join(run, "meta.json"));
+/** Runs from before several repos recorded one `repoCommit`, for the first repo. */
+const meta = readJson<{ repos?: Record<string, { commit: string }>; repoCommit?: string; adhdCommit: string; model: string }>(join(run, "meta.json"));
+const repoCommit = (name: string) => (meta?.repos?.[name]?.commit ?? (name === bench.repos[0]!.name ? meta?.repoCommit : undefined))?.slice(0, 7) ?? "?";
+const HARNESS: Record<Harness, string> = { omp: "omp", claude: "Claude Code", codex: "Codex" };
+const repoNames = repos.map((r) => r.name).join(" and ");
 const NAME: Record<Arm, string> = { raw: "Raw HTML", strong: "Raw HTML + design brief", adhd: "adhd" };
 const arms = bench.arms;
 
@@ -30,7 +36,9 @@ const text = (job: Job, stage: Stage) => {
 const fact = (job: Job) => readJson<{ verdict?: FactCheck; session: Session }>(join(run, "judge", "fact", `${job.id}.json`));
 const prefDir = join(run, "judge", "pref");
 const prefs = existsSync(prefDir)
-  ? readdirSync(prefDir).map((f) => ({ file: f, ...readJson<{ labels: Record<string, Arm>; verdict?: Preference; session: Session }>(join(prefDir, f))! }))
+  ? readdirSync(prefDir)
+      .filter((f) => bench.tasks.some((t) => t.id === /^(.+)\.s\d+\.o\d+\.json$/.exec(f)?.[1]))
+      .map((f) => ({ file: f, ...readJson<{ labels: Record<string, Arm>; verdict?: Preference; session: Session }>(join(prefDir, f))! }))
   : [];
 
 const median = (xs: number[]) => {
@@ -137,13 +145,33 @@ const longestWon = judged.filter((p) => {
   return words(winner(p)!) === Math.max(...Object.values(p.labels).map(words));
 }).length;
 
+// Human ratings of a sample of the same rankings (humans.ts), compared with the judge's on that sample.
+const ratings = readJson<Ratings>(join(run, "ratings.json"));
+const rated = (ratings?.ratings ?? []).flatMap((r) => {
+  const p = judged.find((j) => j.file === `${r.id}.json`);
+  return p && r.ranking.length > 0 ? [{ r, p, arms: r.ranking.map((l) => p.labels[l]!) }] : [];
+});
+const humans = Object.fromEntries(
+  arms.map((arm) => {
+    const ranks = rated.map((x) => x.arms.indexOf(arm) + 1).filter((n) => n > 0);
+    return [arm, { first: rated.filter((x) => x.arms[0] === arm).length, rank: mean(ranks), judgeFirst: rated.filter((x) => winner(x.p) === arm).length }];
+  }),
+) as Record<Arm, { first: number; rank: number; judgeFirst: number }>;
+const humanSection = ratings
+  ? `\n## Human ratings\n\n${rated.length} of the ${ratings.ratings.length} sampled rankings (${pct(ratings.share)} of the judge's) are rated, by ${new Set(rated.map((x) => x.r.rater || "?")).size} rater(s), from the same blind screenshots and text the judge saw. The humans picked the judge's winner in ${rated.filter((x) => x.arms[0] === winner(x.p)).length} of ${rated.length}.\n\n${table(["", ...arms.map((a) => NAME[a])], [
+      ["First place (humans)", ...arms.map((a) => `${humans[a].first} of ${rated.length}`)],
+      ["Mean rank (humans)", ...arms.map((a) => one(humans[a].rank))],
+      ["First place (judge, same rankings)", ...arms.map((a) => `${humans[a].judgeFirst} of ${rated.length}`)],
+    ])}\n${rated.filter((x) => x.r.note).map((x) => `\n- **${x.r.id}** (${x.r.rater || "?"}): ${x.arms.map((a) => NAME[a]).join(" > ")}. ${x.r.note}`).join("")}\n`
+  : "";
+
 // Follow-ups
 const followups = Object.fromEntries(
   arms.map((arm) => {
     const restyled = byArm(arm).map((j) => metrics(j, "restyle")).filter((m): m is Metrics => !!m);
     const edited = byArm(arm).flatMap((j) => {
       const m = metrics(j, "edit");
-      return m ? [{ m, before: metrics(j, "write")?.diagrams ?? 0, text: text(j, "edit") }] : [];
+      return m ? [{ m, before: metrics(j, "write")?.diagrams ?? 0, text: text(j, "edit"), check: j.task.repo.editCheck }] : [];
     });
     return [arm, {
       restyleUsd: med(arm, "restyle", (s) => s.costUSD),
@@ -154,7 +182,7 @@ const followups = Object.fromEntries(
       restyled: restyled.length,
       editUsd: med(arm, "edit", (s) => s.costUSD),
       editOut: med(arm, "edit", (s) => s.outputTokens),
-      editDone: edited.filter((e) => /retry-after/i.test(e.text) && e.m.diagrams > e.before).length,
+      editDone: edited.filter((e) => new RegExp(e.check, "i").test(e.text) && e.m.diagrams > e.before).length,
       edited: edited.length,
     }];
   }),
@@ -166,13 +194,13 @@ const onBrand = (rgb: string) => {
   const c = (rgb.match(/\d+/g) ?? []).map(Number);
   return c.length >= 3 && BRAND.every((v, i) => Math.abs(v - c[i]!) <= 12);
 };
-const rebrandDir = (arm: Arm, seed: number) => join(groupDir(run, arm, seed), "rebrand");
+const rebrandDir = (g: Group) => join(groupDir(run, g), "rebrand");
 const rebrand = Object.fromEntries(
   arms.map((arm) => {
     const runs = groups().filter((g) => g.arm === arm).flatMap((g) => {
-      const s = readJson<Recorded>(join(rebrandDir(arm, g.seed), "session.json"));
+      const s = readJson<Recorded>(join(rebrandDir(g), "session.json"));
       if (!s) return [];
-      const looks = bench.tasks.map((t) => readJson<Score>(join(rebrandDir(arm, g.seed), `score-${t.id}`, "metrics.json"))).map((m) => (m && !("failure" in m) ? m.fingerprint : undefined));
+      const looks = g.tasks.map((t) => readJson<Score>(join(rebrandDir(g), `score-${t.id}`, "metrics.json"))).map((m) => (m && !("failure" in m) ? m.fingerprint : undefined));
       return [{ s, looks }];
     });
     const looks = runs.flatMap((r) => r.looks);
@@ -191,7 +219,7 @@ const rebrand = Object.fromEntries(
 
 const allSessions = [
   ...jobs().flatMap((j) => (["write", "restyle", "edit"] as const).map((s) => session(j, s))),
-  ...groups().map((g) => readJson<Recorded>(join(rebrandDir(g.arm, g.seed), "session.json"))),
+  ...groups().map((g) => readJson<Recorded>(join(rebrandDir(g), "session.json"))),
 ].filter((s): s is Recorded => !!s);
 const judgeSessions = [...jobs().map((j) => fact(j)?.session), ...prefs.map((p) => p.session)].filter((s): s is Session => !!s);
 const base = arms.includes("raw") ? "raw" : arms[0]!;
@@ -205,7 +233,7 @@ summary: "${bench.tasks.length} tasks × ${arms.length} arms × ${bench.seeds} s
 # adhd vs raw Claude: benchmark
 
 <x-tldr>
-On ${bench.tasks.length} documentation tasks about ${bench.repo.name}, written by ${bench.model}, adhd's median output was ${int(cost.adhd.out)} tokens per doc against ${int(cost.raw.out)} for raw HTML (${delta(cost.adhd.out, cost.raw.out)}) and ${int(cost.strong.out)} with a design brief (${delta(cost.adhd.out, cost.strong.out)}). Median cost per doc: ${usd(cost.adhd.usd)}, ${usd(cost.raw.usd)} and ${usd(cost.strong.usd)}. The judge put adhd first in ${pref.adhd.first} of ${pref.adhd.n} rankings.
+On ${bench.tasks.length} documentation tasks about ${repoNames}, written by ${bench.model}, adhd's median output was ${int(cost.adhd.out)} tokens per doc against ${int(cost.raw.out)} for raw HTML (${delta(cost.adhd.out, cost.raw.out)}) and ${int(cost.strong.out)} with a design brief (${delta(cost.adhd.out, cost.strong.out)}). Median cost per doc: ${usd(cost.adhd.usd)}, ${usd(cost.raw.usd)} and ${usd(cost.strong.usd)}. The judge put adhd first in ${pref.adhd.first} of ${pref.adhd.n} rankings.
 </x-tldr>
 
 <x-stats caption="adhd against ${NAME[base]}, median per doc">
@@ -218,15 +246,15 @@ On ${bench.tasks.length} documentation tasks about ${bench.repo.name}, written b
 ## Setup
 
 ${table(["Setting", "Value"], [
-  ["Writer", `\`${bench.model}\` through ${bench.harness === "omp" ? "omp" : "Claude Code"}, headless (\`${bench.harness} -p\`), no skills, rules, MCP, memory or user settings`],
-  ["Judge", `\`${bench.judgeModel}\``],
-  ["Source", `[${bench.repo.name}](${bench.repo.url}) at \`${meta?.repoCommit.slice(0, 7) ?? "?"}\`; adhd at \`${meta?.adhdCommit.slice(0, 7) ?? "?"}\``],
+  ["Writer", `\`${bench.model}\` through ${HARNESS[bench.harness]}, headless, no skills, rules, MCP, memory or user settings`],
+  ["Judge", `\`${bench.judgeModel}\` through ${HARNESS[bench.judgeHarness]}`],
+  ["Source", `${repos.map((r) => `[${r.name}](${r.url}) at \`${repoCommit(r.name)}\``).join(", ")}; adhd at \`${meta?.adhdCommit.slice(0, 7) ?? "?"}\``],
   ["Tasks", bench.tasks.map((t) => t.id).join(", ")],
   ["Arms", arms.map((a) => NAME[a]).join(", ")],
   ["Sessions", `${allSessions.length} writing (${usd(sum(allSessions.map((s) => s.costUSD)))}), ${judgeSessions.length} judging (${usd(sum(judgeSessions.map((s) => s.costUSD)))})`],
 ])}
 
-The arms differ only in what is appended to Claude Code's system prompt: nothing (${NAME.raw}), a ${int(readFileSync(join(run, "arms", "strong.md"), "utf8").length)}-character design brief (${NAME.strong}), or the adhd skill, ${int(readFileSync(join(run, "arms", "adhd.md"), "utf8").length)} characters, with \`adhd\` on PATH (adhd). adhd Docs are built to HTML by the harness, which costs no model tokens.
+The arms differ only in what is appended to ${HARNESS[bench.harness]}'s system prompt: nothing (${NAME.raw}), a ${int(readFileSync(join(run, "arms", "strong.md"), "utf8").length)}-character design brief (${NAME.strong}), or the adhd skill, ${int(readFileSync(join(run, "arms", "adhd.md"), "utf8").length)} characters, with \`adhd\` on PATH (adhd). adhd Docs are built to HTML by the harness, which costs no model tokens.
 
 ## Cost of writing a doc
 
@@ -289,10 +317,10 @@ ${table(["", ...arms.map((a) => NAME[a])], [
 ])}
 
 ${judged.map((p) => `- **${p.file.replace(/\.json$/, "")}**: ${p.verdict!.ranking.map((l) => NAME[p.labels[l]!]).join(" > ")}. ${p.verdict!.reason}`).join("\n")}
-
+${humanSection}
 ## Follow-ups
 
-Fresh sessions on a copy of each finished doc. Restyle: "${bench.followups.restyle.replace("{doc}", "…").trim()}" Edit: "${bench.followups.edit.replace("{doc}", "…").trim()}"
+Fresh sessions on a copy of each finished doc. Restyle: "${bench.followups.restyle.replace("{doc}", "…").trim()}" ${repos.map((r) => `Edit${repos.length > 1 ? ` (${r.name})` : ""}: "${r.edit.replace("{doc}", "…").trim()}"`).join(" ")}
 
 ${table(["", ...arms.map((a) => NAME[a])], [
   ["Restyle: median cost", ...arms.map((a) => usd(followups[a].restyleUsd))],
@@ -302,12 +330,12 @@ ${table(["", ...arms.map((a) => NAME[a])], [
   ["Serif body text", ...arms.map((a) => `${followups[a].serif} of ${followups[a].restyled}`)],
   ["Edit: median cost", ...arms.map((a) => usd(followups[a].editUsd))],
   ["Edit: median output tokens", ...arms.map((a) => int(followups[a].editOut))],
-  ["Edit added Retry-After and a diagram", ...arms.map((a) => `${followups[a].editDone} of ${followups[a].edited}`)],
+  ["Edit added the section and a diagram", ...arms.map((a) => `${followups[a].editDone} of ${followups[a].edited}`)],
 ])}
 
 ## Rebrand
 
-One session per arm and seed over all ${bench.tasks.length} of its docs: "${bench.followups.rebrand.replace("{docs}", "…").trim()}"
+One session per arm, seed and repo over all of its docs about that repo: "${bench.followups.rebrand.replace("{docs}", "…").trim()}"
 
 ${table(["", ...arms.map((a) => NAME[a])], [
   ["Median cost", ...arms.map((a) => usd(rebrand[a].usd))],
