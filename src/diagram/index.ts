@@ -13,13 +13,13 @@ import { adhdHome } from "../paths.ts";
 import { tokenizeColors } from "./colors.ts";
 import { HAND_DRAWN_VERSION, type Look, LOOK_FONT, MERMAID_VERSION, mermaidSvg } from "./engine.ts";
 import { lintDiagram } from "./lint.ts";
-import { sketchPlainShapes } from "./sketch.ts";
+import { compactPaths, sketchPlainShapes } from "./sketch.ts";
 
 export type { Look } from "./engine.ts";
 export { LOOK_FONT, MERMAID_VERSION } from "./engine.ts";
 
 /** Bump when anything that shapes the SVG changes (colors, sketch pass, engine config). */
-export const RENDERER_VERSION = "1";
+export const RENDERER_VERSION = "2";
 
 export type DiagramResult = { svg: string } | { error: string };
 
@@ -88,7 +88,7 @@ async function renderFresh(key: string, source: string, look: Look): Promise<Dia
   try {
     const { svg } = await mermaidSvg(`adhd-${key.slice(0, 12)}`, source, look);
     const themed = tokenizeColors(svg);
-    const out = look === "sketch" ? sketchPlainShapes(themed) : themed;
+    const out = look === "sketch" ? compactPaths(sketchPlainShapes(themed)) : themed;
     writeDisk(key, out);
     return { svg: out };
   } catch (err) {

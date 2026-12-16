@@ -69,7 +69,7 @@ describe("diagram rendering", () => {
     const actor = /<g class="actor"[^>]*>((?:<path [^>]*\/>)+)<\/g>/.exec(sketch);
     expect(actor).not.toBeNull();
     expect(actor![1]!.match(/<path /g)!.length).toBeGreaterThan(1);
-    expect(actor![1]).toMatch(/d="M[-\d.]+,[-\d.]+C/);
+    expect(actor![1]).toMatch(/d="M[-\d. ,]+c/i);
     // Message lines are sketched too, and labels use Excalifont, which the Page is asked to load.
     expect(sketch).not.toMatch(/<line class="messageLine/);
     expect(sketch).toContain("Excalifont");
@@ -185,8 +185,44 @@ describe("diagram colors are Theme Tokens", () => {
       const plain = svgOf(SAMPLES[type]!, "mermaid");
       const leaves = (svg: string) => (svg.match(/<(?:rect|line|polygon|circle|ellipse)\b[^>]*\bstroke="(?!none)/g) ?? []).length;
       expect({ type, fewerPlainLeaves: leaves(sketch) < leaves(plain) || leaves(plain) === 0 }).toEqual({ type, fewerPlainLeaves: true });
-      expect({ type, curves: /d="M[-\d.]+,[-\d.]+C/.test(sketch) }).toEqual({ type, curves: true });
+      expect({ type, curves: /d="M[-\d. ,]+c/i.test(sketch) }).toEqual({ type, curves: true });
     }
+  });
+
+  test("pie slices, radar curves and gitGraph branches are sketched, not left as Mermaid's plain paths", async () => {
+    const plainPaths: Record<string, RegExp> = {
+      pie: /<path class="pieCircle"/,
+      radar: /<path class="radarCurve-0"/,
+      gitGraph: /<path class="arrow arrow1"[^>]*d="M[^"]*A/,
+    };
+    for (const [type, plainPath] of Object.entries(plainPaths)) {
+      for (const look of ["sketch", "mermaid"] as const) await prepareDiagram(SAMPLES[type]!, look);
+      expect({ type, plain: plainPath.test(svgOf(SAMPLES[type]!, "mermaid")) }).toEqual({ type, plain: true });
+      expect({ type, sketched: !plainPath.test(svgOf(SAMPLES[type]!, "sketch")) }).toEqual({ type, sketched: true });
+    }
+  });
+
+  test("sketch SVGs stay within a size budget", async () => {
+    // Before paths were written compactly these were about 59, 45 and 33 KB.
+    const budget: Record<string, number> = { sequence: 50_000, flowchart: 40_000, state: 29_000 };
+    for (const [type, bytes] of Object.entries(budget)) {
+      const r = await prepareDiagram(SAMPLES[type]!, "sketch");
+      if ("error" in r) throw new Error(r.error);
+      expect({ type, within: r.svg.length <= bytes }).toEqual({ type, within: true });
+    }
+  });
+});
+
+describe("sequence notes", () => {
+  test("a long note over two participants is as wide as its text, not the span between them", async () => {
+    const text = "This note is far longer than the space between the two participants it covers";
+    const width = async (placement: string) => {
+      const r = await prepareDiagram(`sequenceDiagram\n  participant A\n  participant B\n  Note ${placement}: ${text}`, "mermaid");
+      if ("error" in r) throw new Error(r.error);
+      return Number(/<rect class="note"[^>]*\swidth="([\d.]+)"/.exec(r.svg)![1]);
+    };
+    // Mermaid sizes a note right of a participant by its text: the note over both must hold that text too.
+    expect(await width("over A,B")).toBeGreaterThanOrEqual(await width("right of B"));
   });
 });
 
