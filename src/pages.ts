@@ -1,14 +1,15 @@
 import { readFileSync } from "node:fs";
-import { relative } from "node:path";
+import { basename, relative } from "node:path";
 import { checkSource } from "./check.ts";
-import { formatDate, type PageInput, renderPage, renderStatus } from "./chrome/page.ts";
-import { type DocEntry, listCollectionDocs, updatedAt } from "./collections.ts";
+import { formatDate, type PageInput, renderPage, renderStatus, type SiteChrome } from "./chrome/page.ts";
+import { type DocEntry, docUrl, listCollectionDocs, updatedAt } from "./collections.ts";
 import type { Registry } from "./component.ts";
-import { applyDocOverrides, type Config } from "./config.ts";
+import { applyDocOverrides, type Collection, type Config } from "./config.ts";
 import type { Diagnostic } from "./diagnostics.ts";
 import type { Status } from "./doc/frontmatter.ts";
 import { type RenderedDoc, renderDoc } from "./doc/render.ts";
 import { html, raw } from "./html.ts";
+import { editLink, searchScript, siteLinks, siteNav } from "./site.ts";
 import { compileThemeCss, loadTheme, type Mode, type ResolvedTheme, ThemeError } from "./theme/compile.ts";
 import { type FontFile, familyFontFiles, fontFaceCss, serveFontUrl, themeFontFiles } from "./theme/fonts.ts";
 
@@ -75,6 +76,7 @@ export function docPage(entry: { path: string; collection?: string }, options: P
   const content = (effective.chrome.header ? "" : (doc.titleHtml ?? "")) + doc.html;
   const input: PageInput = {
     title: doc.title ?? entry.path.split("/").pop()!.replace(/\.md$/i, ""),
+    heading: doc.heading,
     content,
     themeName: theme.name,
     themeCss: themeStylesheet(theme),
@@ -94,9 +96,9 @@ export function docPage(entry: { path: string; collection?: string }, options: P
   return { input, doc, theme, diagnostics };
 }
 
-/** Render one Doc to a Page, with its `check` problems shown inline. */
-export function renderDocPage(entry: Pick<DocEntry, "path" | "collection">, options: PageOptions): string {
-  return renderPage(docPage(entry, options).input);
+/** Render one Doc to a Page, with its `check` problems shown inline, in `site` chrome when given. */
+export function renderDocPage(entry: Pick<DocEntry, "path" | "collection">, options: PageOptions, site?: SiteChrome): string {
+  return renderPage({ ...docPage(entry, options).input, site });
 }
 
 export interface IndexItem extends DocEntry {
@@ -172,7 +174,7 @@ ${d.summary ? html`<p class="adhd-index-summary">${d.summary}</p>` : null}
     themeCss: themeStylesheet(theme),
     mode: options.preview?.mode,
     themes: options.preview?.themes,
-    chrome: { header: false, toc: { enabled: false, minHeadings: 0 }, toggles: config.chrome.toggles, textWidth: config.chrome.textWidth, mode: config.chrome.mode, credit: config.chrome.credit && !options.preview },
+    chrome: { header: false, toc: { enabled: false, minHeadings: 0 }, toggles: config.chrome.toggles, textWidth: config.chrome.textWidth, mode: config.chrome.mode, themes: [], credit: config.chrome.credit && !options.preview },
     registry,
     used: ["badge"],
     problems: diagnostics.length > 0 ? { file: "config", diagnostics } : undefined,
@@ -183,4 +185,43 @@ ${d.summary ? html`<p class="adhd-index-summary">${d.summary}</p>` : null}
 
 export function renderIndexPage(options: PageOptions): string {
   return renderPage(indexPage(options).input);
+}
+
+/** Serve routes of a Collection's site chrome: the site client script, and `<prefix><collection>.js` for its search index. */
+export const SITE_SCRIPT_ROUTE = "/__adhd/site.js";
+export const SEARCH_ROUTE = "/__adhd/search/";
+
+/** Every Doc of a Collection rendered (without `prepare`) for its navigation, titled as its Page is. */
+function collectionDocs(collection: Collection, registry: Registry): { entry: DocEntry; doc: RenderedDoc; title: string }[] {
+  return listCollectionDocs(collection).map((entry) => {
+    const doc = renderDoc(readFileSync(entry.path, "utf8"), { registry, docPath: entry.path });
+    return { entry, doc, title: doc.title ?? basename(entry.path).replace(/\.md$/i, "") };
+  });
+}
+
+/**
+ * Serve's site chrome for the Doc at `current` (a path in `collection`): the sidebar, previous/next, search and edit
+ * link of its built site, with serve URLs. `query` (`?theme=…`) is kept on the links so the preview stays.
+ */
+export function serveSite(collection: Collection, current: Pick<DocEntry, "rel" | "path">, options: PageOptions, query = ""): SiteChrome {
+  const { config } = options;
+  const nav = siteNav(collectionDocs(collection, options.registry).map(({ entry, doc, title }) => ({ rel: entry.rel, title, order: doc.meta.order })));
+  return {
+    name: collection.name === "project" ? config.project.name : collection.name,
+    home: `/${query}`,
+    root: "",
+    ...siteLinks(nav, current.rel, (d) => docUrl(collection.name, d.rel) + query),
+    // Serve's own Theme switcher stands in for the reader's Theme menu.
+    themes: [],
+    search: `${SEARCH_ROUTE}${encodeURIComponent(collection.name)}.js`,
+    script: SITE_SCRIPT_ROUTE,
+    edit: editLink(config.site.editUrl, config.project.root, current.path),
+  };
+}
+
+/** The search index script of a Collection, with serve URLs. */
+export function serveSearch(collection: Collection, registry: Registry): string {
+  return searchScript(
+    collectionDocs(collection, registry).map(({ entry, doc, title }) => ({ title, url: entry.url, headings: doc.headings, html: doc.html })),
+  );
 }

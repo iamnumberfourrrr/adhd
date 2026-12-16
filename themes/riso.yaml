@@ -95,6 +95,7 @@ modes:
     color-border: federal-150
     color-border-strong: federal-700
     color-text: federal-900
+    color-heading: federal-900
     color-text-muted: federal-650
     color-text-subtle: federal-600
     color-accent: pink-700
@@ -135,6 +136,7 @@ modes:
     color-border: midnight-700
     color-border-strong: pink-400
     color-text: paper-100
+    color-heading: paper-100
     color-text-muted: paper-200
     color-text-subtle: paper-300
     color-accent: pink-400

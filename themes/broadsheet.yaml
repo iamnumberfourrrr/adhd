@@ -46,7 +46,7 @@ primitives:
   # Greyscale status tints
   grey-150: "#dfded8"
   shade-200: "#dddbd3"
-  night-800: "#2b2b2a"
+  night-800: "#252525"
   grey-175: "#d4d3cc"
   grey-900: "#2a2a29"
   grey-875: "#262625"
@@ -88,6 +88,7 @@ modes:
     color-border: newsprint-300
     color-border-strong: ink-950
     color-text: ink-950
+    color-heading: ink-950
     color-text-muted: ink-700
     color-text-subtle: ink-550
     color-accent: red-600
@@ -128,6 +129,7 @@ modes:
     color-border: night-700
     color-border-strong: ink-100
     color-text: ink-100
+    color-heading: ink-100
     color-text-muted: ink-250
     color-text-subtle: ink-350
     color-accent: red-400

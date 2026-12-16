@@ -1,8 +1,7 @@
 import { existsSync, type FSWatcher, mkdirSync, readFileSync, statSync, watch } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { z } from "zod";
-import { THEME_CSS_ROUTE } from "./chrome/page.ts";
-import { loadComponents } from "./component.ts";
+import { loadComponents, reloadComponents } from "./component.ts";
 import {
   type Config,
   ConfigError,
@@ -15,9 +14,21 @@ import {
 import { prepareDoc } from "./doc/render.ts";
 import { PIN_ROUTE, renderGalleryPage } from "./gallery.ts";
 import { escapeHtml } from "./html.ts";
-import { GALLERY_ROUTE, PLAYGROUND_ROUTE, type PageOptions, renderDocPage, renderIndexPage, themeStylesheet } from "./pages.ts";
+import { THEME_CSS_ROUTE, SITE_CLIENT } from "./chrome/page.ts";
+import {
+  GALLERY_ROUTE,
+  PLAYGROUND_ROUTE,
+  type PageOptions,
+  renderDocPage,
+  renderIndexPage,
+  SEARCH_ROUTE,
+  SITE_SCRIPT_ROUTE,
+  serveSearch,
+  serveSite,
+  themeStylesheet,
+} from "./pages.ts";
 import { RENDER_ROUTE, RenderRequest, renderPlaygroundPage, renderPreview } from "./playground.ts";
-import { adhdHome, themeDirs } from "./paths.ts";
+import { adhdHome, COMPONENTS_DIR, themeDirs } from "./paths.ts";
 import { listThemes, loadTheme, ThemeError } from "./theme/compile.ts";
 import { fontFileForRoute } from "./theme/fonts.ts";
 
@@ -34,6 +45,8 @@ export interface ServeOptions {
   /** Overrides `serve.port`; 0 picks a free port. */
   port?: number;
   log?: (line: string) => void;
+  /** Where Components load from (default: the bundled `src/components/`); watched so new or edited Components show up without a restart. */
+  componentsDir?: string;
 }
 
 export interface RunningServer {
@@ -46,7 +59,8 @@ const encoder = new TextEncoder();
 
 export async function startServer(options: ServeOptions): Promise<RunningServer> {
   const log = options.log ?? (() => {});
-  const registry = await loadComponents();
+  const componentsDir = options.componentsDir ?? COMPONENTS_DIR;
+  let registry = await loadComponents(componentsDir);
   const clients = new Set<ReadableStreamDefaultController<Uint8Array>>();
   let config: Config = loadConfig(options.cwd);
 
@@ -63,12 +77,23 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
 
   let pending: Timer | undefined;
   const changed = new Set<string>();
+  let componentsChanged = false;
   const notify = (path: string) => {
     changed.add(path);
     clearTimeout(pending);
-    pending = setTimeout(() => {
+    pending = setTimeout(async () => {
       const paths = [...changed];
       changed.clear();
+      if (componentsChanged) {
+        componentsChanged = false;
+        try {
+          registry = await reloadComponents(componentsDir);
+        } catch (err) {
+          // A half-written Component: keep the last good registry; the next save retries.
+          log(`components: ${(err as Error).message}`);
+          return;
+        }
+      }
       log(`changed: ${paths.join(", ")}`);
       send(`event: reload\ndata: ${JSON.stringify({ paths })}\n\n`);
     }, DEBOUNCE_MS);
@@ -87,6 +112,11 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
     watchers.push(w);
     return true;
   };
+  // Components never move, so their watcher outlives `setupWatchers`.
+  const componentWatcher = watch(componentsDir, { recursive: true }, (_event, name) => {
+    componentsChanged = true;
+    notify(name ? join(componentsDir, String(name)) : componentsDir);
+  });
   const setupWatchers = () => {
     for (const w of watchers) w.close();
     watchers = [];
@@ -190,6 +220,9 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
           headers: { "content-type": "font/woff2", "cache-control": "public, max-age=86400" },
         });
       }
+      if (url.pathname === SITE_SCRIPT_ROUTE) {
+        return new Response(SITE_CLIENT, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" } });
+      }
       if (url.pathname === PIN_ROUTE) return pin(req);
       try {
         config = loadConfig(options.cwd);
@@ -209,6 +242,14 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
       };
       try {
         if (url.pathname === "/") return page(renderIndexPage(pageOptions));
+        if (url.pathname.startsWith(SEARCH_ROUTE) && url.pathname.endsWith(".js")) {
+          const name = decodeURIComponent(url.pathname.slice(SEARCH_ROUTE.length, -".js".length));
+          const collection = config.collections.find((c) => c.name === name);
+          if (!collection) return new Response(`No Collection "${name}"`, { status: 404 });
+          return new Response(serveSearch(collection, registry), {
+            headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" },
+          });
+        }
         if (url.pathname === GALLERY_ROUTE) {
           const pinFiles = { global: configFileForScope(options.cwd, "global"), project: configFileForScope(options.cwd, "project") };
           await Promise.all(
@@ -236,7 +277,9 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
         }
         if (file.toLowerCase().endsWith(".md")) {
           await prepareDoc(readFileSync(file, "utf8"), { registry, docPath: file, diagrams: config.diagrams });
-          return page(renderDocPage({ path: file, collection: collection.name }, pageOptions));
+          // Collection Docs get the site layout of their built site; the query keeps the preview Theme and Mode on its links.
+          const site = serveSite(collection, { rel: rel.split(sep).join("/"), path: file }, pageOptions, url.search);
+          return page(renderDocPage({ path: file, collection: collection.name }, pageOptions, site));
         }
         return new Response(Bun.file(file));
       } catch (err) {
@@ -252,6 +295,7 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
       clearInterval(keepalive);
       clearInterval(retry);
       clearTimeout(pending);
+      componentWatcher.close();
       for (const w of watchers) w.close();
       for (const c of clients) {
         try {

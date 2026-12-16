@@ -61,7 +61,7 @@ ${items}`;
     mode: preview?.mode,
     themes: preview?.themes ?? listThemes(),
     // The switcher is the point of the Gallery, so it shows even when `chrome.toggles` is off.
-    chrome: { header: false, toc: { enabled: false, minHeadings: 0 }, toggles: true, textWidth: config.chrome.textWidth, mode: config.chrome.mode, credit: false },
+    chrome: { header: false, toc: { enabled: false, minHeadings: 0 }, toggles: true, textWidth: config.chrome.textWidth, mode: config.chrome.mode, themes: [], credit: false },
     registry,
     used,
     problems: diagnostics.length > 0 ? { file: "gallery", diagnostics } : undefined,

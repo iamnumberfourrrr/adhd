@@ -77,17 +77,28 @@ function contrast(a: string, b: string): number {
 
 /** The text/background pairs every starter Theme must keep at WCAG AA. */
 const TEXT_PAIRS: [fg: string, bg: string][] = [
-  ...["color-text", "color-text-muted", "color-link"].flatMap((fg) =>
+  ...["color-text", "color-heading", "color-text-muted", "color-link"].flatMap((fg) =>
     ["color-bg", "color-surface"].map((bg): [string, string] => [fg, bg]),
   ),
-  // Subtle text is still text (file-tree notes, dates, line numbers, the TOC title), on pages and on code.
-  ...["color-bg", "color-surface", "color-surface-sunken"].map((bg): [string, string] => ["color-text-subtle", bg]),
+  // Subtle text is still text (file-tree notes, dates, line numbers, the TOC title), on pages, on code and on marked and diff lines.
+  ...["color-bg", "color-surface", "color-surface-sunken", "color-accent-soft", "status-success-soft", "status-danger-soft"].map(
+    (bg): [string, string] => ["color-text-subtle", bg],
+  ),
   ["color-accent-fg", "color-accent"],
   // Components use the accent as text too (TL;DR and decision labels, card titles, tabs, summaries).
   ...["color-bg", "color-surface", "color-accent-soft"].map((bg): [string, string] => ["color-accent", bg]),
 ];
 
 const SYNTAX_TOKENS = MODED_TOKENS.filter((t) => t.startsWith("syntax-"));
+/** Backgrounds code text sits on: code blocks, highlighted lines (`is-marked`, diff hunks) and added and removed diff lines. */
+const SYNTAX_BACKGROUNDS = [
+  "color-bg",
+  "color-surface",
+  "color-surface-sunken",
+  "color-accent-soft",
+  "status-success-soft",
+  "status-danger-soft",
+];
 const CHART_TOKENS = MODED_TOKENS.filter((t) => t.startsWith("chart-"));
 
 test("finds the designed Themes", () => {
@@ -104,6 +115,18 @@ function expectTextPairs(theme: ThemeFile, mode: Mode): void {
 
 // base (and familiar, which is base) has system font stacks and no `extends`, so it sits outside the designed-Theme suite.
 test.each(MODES)("base meets WCAG AA for text pairs in %s", (mode) => expectTextPairs(loadTheme("base"), mode));
+
+function expectSyntaxContrast(theme: ThemeFile, mode: Mode): void {
+  const v = resolveMode(theme, mode);
+  for (const token of SYNTAX_TOKENS) {
+    for (const bg of SYNTAX_BACKGROUNDS) {
+      const ratio = contrast(v[token]!, v[bg]!);
+      expect({ token, bg, ok: ratio >= AA, ratio }).toMatchObject({ token, bg, ok: true });
+    }
+  }
+}
+
+test.each(MODES)("base keeps syntax Tokens legible on code backgrounds in %s", (mode) => expectSyntaxContrast(loadTheme("base"), mode));
 
 describe.each(DESIGNED_THEMES)("designed Theme %s", (name) => {
   const theme = loadTheme(name);
@@ -145,13 +168,8 @@ describe.each(DESIGNED_THEMES)("designed Theme %s", (name) => {
   }
 
   test.each(MODES)("keeps syntax Tokens legible and distinct in %s", (mode) => {
+    expectSyntaxContrast(theme, mode);
     const v = resolveMode(theme, mode);
-    for (const token of SYNTAX_TOKENS) {
-      for (const bg of ["color-bg", "color-surface", "color-surface-sunken"]) {
-        const ratio = contrast(v[token]!, v[bg]!);
-        expect({ token, bg, ok: ratio >= AA, ratio }).toMatchObject({ token, bg, ok: true });
-      }
-    }
     const colors = SYNTAX_TOKENS.map((t) => v[t]!.toLowerCase());
     expect(new Set(colors).size).toBe(colors.length);
   });

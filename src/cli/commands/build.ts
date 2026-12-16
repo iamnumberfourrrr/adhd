@@ -2,8 +2,9 @@ import { existsSync, statSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { BuildError, type BuildResult, buildCollections, buildDoc } from "../../build/index.ts";
+import { buildVersions, LATEST } from "../../build/versions.ts";
 import { loadComponents } from "../../component.ts";
-import { loadConfig } from "../../config.ts";
+import { type Collection, loadConfig } from "../../config.ts";
 import { formatDiagnostic } from "../../diagnostics.ts";
 import { defineCommand, UsageError } from "../command.ts";
 
@@ -29,31 +30,38 @@ export function report(result: BuildResult, what: string): number {
 export default defineCommand({
   summary: "Build a Doc into one self-contained .html, or Collections into static sites; fails on check errors.",
   usage:
-    "adhd build [<doc.md> | <collection>] [--out <path>]   (a Doc: --out is the .html file; a Collection, or every Collection but scratch when omitted: the site goes to <out>/<collection>/, default build.out = ./dist/adhd)",
+    "adhd build [<doc.md> | <collection>] [--out <path>] [--versions]   (a Doc: --out is the .html file; a Collection, or every Collection but scratch when omitted: the site goes to <out>/<collection>/, default build.out = ./dist/adhd; --versions builds the working tree and every git tag into <out>/<collection>/<version>/)",
   async run(args) {
-    const { values, positionals } = parseArgs({ args, options: { out: { type: "string" } }, allowPositionals: true, strict: true });
+    const { values, positionals } = parseArgs({ args, options: { out: { type: "string" }, versions: { type: "boolean" } }, allowPositionals: true, strict: true });
     if (positionals.length > 1) throw new UsageError("give one Doc or Collection");
     const config = loadConfig(process.cwd());
     const out = values.out === undefined ? undefined : resolve(values.out);
     const target = positionals[0];
     const registry = await loadComponents();
+    /** Build Collections as sites, or with `--versions` one versioned site per Collection, stopping at the first that fails. */
+    const sites = async (collections: Collection[], base: string): Promise<number> => {
+      if (!values.versions) {
+        return report(await buildCollections(collections, base, config, registry), collections.map((c) => shown(join(base, c.name, "index.html"))).join(", "));
+      }
+      for (const c of collections) {
+        const result = await buildVersions(c, base, config, registry, (line) => console.error(`adhd build: ${line}`));
+        const code = report(result, shown(join(base, c.name, LATEST, "index.html")));
+        if (code !== 0) return code;
+      }
+      return 0;
+    };
     try {
       if (target === undefined) {
         const collections = config.collections.filter((c) => c.name !== "scratch" && existsSync(c.path));
         if (collections.length === 0) throw new UsageError("no Collection folders to build (scratch is never built in bulk)");
-        const base = out ?? config.build.out;
-        const result = await buildCollections(collections, base, config, registry);
-        return report(result, `${collections.map((c) => shown(join(base, c.name, "index.html"))).join(", ")}`);
+        return await sites(collections, out ?? config.build.out);
       }
       const named = config.collections.find((c) => c.name === target);
       const path = resolve(target);
       const byPath = existsSync(path) ? config.collections.find((c) => resolve(c.path) === path) : undefined;
       const collection = named ?? byPath;
-      if (collection) {
-        const base = out ?? config.build.out;
-        const result = await buildCollections([collection], base, config, registry);
-        return report(result, shown(join(base, collection.name, "index.html")));
-      }
+      if (collection) return await sites([collection], out ?? config.build.out);
+      if (values.versions) throw new UsageError("--versions builds Collections, not a single Doc");
       if (!existsSync(path) || !statSync(path).isFile() || !path.toLowerCase().endsWith(".md")) {
         throw new UsageError(
           `"${target}" is neither a Doc (.md file) nor a Collection (${config.collections.map((c) => c.name).join(", ")})`,

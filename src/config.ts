@@ -23,6 +23,8 @@ export const ChromeInput = z
     mode: z.enum(["auto", "light", "dark"]).optional(),
     /** A small "Made with adhd" footer on built pages (`adhd build`; never in `serve`). */
     credit: z.boolean().optional(),
+    /** Themes a single-file build (`adhd build <doc.md>`) offers in a Theme menu; empty (the default) shows none. */
+    themes: z.array(z.string().min(1)).optional(),
   })
   .strict();
 export type ChromeInput = z.infer<typeof ChromeInput>;
@@ -45,6 +47,10 @@ export const ConfigFile = z
     collections: z.array(CollectionInput).optional(),
     serve: z.object({ port: z.number().int().min(0).max(65535).optional() }).strict().optional(),
     build: z.object({ out: z.string().min(1).optional() }).strict().optional(),
+    site: z
+      .object({ editUrl: z.string().includes("{path}", { message: "must contain {path}" }).optional() })
+      .strict()
+      .optional(),
   })
   .strict();
 export type ConfigFile = z.infer<typeof ConfigFile>;
@@ -56,6 +62,7 @@ export interface ChromeConfig {
   textWidth: "measure" | "wide";
   mode: "auto" | "light" | "dark";
   credit: boolean;
+  themes: string[];
 }
 
 export interface Collection {
@@ -74,6 +81,8 @@ export interface Config {
   serve: { port: number };
   /** `build.out`: absolute output folder of `adhd build` (relative values resolve against the project root). */
   build: { out: string };
+  /** `site.editUrl`: the "Edit this page" link of site Pages, `{path}` being the Doc's path from the project root. */
+  site: { editUrl?: string };
   project: { root: string; name: string };
   /** Config files that were read, lowest precedence first. */
   files: string[];
@@ -125,6 +134,7 @@ export function applyChrome(base: ChromeConfig, input: ChromeInput | undefined):
     textWidth: input.textWidth ?? base.textWidth,
     mode: input.mode ?? base.mode,
     credit: input.credit ?? base.credit,
+    themes: input.themes ?? base.themes,
   };
 }
 
@@ -145,6 +155,7 @@ function mergeLayer(config: Config, layer: ConfigFile, baseDir: string): Config 
     collections,
     serve: { port: layer.serve?.port ?? config.serve.port },
     build: { out: layer.build?.out ? resolveConfigPath(layer.build.out, config.project.root) : config.build.out },
+    site: { editUrl: layer.site?.editUrl ?? config.site.editUrl },
   };
 }
 
@@ -154,7 +165,7 @@ export function defaultConfig(cwd: string): Config {
   return {
     theme: "familiar",
     themeDirs: [],
-    chrome: { header: true, toc: { enabled: true, minHeadings: 3 }, toggles: true, textWidth: "measure", mode: "auto", credit: true },
+    chrome: { header: true, toc: { enabled: true, minHeadings: 3 }, toggles: true, textWidth: "measure", mode: "auto", themes: [], credit: true },
     diagrams: "sketch",
     collections: [
       { name: "project", path: join(root, "docs") },
@@ -162,6 +173,7 @@ export function defaultConfig(cwd: string): Config {
     ],
     serve: { port: 4321 },
     build: { out: join(root, "dist", "adhd") },
+    site: {},
     project: { root, name },
     files: [],
   };

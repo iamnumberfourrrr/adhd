@@ -12,6 +12,7 @@ export const MODED_TOKENS = [
   "color-border",
   "color-border-strong",
   "color-text",
+  "color-heading",
   "color-text-muted",
   "color-text-subtle",
   "color-accent",

@@ -93,7 +93,20 @@ export function loadComponents(dir: string = COMPONENTS_DIR): Promise<Registry> 
   return pending;
 }
 
-async function discover(dir: string): Promise<Registry> {
+let reloads = 0;
+
+/**
+ * Discover the Components in `dir` again, re-importing every `index.ts` so edits take effect (modules those import
+ * stay cached), and make the result what `loadComponents(dir)` returns. Rejects, keeping the previous registry, when
+ * a Component is invalid.
+ */
+export async function reloadComponents(dir: string = COMPONENTS_DIR): Promise<Registry> {
+  const registry = await discover(dir, `?v=${++reloads}`);
+  cache.set(dir, Promise.resolve(registry));
+  return registry;
+}
+
+async function discover(dir: string, query = ""): Promise<Registry> {
   const registry: Registry = new Map();
   const names = readdirSync(dir)
     .filter((n) => statSync(join(dir, n)).isDirectory() && existsSync(join(dir, n, "index.ts")))
@@ -101,7 +114,7 @@ async function discover(dir: string): Promise<Registry> {
   for (const name of names) {
     const folder = join(dir, name);
     // Discovery by folder: the module set is only known at runtime, so a static import cannot work.
-    const mod = (await import(join(folder, "index.ts"))) as { default?: ComponentDefinition };
+    const mod = (await import(join(folder, "index.ts") + query)) as { default?: ComponentDefinition };
     const def = mod.default;
     if (!def || typeof def.render !== "function") {
       throw new Error(`${folder}/index.ts must default-export defineComponent(...)`);

@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { buildCollections, buildDoc } from "../src/build/index.ts";
 import { weightRanges } from "../src/build/fonts.ts";
+import { buildVersions } from "../src/build/versions.ts";
 import { loadComponents } from "../src/component.ts";
 import { loadConfig } from "../src/config.ts";
 import { renderDocPage, renderIndexPage } from "../src/pages.ts";
@@ -113,6 +114,23 @@ describe("adhd build <doc>", () => {
     expect(html).not.toContain('data-toggle="theme"');
     expect(html).not.toContain("EventSource");
     expect(html).not.toContain('role="alert"');
+    expect(html).not.toContain('data-toggle="doc-theme"');
+  });
+
+  test("chrome.themes adds a Theme menu: every listed Theme's Tokens inline, fonts only for the Doc's own", async () => {
+    const doc = write("docs/notes.md", "---\nchrome:\n  themes: [swiss, terminal]\n---\n# Notes\n\nBody.\n");
+    const out = join(dir, "notes.html");
+    expect((await buildDoc(doc, out, loadConfig(project), registry)).ok).toBe(true);
+    const html = readFileSync(out, "utf8");
+    expect([...html.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1])).toEqual(["paper", "swiss", "terminal"]);
+    for (const name of ["paper", "swiss", "terminal"]) expect(html).toContain(`:root[data-theme="${name}"] {`);
+    const families = new Set([...html.matchAll(/@font-face \{ font-family: "([^"]+)"/g)].map((m) => m[1]));
+    expect(families).toEqual(new Set(themeFontFiles(loadTheme("paper")).map((f) => f.family)));
+
+    write("docs/notes.md", "---\nchrome:\n  themes: [no-such-theme]\n---\n# Notes\n");
+    const failed = await buildDoc(doc, join(dir, "bad.html"), loadConfig(project), registry);
+    expect(failed.ok).toBe(false);
+    expect(existsSync(join(dir, "bad.html"))).toBe(false);
   });
 });
 
@@ -171,17 +189,28 @@ describe("adhd build <collection>", () => {
         expect(existsSync(target), `${file} → ${ref}`).toBe(true);
       }
     }
-    // Shared assets: base styles, the Theme, used Components only, the interactive one's script, subset fonts.
-    expect(existsSync(join(site, "assets/shared.css"))).toBe(true);
-    expect(existsSync(join(site, "assets/themes/paper.css"))).toBe(true);
-    expect(existsSync(join(site, "assets/components/tabs/client.js"))).toBe(true);
-    expect(existsSync(join(site, "assets/components/command/client.js"))).toBe(true);
-    expect(existsSync(join(site, "assets/components/compare/style.css"))).toBe(false);
-    expect([...new Bun.Glob("assets/fonts/**/*.woff2").scanSync(site)].length).toBeGreaterThanOrEqual(2);
+    // Shared assets: base styles, the Theme, one stylesheet of the used Components only, the interactive ones'
+    // scripts, subset fonts. Each is named by a hash of its content, so a host can cache it for good.
+    const assets = [...new Bun.Glob("assets/**/*").scanSync(site)].sort();
+    for (const asset of assets) {
+      const hash = asset.match(/\.([0-9a-f]{8})\.\w+$/)?.[1];
+      expect(hash, asset).toBe(new Bun.CryptoHasher("sha256").update(readFileSync(join(site, asset))).digest("hex").slice(0, 8));
+    }
+    const named = (pattern: string) => assets.filter((a) => new RegExp(`^assets/${pattern}\\.[0-9a-f]{8}\\.\\w+$`).test(a));
+    for (const name of ["shared", "site", "search", "themes/paper", "components/tabs", "components/command"]) expect(named(name), name).toHaveLength(1);
+    expect(named("components")).toHaveLength(1);
+    const componentCss = readFileSync(join(site, named("components")[0]!), "utf8");
+    expect(componentCss).toContain(registry.get("tabs")!.style);
+    expect(componentCss).not.toContain(registry.get("compare")!.style);
+    expect(assets.filter((a) => a.endsWith(".woff2")).length).toBeGreaterThanOrEqual(2);
     const team = readFileSync(join(site, "sub/team.html"), "utf8");
-    expect(team).toContain('href="../assets/themes/paper.css"');
-    expect(team).toContain('src="../assets/components/command/client.js"');
-    expect(team).not.toContain("tabs/client.js");
+    expect(team).toContain(`href="../${named("themes/paper")[0]}"`);
+    expect(team).toContain(`src="../${named("components/command")[0]}"`);
+    expect(team).not.toContain("components/tabs.");
+    // Site pages share keyboard scrolling and the Mode toggle through the site script instead of inlining them.
+    expect(team).not.toContain("overflowX");
+    expect(team).not.toContain("prefers-color-scheme");
+    expect(readFileSync(join(site, named("site")[0]!), "utf8")).toContain("overflowX");
   });
 
   test("site chrome: ordered sidebar with folder sections, previous/next, every Theme, search over the pages", async () => {
@@ -207,9 +236,53 @@ describe("adhd build <collection>", () => {
     expect(themes.map((t) => t[1])).not.toContain("base");
     for (const t of themes) expect(existsSync(join(site, t[2]!)), t[2]).toBe(true);
     // Search covers every page's title, headings and text.
-    const search = readFileSync(join(site, "assets/search.js"), "utf8");
+    const search = readFileSync(join(site, [...new Bun.Glob("assets/search.*.js").scanSync(site)][0]!), "utf8");
     for (const text of ["Zeta first", "on-call rota", '["Who","who"]']) expect(search).toContain(text);
   });
+
+  test("site.editUrl adds an Edit this page link with the Doc's path from the project root", async () => {
+    write(".adhd.yaml", "theme: paper\nsite: { editUrl: 'https://git.example/edit/main/{path}' }\n");
+    write("docs/sub/team.md", "# Team\n");
+    const config = loadConfig(project);
+    const out = join(dir, "site");
+    expect((await buildCollections(config.collections.filter((c) => c.name === "project"), out, config, registry)).ok).toBe(true);
+    expect(readFileSync(join(out, "project/sub/team.html"), "utf8")).toContain('<a href="https://git.example/edit/main/docs/sub/team.md">Edit this page</a>');
+    expect(readFileSync(join(out, "project/index.html"), "utf8")).not.toContain("Edit this page");
+  });
+
+  test("versions: the working tree as latest and each passing git tag in its own folder, with a version menu", async () => {
+    rmSync(join(project, ".git"), { recursive: true });
+    const git = (...args: string[]) => {
+      const r = Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: project, stderr: "pipe" });
+      if (!r.success) throw new Error(r.stderr.toString());
+    };
+    git("init", "-q");
+    write("docs/old.md", "# Old\n");
+    git("add", "-A");
+    git("commit", "-qm", "one");
+    git("tag", "v1.0");
+    write("docs/broken.md", "# Broken\n\n<x-sparkle>x</x-sparkle>\n");
+    git("add", "-A");
+    git("commit", "-qm", "two");
+    git("tag", "v1.1");
+    rmSync(join(project, "docs/broken.md"));
+    write("docs/new.md", "# New\n");
+    const config = loadConfig(project);
+    const out = join(dir, "site");
+    const warnings: string[] = [];
+    const result = await buildVersions(config.collections.find((c) => c.name === "project")!, out, config, registry, (w) => warnings.push(w));
+    expect(result.ok).toBe(true);
+    expect(warnings).toEqual(["skipped tag v1.1: 1 check error(s) in 1 Doc(s)"]);
+    const site = join(out, "project");
+    expect(existsSync(join(site, "latest/new.html"))).toBe(true);
+    expect(existsSync(join(site, "v1.0/old.html"))).toBe(true);
+    expect(existsSync(join(site, "v1.0/new.html"))).toBe(false);
+    expect(existsSync(join(site, "v1.1"))).toBe(false);
+    expect(readFileSync(join(site, "index.html"), "utf8")).toContain('url=latest/index.html"');
+    const menu = [...readFileSync(join(site, "v1.0/old.html"), "utf8").matchAll(/<option value="([^"]+)"( selected)?>([^<]+)<\/option>/g)];
+    expect(menu.filter((m) => m[1]!.endsWith("/index.html")).map((m) => `${m[2] ? "*" : ""}${m[3]}`)).toEqual(["latest", "*v1.0"]);
+    for (const m of menu.filter((m) => m[1]!.endsWith("/index.html"))) expect(existsSync(resolve(site, "v1.0", m[1]!))).toBe(true);
+  }, 60_000);
 
   test("variable fonts keep only the weights the Theme can ask for: body, headings and bold", () => {
     const paper = loadTheme("paper");

@@ -101,6 +101,7 @@ modes:
     color-border: slate-300
     color-border-strong: slate-500
     color-text: slate-950
+    color-heading: slate-950
     color-text-muted: slate-700
     color-text-subtle: slate-600
     color-accent: blue-700
@@ -141,6 +142,7 @@ modes:
     color-border: coal-700
     color-border-strong: coal-400
     color-text: mist-100
+    color-heading: mist-100
     color-text-muted: mist-200
     color-text-subtle: mist-300
     color-accent: blue-400

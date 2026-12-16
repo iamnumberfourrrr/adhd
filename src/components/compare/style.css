@@ -1,5 +1,5 @@
 .x-compare { margin: var(--space-5) 0; }
-.x-compare-scroll { overflow-x: auto; max-width: 100%; }
+.x-compare-scroll { position: relative; overflow-x: auto; max-width: 100%; }
 .x-compare .x-compare-scroll table { display: table; width: 100%; margin: 0; border-collapse: collapse; font-size: var(--text-sm); }
 .x-compare caption {
   caption-side: top;
