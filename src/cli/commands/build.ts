@@ -12,7 +12,7 @@ const shown = (path: string) => {
   return rel === "" || rel.startsWith("..") ? path : rel;
 };
 
-function report(result: BuildResult, what: string): number {
+export function report(result: BuildResult, what: string): number {
   if (!result.ok) {
     let errors = 0;
     for (const p of result.problems) {

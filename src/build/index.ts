@@ -18,7 +18,7 @@ import { glyphText, subsetFonts, weightRanges } from "./fonts.ts";
 import { dataUrl, rewriteRefs } from "./refs.ts";
 
 /** Marks a folder `adhd build` wrote, so a rebuild may replace it. */
-const MARKER = ".adhd-build";
+export const MARKER = ".adhd-build";
 
 export interface BuildProblems {
   /** Absolute path of the Doc (or `config` for Theme problems in the index). */

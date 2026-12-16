@@ -8,7 +8,7 @@ status: stable
 # CLI reference
 
 <x-tldr>
-`adhd` has seven commands: `serve`, `check`, `build`, `promote`, `prune`, `components` and `skill`. Run `adhd <command> --help` for the summary and usage, and read on for the details below.
+`adhd` has eight commands: `serve`, `check`, `build`, `publish`, `promote`, `prune`, `components` and `skill`. Run `adhd <command> --help` for the summary and usage, and read on for the details below.
 </x-tldr>
 
 <x-callout kind="note" title="Exit codes">
@@ -113,6 +113,38 @@ adhd build: /tmp/hello.html
 
 On success it prints `adhd build: <path>` to stderr and exits `0`.
 
+## publish
+
+Builds a Collection or one Doc, then puts it at a link. Without `--yes` it only prints what it would do.
+
+<x-command>
+$ adhd publish [<collection> | <doc.md>] [--remote <name>] [--yes | -y]
+</x-command>
+
+| Argument or flag | Default | Meaning |
+| --- | --- | --- |
+| `<collection>` | `project` | Builds the site into `<build.out>/<collection>/` and publishes it on GitHub Pages. A Collection can be named or given as its folder. |
+| `<doc.md>` | none | Builds the Doc into `<build.out>/<name>.html` and uploads it as a secret gist. |
+| `--remote <name>` | `origin` | The git remote of the GitHub repository a site is published to. |
+| `--yes`, `-y` | off | Do it. Without this flag nothing is built, pushed or created. |
+
+A site goes to the `gh-pages` branch of the remote's repository. adhd checks the branch out into a temporary folder, replaces its whole content with the built site plus an empty `.nojekyll` file, commits on top of the branch's history and pushes with plain `git push`. It never force-pushes. When the branch already holds the same site, nothing is pushed. If the GitHub CLI (`gh`) is installed, adhd then turns on GitHub Pages for the repository from that branch when it is off. Without `gh`, turn it on once in the repository's Settings, under Pages. The link is `https://<owner>.github.io/<repo>/`, or `https://<owner>.github.io/` for a repository named `<owner>.github.io`.
+
+A Doc goes to a secret gist through `gh gist create`, so it needs `gh`, logged in with `gh auth login`. A secret gist is unlisted, but anyone with the link can open it. GitHub shows a gist's HTML as source, so adhd also prints a `https://gistpreview.github.io/?<id>` link, a third-party viewer that renders the page.
+
+The dry run prints the numbered steps and the link to stdout:
+
+<x-command>
+$ adhd publish
+adhd publish: dry run, nothing done. With --yes it would:
+  1. Build the project Collection into dist/adhd/project/
+  2. Commit dist/adhd/project/ as the whole content of branch gh-pages of git@github.com:acme/widgets.git, on top of that branch's history if it exists, and push it: git push git@github.com:acme/widgets.git HEAD:gh-pages
+  3. Turn on GitHub Pages for acme/widgets from branch gh-pages if it is off: gh api -X POST repos/acme/widgets/pages -f source[branch]=gh-pages -f source[path]=/
+Link: https://acme.github.io/widgets/ (GitHub takes a minute or so to update it)
+</x-command>
+
+With `--yes` each step prints to stderr as it starts, and the link prints to stdout. A build with `check` errors stops before anything is pushed, prints the errors as `adhd build` does, and exits `1`. Publishing a site from a folder with no such remote, or a remote that is not on GitHub, prints the reason and exits `1`. A failed `git` or `gh` command prints its error and exits `1`. A target that is neither a Doc nor a Collection exits `2`.
+
 ## promote
 
 Moves a Doc into another Collection.
@@ -187,4 +219,5 @@ It prints `Wrote <path>` after writing the file. With `--stdout` it writes the s
 ## Related
 
 - [Getting started](getting-started.md) walks through these commands in order.
-- [Configuration](config.md) lists the keys that `serve`, `build` and `prune` read.
+- [Configuration](config.md) lists the keys that `serve`, `build`, `publish` and `prune` read.
+- [GitHub Action](github-action.md) builds the docs on every pull request.
