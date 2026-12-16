@@ -39,7 +39,12 @@ function cookieTheme(req: Request): string | undefined {
   for (const part of (req.headers.get("cookie") ?? "").split(";")) {
     const [key, value = ""] = part.trim().split("=");
     if (key !== THEME_COOKIE) continue;
-    const name = decodeURIComponent(value);
+    let name: string;
+    try {
+      name = decodeURIComponent(value);
+    } catch {
+      return undefined; // a malformed escape, e.g. a hand-edited cookie
+    }
     return listThemes().includes(name) ? name : undefined;
   }
   return undefined;

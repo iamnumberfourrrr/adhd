@@ -108,6 +108,9 @@ describe("Theme switcher", () => {
     const fallback = (await get("/project/plain.md")).text.match(/data-theme="([^"]+)"/)![1];
     expect(unknown).toContain(`data-theme="${fallback}"`);
     expect(unknown).not.toContain('class="adhd-error adhd-problems"');
+    const malformed = await get("/project/plain.md", { cookie: "adhd-theme=%E0%A4%A" });
+    expect(malformed.status).toBe(200);
+    expect(malformed.text).toContain(`data-theme="${fallback}"`);
   });
 });
 
