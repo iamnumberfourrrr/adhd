@@ -66,6 +66,9 @@ Each box is a folder or file under `src/`. The `uses` links follow real imports.
 - Renders Mermaid source to SVG in-process, with no browser ([ADR 0004](adr/0004-sketch-diagrams-without-excalidraw.md))
 - `lint.ts` rejects color and Mermaid theme settings in diagram source
 - `colors.ts` rewrites every color to a `var(--…)` Token, so one SVG serves every Theme and Mode
+- `sketch.ts` sketches, with roughjs, the shapes the hand-drawn plugin leaves plain: boxes, lines, circles and paths such as pie slices, radar curves, axes, gitGraph branches and C4 and architecture edges. It then writes every sketched path in relative commands at a tenth of a pixel, which makes a sketch SVG a quarter to a third smaller and looks the same
+- Some parts stay plain under `sketch`: arrowheads, markers and axis ticks under 16 px, so they stay crisp; icon glyphs (architecture icons); shapes drawn with a fill and no outline, such as timeline boxes, quadrant and Gantt bands and sankey links; and all text, which is set in Excalifont
+- `notes.ts` widens a sequence note over two or more participants to fit its text. Mermaid sizes that kind of note by the space between the participants, so long text would run out of the box. Frames around the note (`loop`, `alt`, …) widen with it
 - Caches in memory and on disk
 </x-service>
 <x-service name="Highlight" kind="module" tech="Shiki 4" uses="Theme (the syntax Token names)">

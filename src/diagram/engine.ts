@@ -12,6 +12,7 @@ import { handDrawn } from "@mermaid-js/plugin-hand-drawn";
 import { createMermaid, type Mermaid } from "mermaid";
 import { BUNDLED_FONTS } from "../theme/fonts.ts";
 import { CONFIG_SENTINELS, PALETTE_SENTINELS } from "./colors.ts";
+import { fitNotes } from "./notes.ts";
 
 export type Look = "sketch" | "mermaid";
 
@@ -61,7 +62,8 @@ async function create(): Promise<Record<Look, Mermaid>> {
   const tables = await fontTables();
   const make = async (look: Look): Promise<Mermaid> => {
     const m = createMermaid();
-    if (look === "sketch") await m.registerExternalDiagrams([handDrawn]);
+    // Every look fits sequence notes to their text; sketch also draws hand-drawn.
+    await m.registerExternalDiagrams(look === "sketch" ? [handDrawn, fitNotes] : [fitNotes]);
     m.initialize({
       theme: "base",
       deterministic: true,
