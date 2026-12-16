@@ -39,7 +39,9 @@ It binds `127.0.0.1` and prints `adhd serve: http://localhost:<port>/` to stdout
 | `POST /__adhd/pin` | Body `{theme, scope}`, where `scope` is `global` or `project`. Writes `theme:` into that scope's config file, keeping other keys and comments, and returns `{file}`. |
 | `/__adhd/events` | Server-sent events that drive live reload. |
 
-It watches every Collection recursively, the `themes/` folder and the config folders. A Collection that does not exist yet is retried every 2 seconds. The scratch folder is created when it lies under `ADHD_HOME`.
+It watches every Collection recursively, the `themes/` folder, the config folders and `src/components/`. A Collection that does not exist yet is retried every 2 seconds. The scratch folder is created when it lies under `ADHD_HOME`.
+
+A new Component folder, or an edit to a Component's `index.ts`, `style.css` or `client.js`, reloads the Components and the open Pages without a restart. Modules that `index.ts` imports are not re-read; restart `serve` after changing those. While a Component is invalid (half written, say), `serve` logs the problem to stderr and keeps the Components it had.
 
 <x-command>
 $ adhd serve --port 0

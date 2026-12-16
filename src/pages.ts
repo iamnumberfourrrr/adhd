@@ -75,6 +75,7 @@ export function docPage(entry: { path: string; collection?: string }, options: P
   const content = (effective.chrome.header ? "" : (doc.titleHtml ?? "")) + doc.html;
   const input: PageInput = {
     title: doc.title ?? entry.path.split("/").pop()!.replace(/\.md$/i, ""),
+    heading: doc.heading,
     content,
     themeName: theme.name,
     themeCss: themeStylesheet(theme),

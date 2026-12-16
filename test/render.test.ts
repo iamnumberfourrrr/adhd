@@ -39,6 +39,14 @@ describe("Doc rendering", () => {
     expect(doc.html).not.toContain("<pre>");
   });
 
+  test("a frontmatter title that differs from the leading h1 names the Doc; the h1 is still lifted as the displayed title", () => {
+    const doc = render("---\ntitle: Short name\n---\n# The Long Displayed Title\n\nIntro.");
+    expect(doc.title).toBe("Short name");
+    expect(doc.heading).toBe("The Long Displayed Title");
+    expect(doc.titleHtml).toContain("The Long Displayed Title");
+    expect(doc.html).not.toContain("<h1");
+  });
+
   test("lifts a leading h1 into the title and collects headings for the TOC", () => {
     const doc = render("# My Doc\n\nIntro text.\n\n## A\n\n### B\n\n#### C\n\n## A");
     expect(doc.title).toBe("My Doc");
