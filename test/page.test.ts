@@ -58,7 +58,7 @@ test("a used Component's client.js is inlined once", () => {
     content: "",
     themeName: "familiar",
     themeCss: "",
-    chrome: { header: true, toc: { enabled: true, minHeadings: 3 }, toggles: false, textWidth: "measure", mode: "auto", themes: [] },
+    chrome: { header: true, toc: { enabled: true, minHeadings: 3 }, toggles: false, textWidth: "measure", mode: "auto", themes: [], credit: false },
     registry: fake,
     used: ["badge", "badge"],
     status: "draft",

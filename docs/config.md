@@ -20,9 +20,9 @@ Each setting takes the first value found in this order:
 3. **Global config**: `$ADHD_HOME/config.yaml`.
 4. **Defaults**: the values in the table below.
 
-Collections are the exception. They merge by name across layers: a layer that names an existing Collection overrides it, and a new name is appended.
+Collections are the exception. They merge by name across layers: a layer that names an existing Collection overrides it, and a new name is appended. `themeDirs` lists add up across layers too: the project's folders are searched before the global config's.
 
-A relative `collections.path` resolves against the folder of the config file that declares it. `~` expands to your home folder. A config error prints `<file>: <message>` and exits `1`.
+A relative `collections.path` or `themeDirs` entry resolves against the folder of the config file that declares it. `~` expands to your home folder. A config error prints `<file>: <message>` and exits `1`.
 
 <x-callout kind="note">
 Frontmatter overrides only `theme`, `chrome` and `diagrams`. Setting `serve`, `build`, `site` or `collections` in a Doc has no effect.
@@ -32,6 +32,7 @@ Frontmatter overrides only `theme`, `chrome` and `diagrams`. Setting `serve`, `b
 
 <x-schema title="Config keys (.adhd.yaml or $ADHD_HOME/config.yaml)">
 theme: string — Theme name. Default `familiar`. The bundled Themes are base, familiar, paper, swiss, terminal, lamplight, blueprint, broadsheet, riso and legible; your own go in `$ADHD_HOME/themes/`.
+themeDirs: list of strings — Shared Theme folders, such as a team's brand kit. They are searched after `$ADHD_HOME/themes/` and before the bundled Themes, in list order. Relative paths resolve against the config file's folder. Default empty.
 chrome: object — Chrome shown around a Page.
 chrome.header: boolean — Show the header with the title, Status and date. Default `true`.
 chrome.toc: boolean or object — Table of contents. `false` hides it; `true` or an object enables it.
@@ -40,6 +41,7 @@ chrome.toc.minHeadings: integer — Show the table of contents only with at leas
 chrome.toggles: boolean — Show the Mode toggle, and in `serve` the Theme switcher. Default `true`.
 chrome.textWidth: measure or wide — `measure` keeps text at the Theme's reading width, with figures, tables and code extending beside it. `wide` gives the text the full width (the measure plus 20rem), so everything shares one edge. Default `measure`.
 chrome.mode: auto, light or dark — The Mode a Page opens in. `auto` follows the reader's system setting; `light` or `dark` opens every reader in that Mode. A reader who flips the Mode toggle keeps their own choice. Default `auto`.
+chrome.credit: boolean — Show a small "Made with adhd" line at the end of every page `adhd build` writes, sites and single files alike. `adhd serve` never shows it. Default `true`.
 chrome.themes: list of strings — Theme names a single-file build (`adhd build <doc.md>`) offers in a Theme menu next to the Mode toggle, which shows even with `chrome.toggles` off. The Doc's own Theme is added first if the list leaves it out. Default empty: no menu. A name that is not a Theme fails the build. Built sites and `serve` ignore it; they have their own Theme menus.
 diagrams: sketch or mermaid — Renderer for diagrams. Default `sketch`.
 collections: list — Each item has `name` and `path`.

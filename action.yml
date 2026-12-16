@@ -1,0 +1,85 @@
+name: adhd docs
+description: Check and build adhd Docs (Markdown plus Components), then upload the built site as a workflow artifact.
+author: adhd
+branding:
+  icon: book-open
+  color: purple
+
+inputs:
+  working-directory:
+    description: Folder to run adhd in; its nearest .adhd.yaml and git root decide the Collections.
+    required: false
+    default: "."
+  target:
+    description: A Collection name or a Doc (.md) to build. Empty builds every Collection but scratch.
+    required: false
+    default: ""
+  out:
+    description: Build output, relative to working-directory. A folder for Collections, an .html file for a Doc.
+    required: false
+    default: dist/adhd
+  artifact-name:
+    description: Name of the uploaded artifact.
+    required: false
+    default: adhd-docs
+  retention-days:
+    description: Days GitHub keeps the artifact.
+    required: false
+    default: "7"
+  bun-version:
+    description: Bun version to install.
+    required: false
+    default: latest
+
+outputs:
+  out:
+    description: Absolute path of the build output.
+    value: ${{ steps.build.outputs.out }}
+  artifact-id:
+    description: ID of the uploaded artifact.
+    value: ${{ steps.upload.outputs.artifact-id }}
+  artifact-url:
+    description: Download page of the uploaded artifact.
+    value: ${{ steps.upload.outputs.artifact-url }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Bun
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: ${{ inputs.bun-version }}
+
+    - name: Install adhd
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: bun install --frozen-lockfile --production
+
+    - name: adhd check
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        ADHD_HOME: ${{ runner.temp }}/adhd-home
+      run: bun "$GITHUB_ACTION_PATH/src/cli/main.ts" check
+
+    - name: adhd build
+      id: build
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        ADHD_HOME: ${{ runner.temp }}/adhd-home
+        TARGET: ${{ inputs.target }}
+        OUT: ${{ inputs.out }}
+      run: |
+        bun "$GITHUB_ACTION_PATH/src/cli/main.ts" build ${TARGET:+"$TARGET"} --out "$OUT"
+        echo "out=$(realpath "$OUT")" >> "$GITHUB_OUTPUT"
+
+    - name: Upload the site
+      id: upload
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.build.outputs.out }}
+        retention-days: ${{ inputs.retention-days }}
+        if-no-files-found: error
+        include-hidden-files: false

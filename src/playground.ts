@@ -54,7 +54,7 @@ export async function renderPreview(
     themeCss: themeStylesheet(theme),
     fontCss: fontFaceCss(familyFontFiles(doc.fonts)),
     mode: options.mode,
-    chrome: { header: false, toc: { enabled: false, minHeadings: 0 }, toggles: false, textWidth: effective.chrome.textWidth, mode: effective.chrome.mode, themes: [] },
+    chrome: { header: false, toc: { enabled: false, minHeadings: 0 }, toggles: false, textWidth: effective.chrome.textWidth, mode: effective.chrome.mode, themes: [], credit: false },
     registry,
     used: doc.used,
   });
@@ -131,7 +131,7 @@ export async function renderPlaygroundPage(options: PageOptions, initial?: strin
     mode: preview?.mode,
     themes: preview?.themes ?? listThemes(),
     // Like the Gallery, the playground exists to compare Themes, so its switcher always shows.
-    chrome: { header: false, toc: { enabled: false, minHeadings: 0 }, toggles: true, textWidth: "measure", mode: "auto", themes: [] },
+    chrome: { header: false, toc: { enabled: false, minHeadings: 0 }, toggles: true, textWidth: "measure", mode: "auto", themes: [], credit: false },
     layout: "app",
     registry,
     used: [],

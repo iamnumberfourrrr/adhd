@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parseDocument, parse as parseYaml } from "yaml";
 import { z } from "zod";
-import { adhdHome, locateProject, projectName, resolveConfigPath } from "./paths.ts";
+import { adhdHome, locateProject, projectName, resolveConfigPath, setConfigThemeDirs } from "./paths.ts";
 
 export const PROJECT_CONFIG_FILE = ".adhd.yaml";
 export const GLOBAL_CONFIG_FILE = "config.yaml";
@@ -21,6 +21,8 @@ export const ChromeInput = z
     textWidth: z.enum(["measure", "wide"]).optional(),
     /** The Mode a Page opens in: `auto` follows the reader's system; a reader's own toggle choice still wins. */
     mode: z.enum(["auto", "light", "dark"]).optional(),
+    /** A small "Made with adhd" footer on built pages (`adhd build`; never in `serve`). */
+    credit: z.boolean().optional(),
     /** Themes a single-file build (`adhd build <doc.md>`) offers in a Theme menu; empty (the default) shows none. */
     themes: z.array(z.string().min(1)).optional(),
   })
@@ -39,6 +41,7 @@ const CollectionInput = z
 export const ConfigFile = z
   .object({
     theme: z.string().min(1).optional(),
+    themeDirs: z.array(z.string().min(1)).optional(),
     chrome: ChromeInput.optional(),
     diagrams: DiagramsSetting.optional(),
     collections: z.array(CollectionInput).optional(),
@@ -58,6 +61,7 @@ export interface ChromeConfig {
   toggles: boolean;
   textWidth: "measure" | "wide";
   mode: "auto" | "light" | "dark";
+  credit: boolean;
   themes: string[];
 }
 
@@ -69,6 +73,8 @@ export interface Collection {
 
 export interface Config {
   theme: string;
+  /** Absolute shared Theme folders, searched after `$ADHD_HOME/themes` and before the bundled Themes; the project's come first. */
+  themeDirs: string[];
   chrome: ChromeConfig;
   diagrams: z.infer<typeof DiagramsSetting>;
   collections: Collection[];
@@ -127,6 +133,7 @@ export function applyChrome(base: ChromeConfig, input: ChromeInput | undefined):
     toggles: input.toggles ?? base.toggles,
     textWidth: input.textWidth ?? base.textWidth,
     mode: input.mode ?? base.mode,
+    credit: input.credit ?? base.credit,
     themes: input.themes ?? base.themes,
   };
 }
@@ -142,6 +149,7 @@ function mergeLayer(config: Config, layer: ConfigFile, baseDir: string): Config 
   return {
     ...config,
     theme: layer.theme ?? config.theme,
+    themeDirs: [...new Set([...(layer.themeDirs ?? []).map((d) => resolveConfigPath(d, baseDir)), ...config.themeDirs])],
     chrome: applyChrome(config.chrome, layer.chrome),
     diagrams: layer.diagrams ?? config.diagrams,
     collections,
@@ -156,7 +164,8 @@ export function defaultConfig(cwd: string): Config {
   const name = projectName(root);
   return {
     theme: "familiar",
-    chrome: { header: true, toc: { enabled: true, minHeadings: 3 }, toggles: true, textWidth: "measure", mode: "auto", themes: [] },
+    themeDirs: [],
+    chrome: { header: true, toc: { enabled: true, minHeadings: 3 }, toggles: true, textWidth: "measure", mode: "auto", themes: [], credit: true },
     diagrams: "sketch",
     collections: [
       { name: "project", path: join(root, "docs") },
@@ -192,6 +201,7 @@ export function loadConfig(cwd: string = process.cwd()): Config {
     config = mergeLayer(config, readConfigFile(project), dirname(project));
     config.files.push(project);
   }
+  setConfigThemeDirs(config.themeDirs);
   return config;
 }
 
