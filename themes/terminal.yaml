@@ -97,6 +97,7 @@ modes:
     color-border: mint-300
     color-border-strong: mint-600
     color-text: moss-950
+    color-heading: moss-950
     color-text-muted: moss-700
     color-text-subtle: moss-600
     color-accent: green-800
@@ -137,6 +138,7 @@ modes:
     color-border: crt-800
     color-border-strong: crt-700
     color-text: phos-200
+    color-heading: phos-200
     color-text-muted: phos-400
     color-text-subtle: phos-450
     color-accent: phos-500

@@ -58,11 +58,11 @@ Values can name a primitive, as `plum-600` does above, or be a literal CSS value
 
 ## The Tokens
 
-Every Theme must set the full Token list, either itself or through `extends`. There are 65 Tokens in two groups: 26 shared Tokens that do not change between Modes, and 39 Mode Tokens that every Mode sets.
+Every Theme must set the full Token list, either itself or through `extends`. There are 66 Tokens in two groups: 26 shared Tokens that do not change between Modes, and 40 Mode Tokens that every Mode sets.
 
 | Group | Tokens | Scope |
 | --- | --- | --- |
-| Color | `color-bg`, `color-surface`, `color-surface-raised`, `color-surface-sunken`, `color-border`, `color-border-strong`, `color-text`, `color-text-muted`, `color-text-subtle`, `color-accent`, `color-accent-fg`, `color-accent-soft`, `color-link` | Mode |
+| Color | `color-bg`, `color-surface`, `color-surface-raised`, `color-surface-sunken`, `color-border`, `color-border-strong`, `color-text`, `color-heading`, `color-text-muted`, `color-text-subtle`, `color-accent`, `color-accent-fg`, `color-accent-soft`, `color-link` | Mode |
 | Status | `status-info`, `status-success`, `status-warning`, `status-danger` and their `-soft` variants | Mode |
 | Syntax | `syntax-keyword`, `syntax-string`, `syntax-number`, `syntax-comment`, `syntax-function`, `syntax-type`, `syntax-variable`, `syntax-constant`, `syntax-operator`, `syntax-punctuation` | Mode |
 | Chart | `chart-1` to `chart-6` | Mode |
@@ -93,7 +93,7 @@ adhd ships ten Themes. `base` is complete and every other Theme extends it; `fam
 | `riso` | A risograph zine: fluorescent pink and federal blue on cream, overprint charts | Space Grotesk headings, Inter body | 1rem, 1.6 | 66ch | 14px, 2px rules |
 | `legible` | Accessibility first: AAA body text, colors that stay apart for red-green color-blind readers | Atkinson Hyperlegible Next and Mono | 1.1875rem, 1.75 | 64ch | 10px, 2px rules |
 
-Every designed Theme is held to the same bar by `test/themes-starter.test.ts`: WCAG AA for text, links and the accent used as text in both Modes, distinct syntax and chart colors, and its fonts bundled. `legible` must also reach 7:1 for body text and links.
+Every designed Theme is held to the same bar by `test/themes-starter.test.ts`: WCAG AA for text, headings, links and the accent used as text in both Modes, syntax colors at AA on code blocks, highlighted lines (`color-accent-soft`) and added and removed diff lines (`status-success-soft`, `status-danger-soft`), distinct syntax and chart colors, and its fonts bundled. `legible` must also reach 7:1 for body text and links.
 
 ## Picking a Theme
 
