@@ -1,4 +1,4 @@
-# Terminal: monospace everywhere, dense spacing, phosphor green and amber, square corners. Dark-first.
+# Terminal: monospace everywhere, dense spacing, phosphor green and amber, square corners. Designed dark first; pair with `chrome: { mode: dark }` to open dark.
 name: terminal
 extends: base
 

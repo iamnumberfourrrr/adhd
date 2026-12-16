@@ -1,6 +1,6 @@
 # Blueprint: cyanotype for architecture docs. Prussian-blue ground, pale-cyan linework, IBM Plex, crisp corners.
 # Monochrome blue with one warm signal (safety amber, deepening to redline) for warnings and accent emphasis.
-# Dark-first; light Mode is drafting paper inked in blueprint blue.
+# Designed dark first; pair with `chrome: { mode: dark }` to open dark. Light Mode is drafting paper inked in blueprint blue.
 name: blueprint
 extends: base
 
