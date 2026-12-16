@@ -2,7 +2,7 @@ import { z } from "zod";
 import { defineComponent, type RenderContext } from "../../component.ts";
 import { html, type SafeHtml } from "../../html.ts";
 
-interface Entry {
+export interface Entry {
   name: string;
   note?: string;
   dir: boolean;
@@ -13,7 +13,7 @@ interface Entry {
 /** `name  # note`: the note starts at a `#` preceded by whitespace. */
 const LINE = /^(.*?)(?:\s+#\s*(.*))?$/;
 
-function parseTree(src: string): Entry[] {
+export function parseTree(src: string): Entry[] {
   const root: Entry = { name: "", dir: true, indent: -1, children: [] };
   const stack: Entry[] = [root];
   for (const rawLine of src.replace(/\r\n?/g, "\n").split("\n")) {

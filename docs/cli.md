@@ -51,10 +51,10 @@ adhd serve: http://localhost:51578/
 Renders each Doc exactly as `serve` would, diagrams included, and reports every problem. It writes nothing.
 
 <x-command>
-$ adhd check [paths...]
+$ adhd check [--source] [paths...]
 </x-command>
 
-With no arguments it checks every Collection, scratch included. Each argument is a file or a folder, and relative paths resolve against the current directory. A path that does not exist prints `adhd check: no such file or folder: <arg>` and exits `2`. An argument starting with `-` prints `unknown option <arg>` and exits `2`.
+With no arguments it checks every Collection, scratch included. Each argument is a file or a folder, and relative paths resolve against the current directory. A path that does not exist prints `adhd check: no such file or folder: <arg>` and exits `2`. Any other argument starting with `-` prints `unknown option <arg>` and exits `2`.
 
 Each diagnostic prints to stdout as `file:line:col: severity: message [code]`. The summary prints to stderr:
 
@@ -85,6 +85,32 @@ The summary reads `N Doc(s) checked: E error(s), W warning(s)`, and adds ` in K 
 | `frontmatter` | Frontmatter that is not closed, is not YAML, or is not a mapping. |
 | `render-error` | A Component failed while rendering. |
 | `theme` | A problem with the Theme. |
+
+### Checking a Doc against its source
+
+`--source` also compares each Doc with the project it lives in: the git work tree that holds the Doc's folder. A Doc outside a git work tree gets no extra checks. It reports three kinds of warning:
+
+| Code | Meaning |
+| --- | --- |
+| `source-path` | A path that is not in the project: in inline code, in an `x-code` or `x-diff` `title`, or an `x-filetree` entry. |
+| `source-line` | A `path:line` or `path:start-end` in inline code that runs past the end of the file, or an `x-code` with a `title` and `start` whose lines run past it. |
+| `source-symbol` | A `name()`, `obj.name()` or `Class.name` in inline code whose last name appears nowhere in the project's code. |
+
+A path is looked up from the project root and from the Doc's folder, among tracked and untracked files that git does not ignore, and then on disk. Inline code counts as a path when it ends in a known file extension (`.ts`, `.md`, `.json` and so on), or when it contains `/` and its first part exists in the project, so `text/html` is not a path. A bare file name such as `render.ts` matches a file of that name anywhere in the project, and a `path:line` reference with a bare name uses the longest such file.
+
+To keep false alarms down, `--source` skips:
+
+- fenced code blocks and `x-command`, so shell commands are never read as references
+- URLs, paths starting with `~`, `$`, `@`, `-` or `/`, and anything with a space, a glob or a placeholder (`*`, `{}`, `<>`, `...`)
+- a missing path that the project's non-Markdown files mention literally, such as `dist/index.js` in `package.json`
+- names of JavaScript globals (`fetch()`, `JSON.parse`), and names shorter than three characters
+- an `x-filetree` that shares no entry with the project, since it shows a layout that does not exist yet; when all of a tree's entries sit under one top folder that is not in the project, such as the project's own name, that folder is dropped first
+
+Names are searched with `git grep -w`, outside `*.md` and `*.mdx` files. These are warnings, so `adhd check --source` still exits `0` when it finds only these. To fail a CI job on them, search the output for the codes:
+
+<x-command>
+$ adhd check --source docs | grep -E '\[source-(path|line|symbol)\]' && exit 1
+</x-command>
 
 ## build
 

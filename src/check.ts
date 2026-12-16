@@ -54,7 +54,7 @@ function skipRanges(tree: TagTree): Range[] {
 }
 
 /** Offset of a fragment in the Doc body: inside its element's content first, else anywhere; -1 when the Component changed it. */
-function locate(body: string, fragment: string, element: ElementNode): number {
+export function locate(body: string, fragment: string, element: ElementNode): number {
   const inside = body.indexOf(fragment, element.contentStart);
   if (inside >= 0 && inside + fragment.length <= element.contentEnd) return inside;
   return body.indexOf(fragment);
