@@ -36,14 +36,18 @@ Settings cascade: Doc frontmatter, then the project's `.adhd.yaml`, then `~/.adh
 ## Use it by hand
 
 ```sh
+adhd init                # docs/ with a starter Doc (never overwrites)
 adhd components          # every Component and when to use it
 adhd components compare  # one Component's props and a working example
+adhd search key rotation # which Docs and sections already cover a question
 adhd check docs/         # unknown tags, bad props, styling, broken links; exits 1 on errors
 adhd promote <doc>       # move a scratch Doc into ./docs
 adhd build               # static site in dist/adhd/<collection>/
 adhd build doc.md --out doc.html   # one self-contained file, works offline
 adhd prune --older 30d   # clear old scratch Docs (asks first)
 ```
+
+Any MCP client can use adhd without the skill: `adhd mcp` serves the tools `adhd_check`, `adhd_render`, `adhd_components` and `adhd_search` over stdio. Register it with `claude mcp add -s project adhd -- adhd mcp`; see the [CLI reference](docs/cli.md#mcp).
 
 While `serve` runs, `/gallery` shows every Component under any Theme, and `/playground` lets you edit a Component's markup with a live preview.
 

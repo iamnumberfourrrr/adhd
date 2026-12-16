@@ -1,0 +1,10 @@
+{
+  "name": "adhd",
+  "version": "0.0.0",
+  "description": "Agent Docs, Human Design: write documentation as Markdown plus prebuilt Components, checked by adhd check and themed by human-made Themes.",
+  "network": { "hosts": [] },
+  "skills": "./skill",
+  "mcpServers": {
+    "adhd": { "command": "adhd", "args": ["mcp"] }
+  }
+}

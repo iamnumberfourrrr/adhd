@@ -23,6 +23,8 @@ Linked /Users/you/.agents/skills/adhd -> /Users/you/repo/adhd/skill
 
 That puts `adhd` on your `PATH` and links the skill where agents look for skills. Agents that read `~/.agents/skills` pick it up in their next session; for others, point them at `skill/SKILL.md`. [Getting started](getting-started.md#1-install) has the details and flags.
 
+An agent that speaks MCP but reads no skills can use adhd through `adhd mcp`, which serves `adhd_check`, `adhd_render`, `adhd_components` and `adhd_search`. The [CLI reference](cli.md#mcp) shows how to register it.
+
 Then, in the project you want to write about, leave the server running:
 
 <x-command cwd="~/repo/my-project">

@@ -52,8 +52,11 @@ Commands:
   build       Build a Doc into one self-contained .html, or Collections into static sites; fails on check errors.
   check       Check Docs for unknown Components, bad props, styling in raw HTML, invalid Status and broken links.
   components  List Components, or show one Component's props and example.
+  init        Start the project's docs: create the project Collection folder with a starter Doc; never overwrites a file.
+  mcp         Run an MCP server on stdio with the tools adhd_check, adhd_render, adhd_components and adhd_search.
   promote     Move a Doc (a path, or a name in the scratch Collection) into another Collection, default project.
   prune       Delete Docs not updated within an age (scratch Collection by default), after confirmation.
+  search      Search the Docs of every Collection (titles, headings, text) for which Doc already covers a question.
   serve       Serve every Collection with live reload; the index at / lists all Docs.
   skill       Regenerate skill/SKILL.md from the Recipes and Components.
 
