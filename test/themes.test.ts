@@ -2,8 +2,10 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { loadConfig } from "../src/config.ts";
 import { compileThemeCss, listThemes, loadTheme, ThemeError } from "../src/theme/compile.ts";
 import { MODED_TOKENS, SHARED_TOKENS } from "../src/theme/tokens.ts";
+import { tempDir } from "./helpers.ts";
 
 describe("bundled Themes", () => {
   const themes = listThemes();
@@ -109,5 +111,42 @@ describe("user Themes in $ADHD_HOME/themes", () => {
     writeFileSync(join(home, "themes", "swiss.yaml"), "name: swiss\nextends: base\n");
     expect(loadTheme("swiss").chain).toEqual(["swiss", "base"]);
     expect(listThemes().filter((t) => t === "swiss")).toHaveLength(1);
+  });
+});
+
+describe("shared Theme folders (config themeDirs)", () => {
+  test("searched after $ADHD_HOME/themes and before the bundled Themes; the project's before the global's", () => {
+    const dir = tempDir();
+    const home = join(dir, "home");
+    const project = join(dir, "proj");
+    const saved = process.env.ADHD_HOME;
+    process.env.ADHD_HOME = home;
+    try {
+      for (const d of [join(home, "themes"), join(home, "brand"), join(project, ".git"), join(project, "kit")]) mkdirSync(d, { recursive: true });
+      writeFileSync(join(home, "config.yaml"), "themeDirs: [brand]\n");
+      writeFileSync(join(project, ".adhd.yaml"), "themeDirs: [./kit]\n");
+      // `acme` only in the shared folders; the project's kit wins over the global brand folder.
+      writeFileSync(join(home, "brand", "acme.yaml"), "name: acme\nextends: paper\n");
+      writeFileSync(join(project, "kit", "acme.yaml"), "name: acme\nextends: swiss\n");
+      // A shared folder's `paper` shadows the bundled one, and `$ADHD_HOME/themes` shadows the shared folder.
+      writeFileSync(join(project, "kit", "paper.yaml"), "name: paper\nextends: base\n");
+      writeFileSync(join(project, "kit", "terminal.yaml"), "name: terminal\nextends: base\n");
+      writeFileSync(join(home, "themes", "terminal.yaml"), "name: terminal\nextends: familiar\n");
+
+      expect(loadConfig(project).themeDirs).toEqual([join(project, "kit"), join(home, "brand")]);
+      expect(listThemes()).toContain("acme");
+      expect(loadTheme("acme").chain).toEqual(["acme", "swiss", "base"]);
+      expect(loadTheme("paper").shared["font-body"]).not.toContain("Source Serif");
+      expect(loadTheme("terminal").chain).toEqual(["terminal", "familiar", "base"]);
+
+      // A project without themeDirs gets the bundled Themes back.
+      rmSync(join(project, ".adhd.yaml"));
+      rmSync(join(home, "config.yaml"));
+      loadConfig(project);
+      expect(listThemes()).not.toContain("acme");
+      expect(loadTheme("paper").shared["font-body"]).toContain("Source Serif");
+    } finally {
+      process.env.ADHD_HOME = saved;
+    }
   });
 });

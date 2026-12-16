@@ -94,10 +94,8 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
     const scratch = config.collections.find((c) => c.name === "scratch");
     if (scratch && scratch.path.startsWith(adhdHome() + sep)) mkdirSync(scratch.path, { recursive: true });
     const missing = config.collections.filter((c) => !watchDir(c.path, true)).map((c) => c.path);
-    for (const dir of themeDirs()) {
-      mkdirSync(dir, { recursive: true });
-      watchDir(dir, true);
-    }
+    mkdirSync(join(adhdHome(), "themes"), { recursive: true });
+    for (const dir of themeDirs()) watchDir(dir, true);
     const candidates = configFileCandidates(options.cwd);
     mkdirSync(dirname(candidates.global), { recursive: true });
     const isConfig = (name: string) => name === basename(candidates.global) || name === ".adhd.yaml";

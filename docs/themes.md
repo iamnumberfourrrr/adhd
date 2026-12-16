@@ -8,7 +8,7 @@ status: stable
 # Themes
 
 <x-tldr>
-A Theme is one YAML file that sets values for the semantic Tokens. Bundled Themes live in the package `themes/` folder and your own in `~/.adhd/themes/`. Components only name Tokens, so swapping the Theme restyles every Page without touching a Component.
+A Theme is one YAML file that sets values for the semantic Tokens. Bundled Themes live in the package `themes/` folder, your own in `~/.adhd/themes/`, and a team's shared ones in the folders the `themeDirs` config key names. Components only name Tokens, so swapping the Theme restyles every Page without touching a Component.
 </x-tldr>
 
 ## What a Theme owns
@@ -17,7 +17,7 @@ A Component never names a color, font size or spacing value. It refers to a Toke
 
 ## The Theme file
 
-A Theme is a YAML file named after the Theme. The loader looks for `<name>.yaml` in `$ADHD_HOME/themes/` (`~/.adhd/themes/`) first, then in the package `themes/` folder, and `extends` resolves the same way, so your Theme can extend a bundled one. The file has five keys:
+A Theme is a YAML file named after the Theme. The loader looks for `<name>.yaml` in `$ADHD_HOME/themes/` (`~/.adhd/themes/`) first, then in each `themeDirs` folder from the config, then in the package `themes/` folder. `extends` resolves the same way, so your Theme can extend a bundled one. The file has five keys:
 
 <x-schema title="Theme file">
 name: string — The Theme's name. It is the file name without `.yaml`.
@@ -112,6 +112,25 @@ Every Page has a light and a dark Mode. With no `data-mode` attribute, the reade
 <x-callout kind="note" title="Where your Themes go">
 Put your Themes in `~/.adhd/themes/` (or `$ADHD_HOME/themes/`) so they work in every project and survive adhd updates. A Theme there with a bundled Theme's name replaces the bundled one. `adhd serve` watches both folders, so a new or edited Theme shows in the switcher and the Gallery on the next reload.
 </x-callout>
+
+## Brand kits: shared Theme folders
+
+A team that wants every project and every agent on the same look keeps its Themes in one folder, for example a shared repo checked out next to the projects, and points the config at it:
+
+<x-code lang="yaml" title=".adhd.yaml">
+themeDirs:
+  - ../brand-themes
+theme: acme
+</x-code>
+
+`themeDirs` is a list of folders. Relative paths resolve against the folder of the config file that names them, and `~` expands. Put the key in a project's `.adhd.yaml` to share the kit through the repo, or in `$ADHD_HOME/config.yaml` to use it in every project. The search order is:
+
+1. `$ADHD_HOME/themes/`, so one person can still override a Theme locally.
+2. The project config's `themeDirs`, in list order.
+3. The global config's `themeDirs`, in list order.
+4. The bundled `themes/` folder.
+
+The first folder with `<name>.yaml` wins, so a brand kit can replace a bundled Theme by reusing its name. A folder that does not exist is skipped. `adhd serve` watches every folder in the list, and a built site's Theme menu offers the kit's Themes beside the bundled ones. Only local folders are supported; to share a kit from a git repository, clone it and name the clone's folder.
 
 ## Adding a Theme
 

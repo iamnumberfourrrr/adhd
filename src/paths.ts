@@ -16,9 +16,16 @@ export function adhdHome(): string {
   return env && env.length > 0 ? resolve(expandHome(env)) : join(homedir(), ".adhd");
 }
 
-/** Theme folders, searched in order: the user's `$ADHD_HOME/themes`, then the bundled `themes/`. */
+let configThemeDirs: readonly string[] = [];
+
+/** The config's `themeDirs` (shared Theme folders); `loadConfig` sets them for the process. */
+export function setConfigThemeDirs(dirs: readonly string[]): void {
+  configThemeDirs = dirs;
+}
+
+/** Theme folders, searched in order: the user's `$ADHD_HOME/themes`, the config's `themeDirs`, then the bundled `themes/`. */
 export function themeDirs(): string[] {
-  return [join(adhdHome(), "themes"), THEMES_DIR];
+  return [join(adhdHome(), "themes"), ...configThemeDirs, THEMES_DIR];
 }
 
 export function expandHome(p: string): string {
