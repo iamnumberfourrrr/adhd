@@ -10,15 +10,16 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { agent, type Arm, bench, copyDir, type Job, jobs, judgeDir, jsonIn, makeWorkspace, pool, type Repo, readJson, repoCache, repos, runDir, stageDir, writeJson } from "./lib.ts";
+import { agent, type Arm, bench, copyDir, type Job, jobs, judgeDir, jsonIn, makeWorkspace, pool, type Repo, readJson, repoCache, runDir, stageDir, writeJson } from "./lib.ts";
 import type { Score } from "./score.ts";
 
 const run = runDir();
-const workspaces = new Map(repos.map((r) => [r, makeWorkspace(judgeDir(run, r), repoCache(r))]));
+/** The judge's copy of a repo, made on first use (makeWorkspace returns an existing one). */
+const workspace = (repo: Repo) => makeWorkspace(judgeDir(run, repo), repoCache(repo));
 /** Judges read the files they judge from paths that don't name the arm. */
 const JUDGE_TOOLS = ["read", "grep", "glob", "find"];
 function blind(repo: Repo, src: string, ...parts: string[]): string {
-  const to = join(`${workspaces.get(repo)!}-inputs`, ...parts);
+  const to = join(`${workspace(repo)}-inputs`, ...parts);
   if (!existsSync(to)) copyDir(src, to);
   return to;
 }
@@ -57,7 +58,7 @@ async function factCheck(job: Job): Promise<void> {
 
 Don't modify any files. Reply with only this JSON:
 {"checked": <int>, "wrong": [{"claim": "...", "evidence": "..."}], "unsupported": [{"claim": "...", "note": "..."}], "coverage": <1-5>, "note": "<one sentence>"}`;
-  const s = await agent({ harness: bench.judgeHarness, prompt, cwd: workspaces.get(repo)!, model: bench.judgeModel, tools: JUDGE_TOOLS, logDir: join(run, "judge", "logs", `fact-${job.id}`) });
+  const s = await agent({ harness: bench.judgeHarness, prompt, cwd: workspace(repo), model: bench.judgeModel, tools: JUDGE_TOOLS, logDir: join(run, "judge", "logs", `fact-${job.id}`) });
   writeJson(out, { session: s, verdict: jsonIn<FactCheck>(s.result) });
   console.log(`fact ${job.id}: ${jsonIn<FactCheck>(s.result) ? "ok" : "UNPARSED"}`);
 }
@@ -93,7 +94,7 @@ Look at every screenshot with the Read tool and read every text. Judge them as t
 
 Reply with only this JSON:
 {"ranking": [best label first], "scores": {${keys.map((k) => `"${k}": {"content": <1-10>, "visual": <1-10>, "overall": <1-10>}`).join(", ")}}, "reason": "<two sentences>"}`;
-  const s = await agent({ harness: bench.judgeHarness, prompt, cwd: workspaces.get(task.repo)!, model: bench.judgeModel, tools: JUDGE_TOOLS, logDir: join(run, "judge", "logs", `pref-${taskId}.s${seed}.o${order}`) });
+  const s = await agent({ harness: bench.judgeHarness, prompt, cwd: workspace(task.repo), model: bench.judgeModel, tools: JUDGE_TOOLS, logDir: join(run, "judge", "logs", `pref-${taskId}.s${seed}.o${order}`) });
   writeJson(out, { labels, session: s, verdict: jsonIn<Preference>(s.result) });
   console.log(`pref ${taskId}.s${seed}.o${order}: ${jsonIn<Preference>(s.result)?.ranking.map((l) => labels[l]).join(" > ") ?? "UNPARSED"}`);
 }
