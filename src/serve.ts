@@ -2,7 +2,7 @@ import { existsSync, type FSWatcher, mkdirSync, readFileSync, statSync, watch } 
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { z } from "zod";
 import { THEME_CSS_ROUTE } from "./chrome/page.ts";
-import { loadComponents } from "./component.ts";
+import { loadComponents, reloadComponents } from "./component.ts";
 import {
   type Config,
   ConfigError,
@@ -17,7 +17,7 @@ import { PIN_ROUTE, renderGalleryPage } from "./gallery.ts";
 import { escapeHtml } from "./html.ts";
 import { GALLERY_ROUTE, PLAYGROUND_ROUTE, type PageOptions, renderDocPage, renderIndexPage, themeStylesheet } from "./pages.ts";
 import { RENDER_ROUTE, RenderRequest, renderPlaygroundPage, renderPreview } from "./playground.ts";
-import { adhdHome, themeDirs } from "./paths.ts";
+import { adhdHome, COMPONENTS_DIR, themeDirs } from "./paths.ts";
 import { listThemes, loadTheme, ThemeError } from "./theme/compile.ts";
 import { fontFileForRoute } from "./theme/fonts.ts";
 
@@ -34,6 +34,8 @@ export interface ServeOptions {
   /** Overrides `serve.port`; 0 picks a free port. */
   port?: number;
   log?: (line: string) => void;
+  /** Where Components load from (default: the bundled `src/components/`); watched so new or edited Components show up without a restart. */
+  componentsDir?: string;
 }
 
 export interface RunningServer {
@@ -46,7 +48,8 @@ const encoder = new TextEncoder();
 
 export async function startServer(options: ServeOptions): Promise<RunningServer> {
   const log = options.log ?? (() => {});
-  const registry = await loadComponents();
+  const componentsDir = options.componentsDir ?? COMPONENTS_DIR;
+  let registry = await loadComponents(componentsDir);
   const clients = new Set<ReadableStreamDefaultController<Uint8Array>>();
   let config: Config = loadConfig(options.cwd);
 
@@ -63,12 +66,23 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
 
   let pending: Timer | undefined;
   const changed = new Set<string>();
+  let componentsChanged = false;
   const notify = (path: string) => {
     changed.add(path);
     clearTimeout(pending);
-    pending = setTimeout(() => {
+    pending = setTimeout(async () => {
       const paths = [...changed];
       changed.clear();
+      if (componentsChanged) {
+        componentsChanged = false;
+        try {
+          registry = await reloadComponents(componentsDir);
+        } catch (err) {
+          // A half-written Component: keep the last good registry; the next save retries.
+          log(`components: ${(err as Error).message}`);
+          return;
+        }
+      }
       log(`changed: ${paths.join(", ")}`);
       send(`event: reload\ndata: ${JSON.stringify({ paths })}\n\n`);
     }, DEBOUNCE_MS);
@@ -87,6 +101,11 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
     watchers.push(w);
     return true;
   };
+  // Components never move, so their watcher outlives `setupWatchers`.
+  const componentWatcher = watch(componentsDir, { recursive: true }, (_event, name) => {
+    componentsChanged = true;
+    notify(name ? join(componentsDir, String(name)) : componentsDir);
+  });
   const setupWatchers = () => {
     for (const w of watchers) w.close();
     watchers = [];
@@ -254,6 +273,7 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
       clearInterval(keepalive);
       clearInterval(retry);
       clearTimeout(pending);
+      componentWatcher.close();
       for (const w of watchers) w.close();
       for (const c of clients) {
         try {

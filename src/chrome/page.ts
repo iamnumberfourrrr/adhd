@@ -61,7 +61,10 @@ export interface SiteChrome {
 }
 
 export interface PageInput {
+  /** The `<title>`. */
   title: string;
+  /** The header's h1, when it differs from `title` (a Doc's leading `# heading`). */
+  heading?: string;
   /** Rendered content HTML. */
   content: string;
   themeName: string;
@@ -164,7 +167,7 @@ ${styles.length > 0 ? html`<style>${styles}</style>` : null}`;
           ? html`<span class="adhd-updated">Updated <time datetime="${input.updated.toISOString()}">${formatDate(input.updated)}</time></span>`
           : null,
       ]}</div>
-<h1 class="adhd-title">${input.title}</h1>
+<h1 class="adhd-title">${input.heading ?? input.title}</h1>
 </header>`
     : null;
 

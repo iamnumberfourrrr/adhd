@@ -22,9 +22,11 @@ export interface Heading {
 
 export interface RenderedDoc {
   meta: DocMeta;
-  /** Frontmatter title, else the leading `# heading` text. */
+  /** Frontmatter title, else the leading `# heading` text: names the Doc in the index, sidebar, search and `<title>`. */
   title?: string;
-  /** Rendered content, without a leading `# heading` that supplied the title (see `titleHtml`). */
+  /** The leading `# heading` text, when the Doc starts with one: the title the Page displays. */
+  heading?: string;
+  /** Rendered content, without its leading `# heading` (see `titleHtml`). */
   html: string;
   /** The leading `# heading` removed from `html`; put it back when no Chrome header shows the title. */
   titleHtml?: string;
@@ -342,16 +344,14 @@ export function renderDoc(source: string, options: RenderOptions): RenderedDoc {
   };
   const { tokens, slots } = renderTokens(tree.nodes, state, false, true);
 
-  let title = fm.meta.title;
+  let heading: string | undefined;
   let titleHtml: string | undefined;
   const first = tokens[0];
   if (first?.type === "heading_open" && first.tag === "h1") {
-    const h1Text = plainText(fillSlots(md.renderer.renderInline(tokens[1]?.children ?? [], md.options, {}), slots));
-    if (title === undefined || title === h1Text) {
-      title = h1Text;
-      titleHtml = fillSlots(md.renderer.render(tokens.splice(0, 3), md.options, {}), slots);
-    }
+    heading = plainText(fillSlots(md.renderer.renderInline(tokens[1]?.children ?? [], md.options, {}), slots));
+    titleHtml = fillSlots(md.renderer.render(tokens.splice(0, 3), md.options, {}), slots);
   }
+  const title = fm.meta.title ?? heading;
 
   let summary = fm.meta.summary ?? state.tldr;
   if (summary === undefined) {
@@ -365,6 +365,7 @@ export function renderDoc(source: string, options: RenderOptions): RenderedDoc {
   return {
     meta: fm.meta,
     title,
+    heading,
     titleHtml,
     html: fillSlots(md.renderer.render(tokens, md.options, {}), slots),
     headings: state.headings,

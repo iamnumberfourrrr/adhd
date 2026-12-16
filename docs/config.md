@@ -70,7 +70,7 @@ serve:
 A Doc starts with a YAML mapping between `---` lines. It must close with `---` or `...`. Keys not listed here are kept, but adhd ignores them. A key that fails validation is dropped and the rest are kept.
 
 <x-schema title="Frontmatter keys">
-title: string — Page title. Required by convention; without it the first `#` heading is used.
+title: string — The Doc's name in the index, the sidebar, search and the browser tab. Required by convention; without it the first `#` heading is used. A leading `#` heading is always the title shown on the Page, so the two may differ.
 order: number — Position in a built site's sidebar. Lower comes first; Docs without one follow, sorted by title.
 summary: string — One sentence shown on the index.
 status: draft, review, stable or outdated — Shown as a badge in the header and on the index. Any other value is a `invalid-status` error.
