@@ -26,10 +26,10 @@ Three rules shape the design:
 Each box is a folder or file under `src/`. The `uses` links follow real imports.
 
 <x-component-map caption="adhd modules and what each one owns">
-<x-service name="CLI" kind="module" tech="Bun, parseArgs" uses="Serve (adhd serve), Check (adhd check), Build (adhd build), Components (adhd components)">
+<x-service name="CLI" kind="module" tech="Bun, parseArgs" uses="Serve (adhd serve), Check (adhd check), Build (adhd build), Publish (adhd publish), Components (adhd components)">
 `src/cli/main.ts` and `src/cli/commands/*.ts`.
 
-- Discovers commands by file name: `build`, `check`, `components`, `promote`, `prune`, `serve`, `skill`
+- Discovers commands by file name: `build`, `check`, `components`, `promote`, `prune`, `publish`, `serve`, `skill`
 - Exit codes: `UsageError` gives 2; `ConfigError` and `ThemeError` give 1
 </x-service>
 <x-service name="Serve" kind="module" tech="Bun.serve, fs.watch, SSE" uses="Doc (prepare and render a Doc), Pages (Doc and index Pages), Theme (stylesheet and font routes)">
@@ -77,7 +77,7 @@ Each box is a folder or file under `src/`. The `uses` links follow real imports.
 <x-service name="Theme" kind="module" tech="yaml, zod">
 `src/theme/tokens.ts`, `compile.ts`, `fonts.ts`.
 
-- `tokens.ts` lists every semantic Token; `compile.ts` finds a Theme in `$ADHD_HOME/themes/` then the bundled `themes/`, resolves its `extends` chain and emits CSS custom properties
+- `tokens.ts` lists every semantic Token; `compile.ts` finds a Theme in `$ADHD_HOME/themes/`, then the config's `themeDirs` (which `loadConfig` records for the process), then the bundled `themes/`, resolves its `extends` chain and emits CSS custom properties
 - `fonts.ts` maps bundled families to files, `@font-face` rules and serve routes
 - See [Themes](themes.md)
 </x-service>
@@ -101,6 +101,12 @@ Each box is a folder or file under `src/`. The `uses` links follow real imports.
 - `buildDoc` writes one self-contained `.html`; `buildCollections` writes a static site per Collection, with a sidebar, search index, every Theme's stylesheet and fonts subset across the whole site
 - Prepares and checks every Doc first, and writes nothing if any has errors
 - Subsets bundled fonts to the glyphs the output shows
+</x-service>
+<x-service name="Publish" kind="module" tech="git, gh" uses="Build (buildCollections and buildDoc)">
+`src/publish.ts`.
+
+- `planPublish` lists the steps from local state only (config, `git remote get-url`); `adhd publish` prints them, and runs them only with `--yes`
+- A site is committed onto the `gh-pages` branch in a temporary repository and pushed without force; a Doc becomes a secret gist through `gh gist create`
 </x-service>
 </x-component-map>
 

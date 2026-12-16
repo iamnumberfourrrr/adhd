@@ -118,6 +118,8 @@ describe("adhd build <doc>", () => {
 
 describe("chrome.credit", () => {
   test("built pages carry the 'Made with adhd' footer; chrome.credit: false removes it; serve previews never show it", async () => {
+    // familiar uses system fonts, so nothing is subset and the builds stay quick.
+    write(".adhd.yaml", "theme: familiar\n");
     const doc = write("docs/notes.md", "# Notes\n");
     const config = loadConfig(project);
     const out = join(dir, "notes.html");
@@ -129,10 +131,10 @@ describe("chrome.credit", () => {
     expect(renderDocPage({ path: doc, collection: "project" }, { config, registry, preview })).not.toContain("Made with adhd");
     expect(renderIndexPage({ config, registry, preview })).not.toContain("Made with adhd");
 
-    write(".adhd.yaml", "theme: paper\nchrome: { credit: false }\n");
+    write(".adhd.yaml", "theme: familiar\nchrome: { credit: false }\n");
     await buildDoc(doc, out, loadConfig(project), registry);
     expect(readFileSync(out, "utf8")).not.toContain("Made with adhd");
-  });
+  }, 20_000);
 });
 
 describe("adhd build <collection>", () => {
