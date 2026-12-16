@@ -98,7 +98,7 @@ Each box is a folder or file under `src/`. The `uses` links follow real imports.
 <x-service name="Build" kind="module" tech="subset-font" uses="Pages (docPage and indexPage), Doc (prepareDoc), Theme (font files)">
 `src/build/index.ts`, `fonts.ts`, `refs.ts`.
 
-- `buildDoc` writes one self-contained `.html`; `buildCollections` writes a static site per Collection, with a sidebar, search index, every Theme's stylesheet and fonts subset across the whole site
+- `buildDoc` writes one self-contained `.html`; `buildCollections` writes a static site per Collection, with a sidebar, search index, every Theme's stylesheet, one bundled Component stylesheet and fonts subset across the whole site, every shared file named by a hash of its content
 - Prepares and checks every Doc first, and writes nothing if any has errors
 - Subsets bundled fonts to the glyphs the output shows
 </x-service>

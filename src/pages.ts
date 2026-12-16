@@ -173,7 +173,7 @@ ${d.summary ? html`<p class="adhd-index-summary">${d.summary}</p>` : null}
     themeCss: themeStylesheet(theme),
     mode: options.preview?.mode,
     themes: options.preview?.themes,
-    chrome: { header: false, toc: { enabled: false, minHeadings: 0 }, toggles: config.chrome.toggles, textWidth: config.chrome.textWidth, mode: config.chrome.mode },
+    chrome: { header: false, toc: { enabled: false, minHeadings: 0 }, toggles: config.chrome.toggles, textWidth: config.chrome.textWidth, mode: config.chrome.mode, themes: [] },
     registry,
     used: ["badge"],
     problems: diagnostics.length > 0 ? { file: "config", diagnostics } : undefined,
