@@ -33,10 +33,17 @@ const MODE_TOGGLE_SCRIPT = `(()=>{const b=document.querySelector(".adhd-toggle[d
 const THEME_SWITCHER_SCRIPT = `(()=>{const s=document.querySelector(".adhd-toggle[data-toggle=theme]");if(!s)return;const root=document.documentElement;s.addEventListener("change",async()=>{const name=s.value;try{const r=await fetch(${JSON.stringify(THEME_CSS_ROUTE)}+encodeURIComponent(name)+".css");if(!r.ok)throw new Error(await r.text());document.getElementById("adhd-theme").textContent=await r.text();root.dataset.theme=name;const u=new URL(location.href);u.searchParams.set("theme",name);history.replaceState(null,"",u);document.dispatchEvent(new CustomEvent("adhd:theme",{detail:name}))}catch(e){s.value=root.dataset.theme;alert(String(e.message||e))}})})();`;
 /** Makes Doc blocks that scroll sideways (code, wide tables, diagrams) reachable by keyboard, and only those. */
 const SCROLL_FOCUS_SCRIPT = `(()=>{const f=()=>{for(const e of document.querySelectorAll(".adhd-doc pre,.adhd-doc div")){const o=getComputedStyle(e).overflowX;if((o==="auto"||o==="scroll")&&e.scrollWidth>e.clientWidth+1)e.tabIndex=0;else if(e.getAttribute("tabindex")==="0")e.removeAttribute("tabindex")}};f();addEventListener("resize",f)})();`;
-/** A built site's menu, Theme menu and search (linked as a shared file, not inlined). */
-export const SITE_CLIENT = readFileSync(join(import.meta.dir, "site.client.js"), "utf8");
+/**
+ * A built site's shared script (linked, not inlined): keyboard scrolling and the Mode toggle, which single-file Pages
+ * carry inline, then the phone menu, Theme menu and search.
+ */
+export const SITE_CLIENT = `${SCROLL_FOCUS_SCRIPT}\n${MODE_TOGGLE_SCRIPT}\n${readFileSync(join(import.meta.dir, "site.client.js"), "utf8")}`;
 /** Before first paint, swaps in the Theme the reader picked on any page of the site (`data-themes` maps names to stylesheets). */
 const SITE_THEME_HEAD_SCRIPT = `(()=>{try{const l=document.getElementById("adhd-theme");const m=JSON.parse(l.dataset.themes);const t=localStorage.getItem("adhd-theme");if(t&&m[t]){l.href=m[t];document.documentElement.dataset.theme=t}}catch{}})();`;
+/** Before first paint, applies the reader's stored Theme when this single file offers it (`data-themes` lists the names). */
+const DOC_THEME_HEAD_SCRIPT = `(()=>{try{const s=document.getElementById("adhd-theme");const t=localStorage.getItem("adhd-theme");if(t&&JSON.parse(s.dataset.themes).includes(t))document.documentElement.dataset.theme=t}catch{}})();`;
+/** A single file's Theme menu: every offered Theme's Tokens are already in the page, so picking one only sets `data-theme`. */
+const DOC_THEME_SCRIPT = `(()=>{const s=document.querySelector(".adhd-toggle[data-toggle=doc-theme]");if(!s)return;const root=document.documentElement;s.value=root.dataset.theme;s.addEventListener("change",()=>{root.dataset.theme=s.value;try{localStorage.setItem("adhd-theme",s.value)}catch{}document.dispatchEvent(new CustomEvent("adhd:theme",{detail:s.value}))})})();`;
 
 /** Links to one Page of a site, relative to the Page being rendered. */
 export interface SiteLink {
@@ -73,6 +80,11 @@ export interface PageInput {
   mode?: Mode;
   /** Every Theme name: shows the Theme switcher next to the Mode toggle (serve preview only; needs `chrome.toggles`). */
   themes?: string[];
+  /**
+   * Single-file builds with `chrome.themes`: the Themes `themeCss` holds, each scoped to `:root[data-theme="<name>"]`.
+   * Shows a Theme menu that switches between them without loading anything.
+   */
+  themeMenu?: string[];
   chrome: ChromeConfig;
   registry: Registry;
   /** Components used by the content; their styles (and client scripts) are included. */
@@ -101,8 +113,10 @@ export interface LinkedAssets {
   fonts?: string;
   /** `SHARED_CSS`. */
   shared: string;
-  /** A used Component's `style.css` or `client.js`. */
-  component(name: string, file: "style.css" | "client.js"): string;
+  /** The stylesheet bundling every Component style the site uses; `names` are the styled Components this Page shows. */
+  components(names: string[]): string;
+  /** A used Component's client script. */
+  client(name: string): string;
 }
 
 export function formatDate(d: Date): string {
@@ -132,27 +146,22 @@ export function renderPage(input: PageInput): string {
   const linked = input.linked;
   const styles: SafeHtml[] = [];
   const clients: SafeHtml[] = [];
+  const styled: string[] = [];
   for (const name of [...used].sort()) {
     const comp = registry.get(name);
     if (!comp) continue;
-    if (comp.style) {
-      styles.push(
-        linked ? html`<link rel="stylesheet" href="${linked.component(name, "style.css")}">\n` : raw(`/* ${name} */\n${comp.style}\n`),
-      );
-    }
-    if (comp.client) {
-      clients.push(
-        linked ? html`<script src="${linked.component(name, "client.js")}"></script>\n` : html`<script>${raw(comp.client)}</script>\n`,
-      );
-    }
+    if (comp.style) styled.push(name);
+    // A site links one bundle of every Component style instead (see `LinkedAssets.components`).
+    if (comp.style && !linked) styles.push(raw(`/* ${name} */\n${comp.style}\n`));
+    if (comp.client) clients.push(linked ? html`<script src="${linked.client(name)}"></script>\n` : html`<script>${raw(comp.client)}</script>\n`);
   }
   const themeMap = site ? JSON.stringify(Object.fromEntries(site.themes.map((t) => [t.name, t.href]))) : undefined;
   const head = linked
     ? html`${linked.fonts ? html`<link rel="stylesheet" href="${linked.fonts}">\n` : null}<link rel="stylesheet" id="adhd-theme" href="${linked.theme}"${themeMap ? html` data-themes="${themeMap}"` : null}>
 ${site && chrome.toggles ? html`<script>${raw(SITE_THEME_HEAD_SCRIPT)}</script>\n` : null}<link rel="stylesheet" href="${linked.shared}">
-${styles}`
-    : html`${input.fontCss ? html`<style>${raw(input.fontCss)}</style>\n` : null}<style id="adhd-theme">${raw(input.themeCss)}</style>
-<style>${raw(SHARED_CSS)}</style>
+${styled.length > 0 ? html`<link rel="stylesheet" href="${linked.components(styled)}">` : null}`
+    : html`${input.fontCss ? html`<style>${raw(input.fontCss)}</style>\n` : null}<style id="adhd-theme"${input.themeMenu ? html` data-themes="${JSON.stringify(input.themeMenu)}"` : null}>${raw(input.themeCss)}</style>
+${input.themeMenu ? html`<script>${raw(DOC_THEME_HEAD_SCRIPT)}</script>\n` : null}<style>${raw(SHARED_CSS)}</style>
 ${styles.length > 0 ? html`<style>${styles}</style>` : null}`;
 
   const header = showHeader
@@ -183,14 +192,20 @@ ${styles.length > 0 ? html`<style>${styles}</style>` : null}`;
 
   const modeButton = html`<button type="button" class="adhd-toggle" data-toggle="mode" aria-label="Toggle light or dark mode">Mode</button>`;
   const toggles =
-    chrome.toggles && !site
+    (chrome.toggles || input.themeMenu) && !site
       ? html`<div class="adhd-toggles">${
-          input.themes
+          input.themeMenu
+            ? html`<select class="adhd-toggle" data-toggle="doc-theme" aria-label="Theme">${input.themeMenu.map(
+                (t) => html`<option value="${t}"${raw(t === input.themeName ? " selected" : "")}>${t}</option>`,
+              )}</select>`
+            : null
+        }${
+          chrome.toggles && input.themes
             ? html`<select class="adhd-toggle" data-toggle="theme" aria-label="Preview Theme">${input.themes.map(
                 (t) => html`<option value="${t}"${raw(t === input.themeName ? " selected" : "")}>${t}</option>`,
               )}</select>`
             : null
-        }${modeButton}</div>`
+        }${chrome.toggles ? modeButton : null}</div>`
       : null;
 
   const siteBar = site
@@ -221,10 +236,12 @@ ${
         }${site.next ? html`<a class="adhd-pager-next" href="${site.next.href}"><span>Next</span>${site.next.title}</a>` : null}</nav>`
       : null;
 
+  // Site Pages get keyboard scrolling and the Mode toggle from the shared site script.
   const scripts = [
-    SCROLL_FOCUS_SCRIPT,
-    ...(chrome.toggles ? [MODE_TOGGLE_SCRIPT] : []),
+    ...(site ? [] : [SCROLL_FOCUS_SCRIPT]),
+    ...(chrome.toggles && !site ? [MODE_TOGGLE_SCRIPT] : []),
     ...(chrome.toggles && input.themes ? [THEME_SWITCHER_SCRIPT] : []),
+    ...(input.themeMenu && !site ? [DOC_THEME_SCRIPT] : []),
     ...(input.scripts ?? []),
   ];
   const mode = input.mode
