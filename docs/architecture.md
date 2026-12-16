@@ -26,10 +26,10 @@ Three rules shape the design:
 Each box is a folder or file under `src/`. The `uses` links follow real imports.
 
 <x-component-map caption="adhd modules and what each one owns">
-<x-service name="CLI" kind="module" tech="Bun, parseArgs" uses="Serve (adhd serve), Check (adhd check), Build (adhd build), Components (adhd components)">
+<x-service name="CLI" kind="module" tech="Bun, parseArgs" uses="Serve (adhd serve), Check (adhd check), Build (adhd build), Components (adhd components), Search (adhd search), MCP (adhd mcp)">
 `src/cli/main.ts` and `src/cli/commands/*.ts`.
 
-- Discovers commands by file name: `build`, `check`, `components`, `promote`, `prune`, `serve`, `skill`
+- Discovers commands by file name: `build`, `check`, `components`, `init`, `mcp`, `promote`, `prune`, `search`, `serve`, `skill`
 - Exit codes: `UsageError` gives 2; `ConfigError` and `ThemeError` give 1
 </x-service>
 <x-service name="Serve" kind="module" tech="Bun.serve, fs.watch, SSE" uses="Doc (prepare and render a Doc), Pages (Doc and index Pages), Theme (stylesheet and font routes)">
@@ -101,6 +101,20 @@ Each box is a folder or file under `src/`. The `uses` links follow real imports.
 - `buildDoc` writes one self-contained `.html`; `buildCollections` writes a static site per Collection, with a sidebar, search index, every Theme's stylesheet, one bundled Component stylesheet and fonts subset across the whole site, every shared file named by a hash of its content
 - Prepares and checks every Doc first, and writes nothing if any has errors
 - Subsets bundled fonts to the glyphs the output shows
+</x-service>
+<x-service name="Search" kind="module" tech="TypeScript" uses="Doc (renderDoc and plainText)">
+`src/search.ts`.
+
+- `searchDocs` renders each Doc of the given Collections, splits it at its headings and scores sections: a word in the title counts 10, in the heading 5, and each of up to 5 uses in the text 1
+- A section matches only when every query word appears in it; at most 3 sections per Doc
+- Shared by `adhd search` and the `adhd_search` MCP tool
+</x-service>
+<x-service name="MCP" kind="module" tech="JSON-RPC 2.0 over stdio" uses="Check (checkSource), Build (buildDoc), Search (searchDocs), Components (the registry and its descriptions)">
+`src/mcp.ts`.
+
+- `serveMcp` reads one JSON-RPC message per line on stdin and answers `initialize`, `ping`, `tools/list` and `tools/call` on stdout
+- Tools: `adhd_check`, `adhd_render`, `adhd_components`, `adhd_search`
+- Sends everything else the process logs to stderr, so stdout stays valid JSON-RPC
 </x-service>
 </x-component-map>
 

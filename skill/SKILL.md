@@ -11,9 +11,10 @@ You write content only. Appearance comes from the Theme: never write CSS, `<styl
 
 ## Workflow
 
-1. Write the Doc (Markdown) in the scratch Collection: `~/.adhd/scratch/<project>/<name>.md` (`$ADHD_HOME/scratch/…` if `ADHD_HOME` is set; `<project>` is the git root's folder name). Write it in the project's `./docs/` only when the user says it is long-lived.
-2. Run `adhd check <file>`. Fix every problem and re-run until it exits 0.
-3. Make sure `adhd serve` is running (start it in the background if not) and give the user the Page URL: `http://localhost:4321/<collection>/<path>.md` (use the port serve prints).
+1. Run `adhd search <words>` first. If a Doc already covers the question, point the user to it or update it instead of writing a new one.
+2. Write the Doc (Markdown) in the scratch Collection: `~/.adhd/scratch/<project>/<name>.md` (`$ADHD_HOME/scratch/…` if `ADHD_HOME` is set; `<project>` is the git root's folder name). Write it in the project's `./docs/` only when the user says it is long-lived.
+3. Run `adhd check <file>`. Fix every problem and re-run until it exits 0.
+4. Make sure `adhd serve` is running (start it in the background if not) and give the user the Page URL: `http://localhost:4321/<collection>/<path>.md` (use the port serve prints).
 
 ## Writing a Doc
 

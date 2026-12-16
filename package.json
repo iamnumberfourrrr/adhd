@@ -7,6 +7,14 @@
   "bin": {
     "adhd": "./src/cli/main.ts"
   },
+  "files": [
+    "src",
+    "themes",
+    "assets",
+    "recipes",
+    "skill",
+    "README.md"
+  ],
   "scripts": {
     "check": "tsc --noEmit",
     "test": "bun test"

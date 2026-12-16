@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { Registry } from "./component.ts";
 
 export interface PropInfo {
   name: string;
@@ -50,3 +51,38 @@ export function describeProps(schema: z.AnyZodObject): PropInfo[] {
     };
   });
 }
+
+/** `adhd components` with no name: each Component's name and `useWhen`, then how to see one. */
+export function componentList(registry: Registry): string {
+  const width = Math.max(...[...registry.keys()].map((n) => n.length));
+  const lines = [...registry.values()].map(({ def }) => `${def.name.padEnd(width)}  ${def.useWhen}`);
+  return `${lines.join("\n")}\n\nDetails: adhd components <name>`;
+}
+
+/** `adhd components <name>`: one Component's tag, children, props and example; undefined for an unknown name (`x-` is optional). */
+export function componentDetail(registry: Registry, name: string): string | undefined {
+  const comp = registry.get(name.replace(/^x-/, ""));
+  if (!comp) return undefined;
+  const { def } = comp;
+  const props = describeProps(def.props);
+  return [
+    `<x-${def.name}>`,
+    def.useWhen,
+    "",
+    `Children: ${def.children === "markdown" ? "Markdown (may contain other Components)" : "raw text, passed through as-is"}`,
+    "",
+    "Props:",
+    ...(props.length === 0
+      ? ["  (none)"]
+      : props.map(
+          (p) =>
+            `  ${p.name}: ${p.type}${p.required ? " (required)" : ""}${p.default !== undefined ? ` (default ${JSON.stringify(p.default)})` : ""}${p.description ? ` - ${p.description}` : ""}`,
+        )),
+    "",
+    "Example:",
+    ...def.example.split("\n").map((l) => `  ${l}`),
+  ].join("\n");
+}
+
+export const unknownComponent = (registry: Registry, name: string) =>
+  `Unknown component "${name.replace(/^x-/, "")}". Available: ${[...registry.keys()].join(", ")}`;

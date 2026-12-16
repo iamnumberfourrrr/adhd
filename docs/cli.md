@@ -8,12 +8,28 @@ status: stable
 # CLI reference
 
 <x-tldr>
-`adhd` has seven commands: `serve`, `check`, `build`, `promote`, `prune`, `components` and `skill`. Run `adhd <command> --help` for the summary and usage, and read on for the details below.
+`adhd` has ten commands: `init`, `serve`, `check`, `search`, `build`, `promote`, `prune`, `components`, `skill` and `mcp`. Run `adhd <command> --help` for the summary and usage, and read on for the details below.
 </x-tldr>
 
 <x-callout kind="note" title="Exit codes">
 Every command exits `0` on success. `1` means the work failed: check errors, a refused operation, a config error, or a missing Doc. `2` means the arguments were wrong, and the command prints the usage. `adhd`, `adhd help`, `adhd --help` and `-h` print the top-level help and exit `0`. An unknown command prints `adhd: unknown command "<name>"` and exits `2`.
 </x-callout>
+
+## init
+
+Starts a project's docs: the project Collection folder and one starter Doc.
+
+<x-command>
+$ adhd init
+</x-command>
+
+It creates the project Collection folder if it is missing (`docs/` at the git root unless `.adhd.yaml` says otherwise; without a git root, `docs/` in the current directory) and prints `Created <folder>/`. It then writes `getting-started.md` there and prints `Wrote <path>`. The starter Doc has `status: draft`, a `tldr`, a `callout` and `steps` with the commands below, and passes `check`. If `getting-started.md` already exists, it prints `Kept <path> (it already exists)` and leaves the file alone: `init` never overwrites a file. Either way it ends by printing the next commands to run (`serve`, `check`, `components`, `build`) and exits `0`. Any argument prints `unknown argument <arg>` and exits `2`.
+
+<x-command>
+$ adhd init
+Created docs/
+Wrote docs/getting-started.md
+</x-command>
 
 ## serve
 
@@ -87,6 +103,35 @@ The summary reads `N Doc(s) checked: E error(s), W warning(s)`, and adds ` in K 
 | `frontmatter` | Frontmatter that is not closed, is not YAML, or is not a mapping. |
 | `render-error` | A Component failed while rendering. |
 | `theme` | A problem with the Theme. |
+
+## search
+
+Finds which Docs, and which sections of them, already cover a question. Use it before writing a new Doc.
+
+<x-command>
+$ adhd search <query...> [--collection <name>] [--limit <n>]
+</x-command>
+
+| Argument or flag | Default | Meaning |
+| --- | --- | --- |
+| `<query...>` | required | Words to look for, case-insensitive. A section matches only when every word appears in the Doc title, the section heading or the section text. Without a query: `give a query` and exit `2`. |
+| `--collection <name>` | every Collection, scratch included | Search one Collection. An unknown name prints `no Collection "<name>" (...)` and exits `2`. |
+| `--limit <n>` | `10` | Most matches printed. Anything but a positive integer prints `invalid limit "<value>"` and exits `2`. |
+
+Each Doc is rendered as `serve` renders it and split at its headings, so the text searched is what a reader sees, without Markdown or tag syntax. A word in the title scores 10, in the heading 5, and each of up to 5 uses in the text 1. Matches print best first, at most 3 sections per Doc. Each match is three lines: the path (relative to the current directory when inside it) with `#<heading id>` and the Collection, then `Title > Heading`, then a snippet around the first matching word. A match in the text before the first heading has no `#` and no `> Heading`.
+
+<x-command>
+$ adhd search exit codes --limit 2
+docs/cli.md#search  (project)
+  CLI reference > search
+  …or the section text. Without a query: give a query and exit 2. --collection <name> every Collection, scratch included Search one Collection. An unknown…
+
+docs/cli.md  (project)
+  CLI reference
+  …the summary and usage, and read on for the details below. Exit codes Every command exits 0 on success. 1 means the work failed: check errors, a refused…
+</x-command>
+
+With no match it prints `No Doc matches "<query>".` and exits `0`.
 
 ## build
 
@@ -185,6 +230,43 @@ It prints `Wrote <path>` after writing the file. With `--stdout` it writes the s
 <x-callout kind="warning">
 `adhd skill` without `--stdout` overwrites `skill/SKILL.md` and the `recipes/` folder beside it. Run it after changing a Recipe or a Component, and review the diff.
 </x-callout>
+
+## mcp
+
+Runs a [Model Context Protocol](https://modelcontextprotocol.io) server on stdin and stdout, so an MCP client can use adhd without the skill or the CLI.
+
+<x-command>
+$ adhd mcp
+</x-command>
+
+An MCP client starts it; you do not run it by hand. It reads one JSON-RPC 2.0 message per line and answers `initialize`, `ping`, `tools/list` and `tools/call`. It runs until stdin closes, then exits `0`. Paths resolve against the directory it was started in, and the config is read on every call. Anything else the process logs goes to stderr. Any argument prints `unknown argument <arg>` and exits `2`.
+
+| Tool | Arguments | Returns |
+| --- | --- | --- |
+| `adhd_check` | `source` (Markdown) or `path` (a `.md` file), exactly one | What `adhd check` prints for that Doc, one `file:line:col: severity: message [code]` line per problem, then `E error(s), W warning(s)`. Diagnostics for `source` name the file `source`. |
+| `adhd_render` | `source` or `path`, and optional `out` | Builds one self-contained `.html` as `adhd build <doc.md>` does and returns its path. `out` defaults to `build.out/<name>.html` for a `path`, and to `doc.html` in a new temporary folder for `source`. On check errors it writes nothing and returns the errors with `isError: true`. |
+| `adhd_components` | optional `name` | The text of `adhd components [name]`. An unknown name returns `isError: true`. |
+| `adhd_search` | `query`, optional `collection` and `limit` | The text of `adhd search`. |
+
+A `source` Doc has no location, so `adhd_check` skips its relative links, and `adhd_render` resolves them against the temporary folder. Give `path` for a Doc that links to other Docs or images. Bad arguments, such as both `source` and `path`, return an `isError: true` result naming the problem. An unknown tool is a JSON-RPC error `-32602`, and an unknown method `-32601`.
+
+To register it with Claude Code for one project, run this in the project. It writes `.mcp.json`:
+
+<x-command>
+$ claude mcp add -s project adhd -- adhd mcp
+</x-command>
+
+Other MCP clients take the same server in their JSON config:
+
+```json
+{
+  "mcpServers": {
+    "adhd": { "command": "adhd", "args": ["mcp"] }
+  }
+}
+```
+
+Both need `adhd` on the `PATH`, as `bun scripts/install.ts` puts it.
 
 ## Related
 
