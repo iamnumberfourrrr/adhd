@@ -25,7 +25,7 @@ Collections are the exception. They merge by name across layers: a layer that na
 A relative `collections.path` resolves against the folder of the config file that declares it. `~` expands to your home folder. A config error prints `<file>: <message>` and exits `1`.
 
 <x-callout kind="note">
-Frontmatter overrides only `theme`, `chrome` and `diagrams`. Setting `serve`, `build` or `collections` in a Doc has no effect.
+Frontmatter overrides only `theme`, `chrome` and `diagrams`. Setting `serve`, `build`, `site` or `collections` in a Doc has no effect.
 </x-callout>
 
 ## Config keys
@@ -49,6 +49,8 @@ serve: object — Settings for `adhd serve`.
 serve.port: integer — Port from `0` to `65535`. Default `4321`. `0` picks a free port.
 build: object — Settings for `adhd build`.
 build.out: string — Output folder. Relative paths resolve against the project root. Default `<project root>/dist/adhd`.
+site: object — Settings for site Pages: built Collections and Doc Pages in `serve`.
+site.editUrl: string — URL of the "Edit this page" link at the end of each Doc's page. `{path}` is replaced with the Doc's path from the project root, for example `https://github.com/org/repo/edit/main/{path}` gives `…/edit/main/docs/cli.md`. Must contain `{path}`. Unset by default, which shows no link. Docs outside the project root, and the older versions of `adhd build --versions`, get no link.
 </x-schema>
 
 Every object is strict: an unknown key is an error that names the file and key, so a typo fails loudly. An example project config:
@@ -64,6 +66,8 @@ collections:
     path: ./docs/adr
 serve:
   port: 4400
+site:
+  editUrl: https://github.com/org/repo/edit/main/{path}
 </x-code>
 
 ### Theme menu in a single file
@@ -81,7 +85,7 @@ A Doc starts with a YAML mapping between `---` lines. It must close with `---` o
 
 <x-schema title="Frontmatter keys">
 title: string — The Doc's name in the index, the sidebar, search and the browser tab. Required by convention; without it the first `#` heading is used. A leading `#` heading is always the title shown on the Page, so the two may differ.
-order: number — Position in a built site's sidebar. Lower comes first; Docs without one follow, sorted by title.
+order: number — Position in a site's sidebar and in previous/next. Lower comes first; Docs without one follow, sorted by title. On a folder's `index.md`, it also orders that folder's section among the other folders.
 summary: string — One sentence shown on the index.
 status: draft, review, stable or outdated — Shown as a badge in the header and on the index. Any other value is a `invalid-status` error.
 theme: string — Theme for this Doc, overriding the config cascade.

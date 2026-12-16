@@ -1,7 +1,6 @@
 import { existsSync, type FSWatcher, mkdirSync, readFileSync, statSync, watch } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { z } from "zod";
-import { THEME_CSS_ROUTE } from "./chrome/page.ts";
 import { loadComponents, reloadComponents } from "./component.ts";
 import {
   type Config,
@@ -15,7 +14,19 @@ import {
 import { prepareDoc } from "./doc/render.ts";
 import { PIN_ROUTE, renderGalleryPage } from "./gallery.ts";
 import { escapeHtml } from "./html.ts";
-import { GALLERY_ROUTE, PLAYGROUND_ROUTE, type PageOptions, renderDocPage, renderIndexPage, themeStylesheet } from "./pages.ts";
+import { THEME_CSS_ROUTE, SITE_CLIENT } from "./chrome/page.ts";
+import {
+  GALLERY_ROUTE,
+  PLAYGROUND_ROUTE,
+  type PageOptions,
+  renderDocPage,
+  renderIndexPage,
+  SEARCH_ROUTE,
+  SITE_SCRIPT_ROUTE,
+  serveSearch,
+  serveSite,
+  themeStylesheet,
+} from "./pages.ts";
 import { RENDER_ROUTE, RenderRequest, renderPlaygroundPage, renderPreview } from "./playground.ts";
 import { adhdHome, COMPONENTS_DIR, themeDirs } from "./paths.ts";
 import { listThemes, loadTheme, ThemeError } from "./theme/compile.ts";
@@ -211,6 +222,9 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
           headers: { "content-type": "font/woff2", "cache-control": "public, max-age=86400" },
         });
       }
+      if (url.pathname === SITE_SCRIPT_ROUTE) {
+        return new Response(SITE_CLIENT, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" } });
+      }
       if (url.pathname === PIN_ROUTE) return pin(req);
       try {
         config = loadConfig(options.cwd);
@@ -230,6 +244,14 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
       };
       try {
         if (url.pathname === "/") return page(renderIndexPage(pageOptions));
+        if (url.pathname.startsWith(SEARCH_ROUTE) && url.pathname.endsWith(".js")) {
+          const name = decodeURIComponent(url.pathname.slice(SEARCH_ROUTE.length, -".js".length));
+          const collection = config.collections.find((c) => c.name === name);
+          if (!collection) return new Response(`No Collection "${name}"`, { status: 404 });
+          return new Response(serveSearch(collection, registry), {
+            headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" },
+          });
+        }
         if (url.pathname === GALLERY_ROUTE) {
           const pinFiles = { global: configFileForScope(options.cwd, "global"), project: configFileForScope(options.cwd, "project") };
           await Promise.all(
@@ -257,7 +279,9 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
         }
         if (file.toLowerCase().endsWith(".md")) {
           await prepareDoc(readFileSync(file, "utf8"), { registry, docPath: file, diagrams: config.diagrams });
-          return page(renderDocPage({ path: file, collection: collection.name }, pageOptions));
+          // Collection Docs get the site layout of their built site; the query keeps the preview Theme and Mode on its links.
+          const site = serveSite(collection, { rel: rel.split(sep).join("/"), path: file }, pageOptions, url.search);
+          return page(renderDocPage({ path: file, collection: collection.name }, pageOptions, site));
         }
         return new Response(Bun.file(file));
       } catch (err) {

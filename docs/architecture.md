@@ -35,7 +35,7 @@ Each box is a folder or file under `src/`. The `uses` links follow real imports.
 <x-service name="Serve" kind="module" tech="Bun.serve, fs.watch, SSE" uses="Doc (prepare and render a Doc), Pages (Doc and index Pages), Theme (stylesheet and font routes)">
 `src/serve.ts`.
 
-- Routes: `/`, `/gallery`, `/playground`, `/<collection>/<path>.md`, `/__adhd/events`, `/__adhd/render`, `/__adhd/theme/<name>.css`, `/__adhd/fonts/…`, and the Gallery pin endpoint
+- Routes: `/`, `/gallery`, `/playground`, `/<collection>/<path>.md`, `/__adhd/events`, `/__adhd/render`, `/__adhd/theme/<name>.css`, `/__adhd/fonts/…`, `/__adhd/site.js`, `/__adhd/search/<collection>.js`, and the Gallery pin endpoint
 - Loads the Component registry once at startup
 - Watches Collections, both Theme folders and the config directories, debounced by 60 ms
 </x-service>
@@ -93,12 +93,14 @@ Each box is a folder or file under `src/`. The `uses` links follow real imports.
 
 - `docPage` joins the checked Doc, the effective config, the Theme and the Chrome input
 - `indexPage` renders the Docs index
+- `serveSite` and `serveSearch` give serve's Doc Pages the site layout of a built Collection
 - Shared by `serve` and `build`
 </x-service>
 <x-service name="Build" kind="module" tech="subset-font" uses="Pages (docPage and indexPage), Doc (prepareDoc), Theme (font files)">
-`src/build/index.ts`, `fonts.ts`, `refs.ts`.
+`src/build/index.ts`, `versions.ts`, `fonts.ts`, `refs.ts`.
 
 - `buildDoc` writes one self-contained `.html`; `buildCollections` writes a static site per Collection, with a sidebar, search index, every Theme's stylesheet, one bundled Component stylesheet and fonts subset across the whole site, every shared file named by a hash of its content
+- The sidebar, previous/next order and search index come from `src/site.ts`, which serve uses too; `buildVersions` builds the working tree and each git tag as versions of one site
 - Prepares and checks every Doc first, and writes nothing if any has errors
 - Subsets bundled fonts to the glyphs the output shows
 </x-service>

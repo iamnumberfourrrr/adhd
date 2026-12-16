@@ -57,14 +57,19 @@ export interface SiteChrome {
   home: string;
   /** The site root relative to this Page (`""`, `"../"`, …): search results link from it. */
   root: string;
-  sections: { title?: string; items: (SiteLink & { current: boolean })[] }[];
+  /** A section links its title to its landing page (a folder's `index.md`) when it has one. */
+  sections: { title?: string; href?: string; current?: boolean; items: (SiteLink & { current: boolean })[] }[];
   prev?: SiteLink;
   next?: SiteLink;
-  /** Every Theme a reader can pick, with its stylesheet's URL. */
+  /** Every Theme a reader can pick, with its stylesheet's URL (unused in serve's preview, which has its own switcher). */
   themes: { name: string; href: string }[];
   /** URLs of the search index and the site's client script. */
   search: string;
   script: string;
+  /** "Edit this page" link (`site.editUrl`). */
+  edit?: string;
+  /** The site's versions (`adhd build --versions`), each linking to its index; shows the version menu. */
+  versions?: { name: string; href: string; current: boolean }[];
 }
 
 export interface PageInput {
@@ -194,6 +199,11 @@ ${styles.length > 0 ? html`<style>${styles}</style>` : null}`;
       : null;
 
   const modeButton = html`<button type="button" class="adhd-toggle" data-toggle="mode" aria-label="Toggle light or dark mode">Mode</button>`;
+  const previewThemes = input.themes
+    ? html`<select class="adhd-toggle" data-toggle="theme" aria-label="Preview Theme">${input.themes.map(
+        (t) => html`<option value="${t}"${raw(t === input.themeName ? " selected" : "")}>${t}</option>`,
+      )}</select>`
+    : null;
   const toggles =
     (chrome.toggles || input.themeMenu) && !site
       ? html`<div class="adhd-toggles">${
@@ -202,36 +212,54 @@ ${styles.length > 0 ? html`<style>${styles}</style>` : null}`;
                 (t) => html`<option value="${t}"${raw(t === input.themeName ? " selected" : "")}>${t}</option>`,
               )}</select>`
             : null
-        }${
-          chrome.toggles && input.themes
-            ? html`<select class="adhd-toggle" data-toggle="theme" aria-label="Preview Theme">${input.themes.map(
-                (t) => html`<option value="${t}"${raw(t === input.themeName ? " selected" : "")}>${t}</option>`,
-              )}</select>`
-            : null
-        }${chrome.toggles ? modeButton : null}</div>`
+        }${chrome.toggles ? previewThemes : null}${chrome.toggles ? modeButton : null}</div>`
       : null;
 
   const siteBar = site
     ? html`<header class="adhd-site-bar">
 <button type="button" class="adhd-toggle adhd-site-menu" aria-controls="adhd-site-nav" aria-expanded="false">Menu</button>
 <a class="adhd-site-name" href="${site.home}">${site.name}</a>
+${
+  site.versions
+    ? html`<select class="adhd-toggle adhd-site-version" data-toggle="version" aria-label="Version">${site.versions.map(
+        (v) => html`<option value="${v.href}"${raw(v.current ? " selected" : "")}>${v.name}</option>`,
+      )}</select>`
+    : null
+}
 <div class="adhd-search" data-index="${site.search}" data-root="${site.root}"><input type="search" class="adhd-search-input" placeholder="Search" aria-label="Search the docs" autocomplete="off"><ul class="adhd-search-results" hidden></ul></div>
 ${
   chrome.toggles
-    ? html`<div class="adhd-site-tools"><select class="adhd-toggle" data-toggle="site-theme" aria-label="Theme">${site.themes.map(
-        (t) => html`<option value="${t.name}" data-href="${t.href}"${raw(t.name === input.themeName ? " selected" : "")}>${t.name}</option>`,
-      )}</select>${modeButton}</div>`
+    ? html`<div class="adhd-site-tools">${
+        previewThemes ??
+        html`<select class="adhd-toggle" data-toggle="site-theme" aria-label="Theme">${site.themes.map(
+          (t) => html`<option value="${t.name}" data-href="${t.href}"${raw(t.name === input.themeName ? " selected" : "")}>${t.name}</option>`,
+        )}</select>`
+      }${modeButton}</div>`
     : null
 }
 </header>`
     : null;
   const siteNav = site
     ? html`<nav id="adhd-site-nav" class="adhd-site-nav" aria-label="Docs">${site.sections.map(
-        (s) => html`<div class="adhd-site-section">${s.title ? html`<div class="adhd-site-section-title">${s.title}</div>` : null}<ul>${s.items.map(
+        (s) => html`<div class="adhd-site-section">${
+          s.href
+            ? html`<a class="adhd-site-section-title" href="${s.href}"${raw(s.current ? ' aria-current="page"' : "")}>${s.title}</a>`
+            : s.title
+              ? html`<div class="adhd-site-section-title">${s.title}</div>`
+              : null
+        }<ul>${s.items.map(
           (i) => html`<li><a href="${i.href}"${raw(i.current ? ' aria-current="page"' : "")}>${i.title}</a></li>`,
         )}</ul></div>`,
       )}</nav>`
     : null;
+  const footer =
+    site && (site.edit || (input.updated && !showHeader))
+      ? html`<footer class="adhd-page-foot">${
+          input.updated && !showHeader
+            ? html`<span>Updated <time datetime="${input.updated.toISOString()}">${formatDate(input.updated)}</time></span>`
+            : null
+        }${site.edit ? html`<a href="${site.edit}">Edit this page</a>` : null}</footer>`
+      : null;
   const pager =
     site && (site.prev || site.next)
       ? html`<nav class="adhd-pager" aria-label="Previous and next">${
@@ -271,6 +299,7 @@ ${toc}
 <main class="adhd-doc">
 ${problems}
 ${raw(input.content)}
+${footer}
 ${pager}
 </main>
 </div>

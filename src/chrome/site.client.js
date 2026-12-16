@@ -1,4 +1,4 @@
-// A built site's client behaviour: the phone menu, the reader's Theme menu and search. Loaded by every site Page.
+// A built site's client behaviour: the phone menu, the reader's Theme menu, the version menu and search. Loaded by every site Page.
 (() => {
   const root = document.documentElement;
 
@@ -20,6 +20,12 @@
       } catch {}
     });
   }
+
+  // The version menu: each option's value is that version's index page.
+  const versions = document.querySelector(".adhd-toggle[data-toggle=version]");
+  versions?.addEventListener("change", () => {
+    location.href = versions.value;
+  });
 
   const box = document.querySelector(".adhd-search");
   if (!box) return;

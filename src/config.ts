@@ -44,6 +44,10 @@ export const ConfigFile = z
     collections: z.array(CollectionInput).optional(),
     serve: z.object({ port: z.number().int().min(0).max(65535).optional() }).strict().optional(),
     build: z.object({ out: z.string().min(1).optional() }).strict().optional(),
+    site: z
+      .object({ editUrl: z.string().includes("{path}", { message: "must contain {path}" }).optional() })
+      .strict()
+      .optional(),
   })
   .strict();
 export type ConfigFile = z.infer<typeof ConfigFile>;
@@ -71,6 +75,8 @@ export interface Config {
   serve: { port: number };
   /** `build.out`: absolute output folder of `adhd build` (relative values resolve against the project root). */
   build: { out: string };
+  /** `site.editUrl`: the "Edit this page" link of site Pages, `{path}` being the Doc's path from the project root. */
+  site: { editUrl?: string };
   project: { root: string; name: string };
   /** Config files that were read, lowest precedence first. */
   files: string[];
@@ -141,6 +147,7 @@ function mergeLayer(config: Config, layer: ConfigFile, baseDir: string): Config 
     collections,
     serve: { port: layer.serve?.port ?? config.serve.port },
     build: { out: layer.build?.out ? resolveConfigPath(layer.build.out, config.project.root) : config.build.out },
+    site: { editUrl: layer.site?.editUrl ?? config.site.editUrl },
   };
 }
 
@@ -157,6 +164,7 @@ export function defaultConfig(cwd: string): Config {
     ],
     serve: { port: 4321 },
     build: { out: join(root, "dist", "adhd") },
+    site: {},
     project: { root, name },
     files: [],
   };
