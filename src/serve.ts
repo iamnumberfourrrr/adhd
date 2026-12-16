@@ -14,7 +14,7 @@ import {
 import { prepareDoc } from "./doc/render.ts";
 import { PIN_ROUTE, renderGalleryPage } from "./gallery.ts";
 import { escapeHtml } from "./html.ts";
-import { THEME_CSS_ROUTE, SITE_CLIENT } from "./chrome/page.ts";
+import { SITE_CLIENT, THEME_COOKIE, THEME_CSS_ROUTE } from "./chrome/page.ts";
 import {
   GALLERY_ROUTE,
   PLAYGROUND_ROUTE,
@@ -33,6 +33,17 @@ import { listThemes, loadTheme, ThemeError } from "./theme/compile.ts";
 import { fontFileForRoute } from "./theme/fonts.ts";
 
 const PinRequest = z.object({ theme: z.string().min(1), scope: z.enum(["global", "project"]) }).strict();
+
+/** The Theme the reader last picked in a switcher (the `adhd-theme` cookie), when it still exists. */
+function cookieTheme(req: Request): string | undefined {
+  for (const part of (req.headers.get("cookie") ?? "").split(";")) {
+    const [key, value = ""] = part.trim().split("=");
+    if (key !== THEME_COOKIE) continue;
+    const name = decodeURIComponent(value);
+    return listThemes().includes(name) ? name : undefined;
+  }
+  return undefined;
+}
 
 export const EVENTS_PATH = "/__adhd/events";
 const LIVE_RELOAD_SCRIPT = `(()=>{const es=new EventSource(${JSON.stringify(EVENTS_PATH)});es.addEventListener("reload",()=>location.reload())})();`;
@@ -236,7 +247,7 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
         scripts: [LIVE_RELOAD_SCRIPT],
         preview: {
           themes: listThemes(),
-          theme: url.searchParams.get("theme") ?? undefined,
+          theme: url.searchParams.get("theme") ?? cookieTheme(req),
           mode: mode === "light" || mode === "dark" ? mode : undefined,
         },
       };

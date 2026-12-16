@@ -41,8 +41,8 @@ afterAll(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-const get = async (path: string) => {
-  const res = await fetch(base + path);
+const get = async (path: string, headers: Record<string, string> = {}) => {
+  const res = await fetch(base + path, { headers });
   return { status: res.status, type: res.headers.get("content-type"), text: await res.text() };
 };
 const pin = (body: unknown) =>
@@ -98,6 +98,16 @@ describe("Theme switcher", () => {
     const quiet = (await get("/project/quiet.md")).text;
     expect(quiet).not.toContain('data-toggle="theme"');
     expect(quiet).not.toContain('data-toggle="mode"');
+  });
+
+  test("the reader's pick persists: a page without ?theme= renders the Theme in the adhd-theme cookie; ?theme= wins; unknown names are ignored", async () => {
+    expect((await get("/project/plain.md", { cookie: "x=1; adhd-theme=paper" })).text).toContain('data-theme="paper"');
+    expect((await get("/", { cookie: "adhd-theme=terminal" })).text).toContain('data-theme="terminal"');
+    expect((await get("/project/plain.md?theme=terminal", { cookie: "adhd-theme=paper" })).text).toContain('data-theme="terminal"');
+    const unknown = (await get("/project/plain.md", { cookie: "adhd-theme=nope" })).text;
+    const fallback = (await get("/project/plain.md")).text.match(/data-theme="([^"]+)"/)![1];
+    expect(unknown).toContain(`data-theme="${fallback}"`);
+    expect(unknown).not.toContain('class="adhd-error adhd-problems"');
   });
 });
 
