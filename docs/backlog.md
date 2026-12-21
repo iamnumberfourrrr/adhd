@@ -70,6 +70,7 @@ Boxes: `[ ]` to do, `[~]` in progress, `[!]` blocked, `[x]` done. Keep done item
 - [x] **F-2** Let an agent search a site's index before writing, to find which Doc already covers a question. Done: `adhd search` and the MCP tool; the skill now tells agents to search first.
 - [ ] **F-3** Hosted layer, later: static hosting for `adhd publish`, shared Theme registries, PR previews. The core stays a local CLI; nothing depends on the host.
 - [ ] **F-4** `check --source` warns about example paths that are meant not to exist (`.github/workflows/docs.yml`, `.mcp.json`, illustrative hashed names: 6 in this repo's docs). Let a Doc mark an example path.
+- [x] **F-5** Docs readable on GitHub: GitHub drops Component tags, losing titles, stats and props. Done: `adhd build --markdown` writes every Component as GitHub-flavored Markdown (alerts, task lists, tables, Mermaid), checked against GitHub's own renderer.
 </x-checklist>
 
 ## Benchmark harness

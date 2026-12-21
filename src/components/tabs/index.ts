@@ -25,6 +25,7 @@ npm install zod
 
 </x-tab>
 </x-tabs>`,
+  markdown: ({ ctx }) => ctx.items.map((i) => i.markdown).join("\n\n"),
   render: ({ children }) => {
     if (!children.value.includes('class="x-tab"') && !children.value.includes("adhd-error")) {
       throw new Error("put one <x-tab label=\"…\"> per alternative inside <x-tabs>");

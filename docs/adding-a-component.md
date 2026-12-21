@@ -66,6 +66,7 @@ The fields of `ComponentDefinition` are fixed by `src/component.ts`:
 - `wide` is optional. Set it for content that gains from width, such as maps, diagrams, charts, tables and code. On a Page, a wide Component's root element (which must carry the class `x-<name>`) extends past the prose measure into the free space beside it, while prose keeps its measure. Leave it unset for prose-like Components.
 - `prepare` is optional async work that runs before `render`, such as rendering a diagram into the cache. It must not throw. Record the failure and let `render` report it.
 - `render` returns HTML built with the `html` tag, so interpolated values are escaped.
+- `markdown` is optional but every bundled Component has one. It returns the Component as plain GitHub-flavored Markdown for `adhd build --markdown`: keep every fact a reader needs (titles, values, status) and drop only the look. It gets `children` as Markdown, or as source text for raw Components, and `ctx.items`, the child Components with their props, for containers that rebuild them as a table or list. Helpers such as `alert`, `table`, `fence` and `listItem` are in `src/doc/gfm.ts`. `test/gfm.test.ts` checks that every example converts with no `x-` tag left.
 
 ## Styles and scripts
 

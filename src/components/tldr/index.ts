@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { defineComponent } from "../../component.ts";
 import { html } from "../../html.ts";
+import { prefixLines } from "../../doc/gfm.ts";
 
 export default defineComponent({
   name: "tldr",
@@ -11,6 +12,7 @@ export default defineComponent({
   example: `<x-tldr>
 We move sessions from cookies to signed tokens. Nothing changes for users; the API needs one new header.
 </x-tldr>`,
+  markdown: ({ children }) => prefixLines(`**TL;DR:** ${children}`, "> "),
   render: ({ children }) => html`<section class="x-tldr" aria-label="Summary">
 <div class="x-tldr-label">TL;DR</div>
 <div class="x-tldr-body">${children}</div>

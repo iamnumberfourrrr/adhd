@@ -163,10 +163,10 @@ With no match it prints `No Doc matches "<query>".` and exits `0`.
 
 ## build
 
-Builds Collections or one Doc into static HTML. It runs `check` first and writes nothing if there are any errors.
+Builds Collections or one Doc into static HTML, or with `--markdown` into plain Markdown that reads well on GitHub. It runs `check` first and writes nothing if there are any errors.
 
 <x-command>
-$ adhd build [<doc.md> | <collection>] [--out <path>] [--versions]
+$ adhd build [<doc.md> | <collection>] [--out <path>] [--versions | --markdown]
 </x-command>
 
 | Argument or flag | Default | Meaning |
@@ -175,6 +175,7 @@ $ adhd build [<doc.md> | <collection>] [--out <path>] [--versions]
 | `<doc.md>` | none | Builds one self-contained `.html` file, with everything inlined. With `chrome.themes` set, it adds a Theme menu ([Configuration](config.md)). |
 | `--out <path>` | `build.out` (`<root>/dist/adhd`) | Output folder for a Collection, or the output file for a Doc. A relative path resolves against the project root. |
 | `--versions` | off | Builds each Collection once per version into `<out>/<collection>/<version>/`, with a version menu in the top bar: the working tree as `latest`, and every git tag, newest version first. `<out>/<collection>/index.html` redirects to `latest/`. Not for a single Doc. |
+| `--markdown` | off | Writes plain GitHub-flavored Markdown instead of HTML: a Doc to `--out` (default `<build.out>/<name>.md`), Collections to `<out>/<collection>/` (default `<build.out>/markdown/<collection>/`) at the same paths as their Docs, with the Collection's other files copied so links and images still work. See [Docs on GitHub](#docs-on-github). |
 
 Give at most one positional argument, otherwise `give one Doc or Collection` and exit `2`. A name that is neither a Doc nor a Collection prints `"<x>" is neither a Doc (.md file) nor a Collection (...)` and exits `2`. With no argument and no Collection folders, it prints `no Collection folders to build (scratch is never built in bulk)` and exits `2`. `--versions` with a Doc prints `--versions builds Collections, not a single Doc` and exits `2`.
 
@@ -190,6 +191,29 @@ adhd build: /tmp/hello.html
 </x-command>
 
 On success it prints `adhd build: <path>` to stderr and exits `0`.
+
+### Docs on GitHub
+
+GitHub, editors and other Markdown viewers don't know adhd's Components: they drop the tags, so titles, stats and other props disappear, and Markdown inside a tag can show as plain text. `--markdown` writes each Doc with every Component turned into Markdown GitHub understands:
+
+| Component | Becomes |
+| --- | --- |
+| `callout`, `decision`, `finding` | A GitHub alert (`> [!NOTE]`, `> [!IMPORTANT]`, `> [!CAUTION]`…) with its title, status or severity |
+| `tldr` | A quote starting **TL;DR:** |
+| `diagram`, `component-map` | A ```` ```mermaid ```` block, which GitHub draws; a component map also lists each service |
+| `stats`, `schema` | A table |
+| `steps`, `checklist` | A task list; states GitHub lacks (in progress, blocked) become words |
+| `chart`, `compare` | Their table, with the caption, unit or winner |
+| `code`, `diff`, `command`, `filetree` | A fenced code block; code notes become a numbered list |
+| `details` | `<details>` and `<summary>` |
+| `tabs`, `cards`, `timeline`, `proscons`, `endpoint`, `badge` | Bold labels, lists and plain text |
+
+Each file starts with an HTML comment naming its source, so nobody edits the copy. `--out` may not be inside the Collection, because the copy would then be built as Docs too. To keep a readable copy in the repo, build it into its own folder and commit it, for example in CI:
+
+<x-command>
+$ adhd build project --markdown --out docs-github
+adhd build: docs-github/project
+</x-command>
 
 ## publish
 

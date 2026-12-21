@@ -20,6 +20,7 @@ Behind the \`token-reads\` flag, 10% of traffic so far.
 Waits on the mobile app release that stops sending cookies.
 </x-step>
 </x-steps>`,
+  markdown: ({ ctx }) => ctx.items.map((i) => i.markdown).join("\n\n"),
   render: ({ children }) => {
     if (!children.value.includes('class="x-step ') && !children.value.includes("adhd-error")) {
       throw new Error('put one <x-step title="…"> per phase inside <x-steps>');

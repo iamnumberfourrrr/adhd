@@ -2,6 +2,7 @@ import { z } from "zod";
 import { defineComponent } from "../../component.ts";
 import { html } from "../../html.ts";
 import { dedentBlock } from "../../highlight/index.ts";
+import { table } from "../../doc/gfm.ts";
 
 interface Field {
   name: string;
@@ -44,7 +45,7 @@ function splitRow(line: string): string[] {
   return cells;
 }
 
-function parseTable(lines: string[]): Field[] {
+export function parseTable(lines: string[]): Field[] {
   const header = splitRow(lines[0]!).map((h) => COLUMN[h.toLowerCase()]);
   if (!header.includes("name") || !header.includes("type")) {
     throw new Error("the table needs at least Field and Type columns (optionally Required and Description)");
@@ -62,7 +63,7 @@ function parseTable(lines: string[]): Field[] {
   });
 }
 
-function parseLines(lines: string[]): Field[] {
+export function parseLines(lines: string[]): Field[] {
   return lines.map((line) => {
     const m = LINE.exec(line.trim());
     if (!m) throw new Error(`write each field as "name: type — description" (or use a Markdown table); got "${line.trim()}"`);
@@ -86,6 +87,15 @@ user.email?: string — Missing for service accounts.
 scopes: string[] — Granted scopes, e.g. \`sessions:admin\`.
 expiresAt: ISO 8601 date — Absolute expiry; sessions never extend.
 </x-schema>`,
+  markdown: ({ props, children }) => {
+    const lines = children.split("\n").filter((l) => l.trim() !== "");
+    const fields = lines[0]?.trim().startsWith("|") ? parseTable(lines) : parseLines(lines);
+    const body = table(
+      ["Field", "Type", "Required", "Description"],
+      fields.map((f) => [`\`${f.name}\``, f.type, f.required ? "yes" : "no", f.description]),
+    );
+    return props.title ? `**${props.title}**\n\n${body}` : body;
+  },
   render: ({ props, children, ctx }) => {
     const lines = dedentBlock(children)
       .split("\n")

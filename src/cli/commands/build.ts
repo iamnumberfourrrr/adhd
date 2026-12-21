@@ -2,6 +2,7 @@ import { existsSync, statSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { BuildError, type BuildResult, buildCollections, buildDoc } from "../../build/index.ts";
+import { buildMarkdownCollections, buildMarkdownDoc } from "../../build/markdown.ts";
 import { buildVersions, LATEST } from "../../build/versions.ts";
 import { loadComponents } from "../../component.ts";
 import { type Collection, loadConfig } from "../../config.ts";
@@ -30,16 +31,21 @@ export function report(result: BuildResult, what: string): number {
 export default defineCommand({
   summary: "Build a Doc into one self-contained .html, or Collections into static sites; fails on check errors.",
   usage:
-    "adhd build [<doc.md> | <collection>] [--out <path>] [--versions]   (a Doc: --out is the .html file; a Collection, or every Collection but scratch when omitted: the site goes to <out>/<collection>/, default build.out = ./dist/adhd; --versions builds the working tree and every git tag into <out>/<collection>/<version>/)",
+    "adhd build [<doc.md> | <collection>] [--out <path>] [--versions | --markdown]   (a Doc: --out is the .html file; a Collection, or every Collection but scratch when omitted: the site goes to <out>/<collection>/, default build.out = ./dist/adhd; --versions builds the working tree and every git tag into <out>/<collection>/<version>/; --markdown writes plain GitHub-flavored Markdown instead of HTML, a Doc to <out>.md and Collections to <out>/<collection>/, default <build.out>/markdown)",
   async run(args) {
-    const { values, positionals } = parseArgs({ args, options: { out: { type: "string" }, versions: { type: "boolean" } }, allowPositionals: true, strict: true });
+    const { values, positionals } = parseArgs({ args, options: { out: { type: "string" }, versions: { type: "boolean" }, markdown: { type: "boolean" } }, allowPositionals: true, strict: true });
     if (positionals.length > 1) throw new UsageError("give one Doc or Collection");
+    if (values.markdown && values.versions) throw new UsageError("--markdown and --versions don't go together");
     const config = loadConfig(process.cwd());
     const out = values.out === undefined ? undefined : resolve(values.out);
     const target = positionals[0];
     const registry = await loadComponents();
     /** Build Collections as sites, or with `--versions` one versioned site per Collection, stopping at the first that fails. */
     const sites = async (collections: Collection[], base: string): Promise<number> => {
+      if (values.markdown) {
+        const dir = values.out === undefined ? join(base, "markdown") : base;
+        return report(await buildMarkdownCollections(collections, dir, config, registry), collections.map((c) => shown(join(dir, c.name))).join(", "));
+      }
       if (!values.versions) {
         return report(await buildCollections(collections, base, config, registry), collections.map((c) => shown(join(base, c.name, "index.html"))).join(", "));
       }
@@ -67,7 +73,13 @@ export default defineCommand({
           `"${target}" is neither a Doc (.md file) nor a Collection (${config.collections.map((c) => c.name).join(", ")})`,
         );
       }
-      const file = out ?? join(config.build.out, `${basename(path).replace(/\.md$/i, "")}.html`);
+      const name = basename(path).replace(/\.md$/i, "");
+      if (values.markdown) {
+        const file = out ?? join(config.build.out, `${name}.md`);
+        if (file === path) throw new UsageError("--out would overwrite the Doc itself");
+        return report(await buildMarkdownDoc(path, file, config, registry), shown(file));
+      }
+      const file = out ?? join(config.build.out, `${name}.html`);
       return report(await buildDoc(path, file, config, registry), shown(file));
     } catch (err) {
       if (err instanceof BuildError) {

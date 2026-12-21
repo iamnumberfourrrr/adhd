@@ -72,7 +72,7 @@ adhd build               # or a static site: open dist/adhd/project/index.html
 | [Adding a Component](docs/adding-a-component.md) | The Component contract, for contributors |
 | [Decisions](docs/adr/) | Why it works the way it does |
 
-GitHub shows these as plain Markdown, with the Component tags as literal text; `adhd serve` or the built site renders them properly.
+GitHub doesn't know the Component tags, so it shows these Docs with titles and stats missing. `adhd serve` or the built site renders them properly, and `adhd build --markdown` writes a copy that reads well on GitHub ([details](docs/cli.md#docs-on-github)).
 
 ## Develop
 

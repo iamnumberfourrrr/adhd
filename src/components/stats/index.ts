@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { defineComponent } from "../../component.ts";
 import { html } from "../../html.ts";
+import { table } from "../../doc/gfm.ts";
 
 export default defineComponent({
   name: "stats",
@@ -20,6 +21,19 @@ Card network outage on Nov 14.
 </x-stat>
 <x-stat label="Orders" value="18,240" delta="0%" />
 </x-stats>`,
+  markdown: ({ props, ctx }) => {
+    const stats = ctx.items.filter((i) => i.name === "stat");
+    const notes = stats.some((s) => s.children.trim() !== "");
+    const deltas = stats.some((s) => s.props.delta);
+    const header = ["Measure", "Value", ...(deltas ? ["Change"] : []), ...(notes ? ["Note"] : [])];
+    const rows = stats.map((s) => [
+      String(s.props.label ?? ""),
+      `**${s.props.value ?? ""}**`,
+      ...(deltas ? [String(s.props.delta ?? "")] : []),
+      ...(notes ? [s.children] : []),
+    ]);
+    return `${props.caption ? `**${props.caption}**\n\n` : ""}${table(header, rows)}`;
+  },
   render: ({ props, children }) => {
     if (!children.value.includes('class="x-stat ') && !children.value.includes("adhd-error")) {
       throw new Error('put one <x-stat label="…" value="…"> per metric inside <x-stats>');

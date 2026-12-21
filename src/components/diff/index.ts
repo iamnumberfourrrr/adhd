@@ -2,6 +2,7 @@ import { z } from "zod";
 import { defineComponent } from "../../component.ts";
 import { html, type SafeHtml } from "../../html.ts";
 import { dedentBlock, highlightLines, langProp } from "../../highlight/index.ts";
+import { fence } from "../../doc/gfm.ts";
 
 type Kind = "ctx" | "add" | "del";
 
@@ -98,6 +99,7 @@ export default defineComponent({
      return this.users.get(claims.sub);
    }
 </x-diff>`,
+  markdown: ({ props, children }) => [props.title && `**${props.title}**`, fence(children, "diff")].filter(Boolean).join("\n\n"),
   render: ({ props, children }) => {
     const diff = parseDiff(dedentBlock(children));
     if (diff.hunks.every((h) => h.lines.length === 0)) throw new Error("the diff has no lines; paste a unified diff");

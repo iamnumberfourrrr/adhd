@@ -2,6 +2,8 @@ import { z } from "zod";
 import { defineComponent } from "../../component.ts";
 import { html, raw } from "../../html.ts";
 import type { Use } from "../service/uses.ts";
+import { serviceId } from "../service/uses.ts";
+import { fence } from "../../doc/gfm.ts";
 
 const SERVICE = /<article class="x-service[^"]*" id="[^"]*" data-name="([^"]*)" data-uses="([^"]*)"/g;
 const ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
@@ -54,6 +56,20 @@ Card authorization and refunds.
 Fans order changes out to fulfilment and email.
 </x-service>
 </x-component-map>`,
+  markdown: ({ props, ctx }) => {
+    const services = ctx.items.filter((i) => i.name === "service");
+    const id = (name: string) => serviceId(name).replace(/^x-service-/, "s_").replace(/-/g, "_");
+    const label = (s: string) => s.replace(/"/g, "#quot;");
+    const lines = ["flowchart LR"];
+    for (const s of services) lines.push(`  ${id(String(s.props.name))}["${label(String(s.props.name))}"]`);
+    for (const s of services) {
+      for (const u of (Array.isArray(s.props.uses) ? s.props.uses : []) as { name: string; label?: string }[]) {
+        lines.push(`  ${id(String(s.props.name))} -->${u.label ? `|"${label(u.label)}"|` : ""} ${id(u.name)}`);
+      }
+    }
+    const diagram = services.length > 0 ? `${fence(lines.join("\n"), "mermaid")}\n\n` : "";
+    return `${props.caption ? `**${props.caption}**\n\n` : ""}${diagram}${services.map((s) => s.markdown).join("\n\n")}`;
+  },
   render: ({ props, children }) => {
     const source = children.value;
     const services: { name: string; uses: Use[]; start: number }[] = [];

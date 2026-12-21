@@ -11,6 +11,7 @@ export default defineComponent({
   children: "markdown",
   interactive: false,
   example: `The migration is <x-badge tone="success">done</x-badge> on staging and <x-badge tone="warning">pending</x-badge> in prod.`,
+  markdown: ({ children }) => `**${children.replace(/\n+/g, " ")}**`,
   render: ({ props, children, ctx }) => {
     // On its own line the children arrive as a paragraph; a badge only ever holds phrasing content.
     const label = raw(children.value.trim().replace(/^<p>([\s\S]*)<\/p>$/, "$1"));

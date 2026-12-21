@@ -3,6 +3,7 @@ import timeline from "../timeline/index.ts";
 import { STATUS, STATUS_LABELS } from "../steps/status.ts";
 import { defineComponent } from "../../component.ts";
 import { html } from "../../html.ts";
+import { joinParts, listItem } from "../../doc/gfm.ts";
 
 /** ISO dates (2026, 2026-03, 2026-03-02) get a machine-readable `datetime`. */
 const ISO_DATE = /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/;
@@ -18,6 +19,8 @@ export default defineComponent({
   children: "markdown",
   interactive: false,
   example: timeline.example,
+  markdown: ({ props, children }) =>
+    listItem("-", joinParts([`**${props.date}**`, props.title, props.status && STATUS_LABELS[props.status]], " · "), children),
   render: ({ props, children }) => {
     const body = children.value.trim() === "" ? null : html`<div class="x-milestone-body">${children}</div>`;
     const status = props.status
