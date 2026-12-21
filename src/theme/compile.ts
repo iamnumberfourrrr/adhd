@@ -32,11 +32,12 @@ export interface ResolvedTheme {
 }
 
 export class ThemeError extends Error {
-  constructor(
-    readonly theme: string,
-    readonly problems: string[],
-  ) {
+  readonly theme: string;
+  readonly problems: string[];
+  constructor(theme: string, problems: string[]) {
     super(`Theme "${theme}" is invalid:\n${problems.map((p) => `  - ${p}`).join("\n")}`);
+    this.theme = theme;
+    this.problems = problems;
     this.name = "ThemeError";
   }
 }

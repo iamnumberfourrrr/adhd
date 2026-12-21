@@ -1,6 +1,9 @@
 /** HTML that is already safe to emit; `html` interpolates it verbatim. */
 export class SafeHtml {
-  constructor(readonly value: string) {}
+  readonly value: string;
+  constructor(value: string) {
+    this.value = value;
+  }
   toString(): string {
     return this.value;
   }

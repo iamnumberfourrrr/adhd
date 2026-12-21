@@ -3,7 +3,7 @@
  * subset to the glyphs it shows); a Collection becomes a static site with a sidebar, search, a reader's Theme menu
  * and shared assets. Both run every Doc's `prepare` and `check` first and write nothing when any Doc has errors.
  */
-import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { type LinkedAssets, renderPage, SHARED_CSS, SITE_CLIENT, type SiteChrome } from "../chrome/page.ts";
 import { type DocEntry, listCollectionDocs } from "../collections.ts";
@@ -17,6 +17,7 @@ import { compileThemeCss, listThemes, loadTheme, type ResolvedTheme, ThemeError 
 import { type FontFile, familyFontFiles, fontFaceCss, themeFontFiles } from "../theme/fonts.ts";
 import { glyphText, subsetFonts, weightRanges } from "./fonts.ts";
 import { dataUrl, rewriteRefs } from "./refs.ts";
+import { sha256Hex } from "../runtime.ts";
 
 /** Marks a folder `adhd build` wrote, so a rebuild may replace it. */
 export const MARKER = ".adhd-build";
@@ -51,7 +52,7 @@ export async function loadPages(
   const pages: DocPage[] = [];
   const problems: BuildProblems[] = [];
   for (const entry of entries) {
-    const source = await Bun.file(entry.path).text();
+    const source = readFileSync(entry.path, "utf8");
     await prepareDoc(source, { registry: options.registry, docPath: entry.path, diagrams: options.config.diagrams });
     const page = docPage(entry, options);
     pages.push(page);
@@ -189,7 +190,7 @@ const assetSlot = (path: string) => `\uE004${path}\uE005`;
 
 /** `dir/name.ext` → `dir/name.<first 8 hex of the content's SHA-256>.ext`. */
 function hashedPath(path: string, data: string | Uint8Array): string {
-  const hash = new Bun.CryptoHasher("sha256").update(data).digest("hex").slice(0, 8);
+  const hash = sha256Hex(data).slice(0, 8);
   return path.replace(/(\.[^./]+)?$/, (ext) => `.${hash}${ext}`);
 }
 

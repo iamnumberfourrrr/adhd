@@ -2,6 +2,16 @@
   "name": "adhd",
   "version": "0.0.0",
   "description": "adhd: Agent Docs, Human Design. Agents write documentation as Markdown plus Components; human-made Themes supply the look.",
+  "license": "MIT",
+  "author": "Four (https://github.com/iamnumberfourrrr)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iamnumberfourrrr/adhd.git"
+  },
+  "engines": {
+    "node": ">=22.18",
+    "bun": ">=1.2"
+  },
   "private": true,
   "type": "module",
   "bin": {
@@ -13,7 +23,9 @@
     "assets",
     "recipes",
     "skill",
-    "README.md"
+    "README.md",
+    "LICENSE",
+    "install.sh"
   ],
   "scripts": {
     "check": "tsc --noEmit",

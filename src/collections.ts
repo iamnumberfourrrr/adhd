@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
 import type { Collection } from "./config.ts";
+import { runSync } from "./runtime.ts";
 
 export interface DocEntry {
   collection: string;
@@ -45,7 +46,7 @@ export function listCollectionDocs(collection: Collection): DocEntry[] {
 
 /** Last commit date of the file, or its mtime when it has no git history. */
 export function updatedAt(path: string): Date {
-  const result = Bun.spawnSync(["git", "log", "-1", "--format=%cI", "--", basename(path)], {
+  const result = runSync(["git", "log", "-1", "--format=%cI", "--", basename(path)], {
     cwd: dirname(path),
     stdout: "pipe",
     stderr: "ignore",

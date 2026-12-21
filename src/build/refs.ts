@@ -3,6 +3,7 @@ import { basename, dirname, resolve } from "node:path";
 import MarkdownIt from "markdown-it";
 import { splitFrontmatter } from "../doc/frontmatter.ts";
 import { escapeHtml } from "../html.ts";
+import { mimeType } from "../runtime.ts";
 
 const { unescapeAll } = new MarkdownIt().utils;
 
@@ -23,7 +24,7 @@ export interface RefPolicy {
 
 /** A local file as a `data:` URL. */
 export function dataUrl(path: string): string {
-  const type = Bun.file(path).type || "application/octet-stream";
+  const type = mimeType(path).replace(/;.*$/, "") || "application/octet-stream";
   return `data:${type};base64,${readFileSync(path).toString("base64")}`;
 }
 

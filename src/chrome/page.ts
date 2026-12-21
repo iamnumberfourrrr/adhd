@@ -8,8 +8,8 @@ import type { Heading } from "../doc/render.ts";
 import { html, raw, type SafeHtml } from "../html.ts";
 import type { Mode } from "../theme/compile.ts";
 
-const BASE_CSS = readFileSync(join(import.meta.dir, "base.css"), "utf8");
-const UTILITIES_CSS = readFileSync(join(import.meta.dir, "utilities.css"), "utf8");
+const BASE_CSS = readFileSync(join(import.meta.dirname, "base.css"), "utf8");
+const UTILITIES_CSS = readFileSync(join(import.meta.dirname, "utilities.css"), "utf8");
 /** Base and utility styles every Page carries. */
 export const SHARED_CSS = `${BASE_CSS}\n${UTILITIES_CSS}`;
 
@@ -39,7 +39,7 @@ const SCROLL_FOCUS_SCRIPT = `(()=>{const f=()=>{for(const e of document.querySel
  * A built site's shared script (linked, not inlined): keyboard scrolling and the Mode toggle, which single-file Pages
  * carry inline, then the phone menu, Theme menu and search.
  */
-export const SITE_CLIENT = `${SCROLL_FOCUS_SCRIPT}\n${MODE_TOGGLE_SCRIPT}\n${readFileSync(join(import.meta.dir, "site.client.js"), "utf8")}`;
+export const SITE_CLIENT = `${SCROLL_FOCUS_SCRIPT}\n${MODE_TOGGLE_SCRIPT}\n${readFileSync(join(import.meta.dirname, "site.client.js"), "utf8")}`;
 /** Before first paint, swaps in the Theme the reader picked on any page of the site (`data-themes` maps names to stylesheets). */
 const SITE_THEME_HEAD_SCRIPT = `(()=>{try{const l=document.getElementById("adhd-theme");const m=JSON.parse(l.dataset.themes);const t=localStorage.getItem("adhd-theme");if(t&&m[t]){l.href=m[t];document.documentElement.dataset.theme=t}}catch{}})();`;
 /** Before first paint, applies the reader's stored Theme when this single file offers it (`data-themes` lists the names). */

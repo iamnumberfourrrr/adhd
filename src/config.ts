@@ -89,11 +89,10 @@ export interface Config {
 }
 
 export class ConfigError extends Error {
-  constructor(
-    readonly file: string,
-    message: string,
-  ) {
+  readonly file: string;
+  constructor(file: string, message: string) {
     super(`${file}: ${message}`);
+    this.file = file;
     this.name = "ConfigError";
   }
 }

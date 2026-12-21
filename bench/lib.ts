@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { parse } from "yaml";
 
-export const ROOT = resolve(import.meta.dir, "..");
+export const ROOT = resolve(import.meta.dirname, "..");
 export const BENCH_DIR = join(ROOT, "bench");
 export const OUT_DIR = join(ROOT, "dist", "bench");
 /** Session workspaces live here, so nothing in the path an agent sees names this repo. */

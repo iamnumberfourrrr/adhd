@@ -6,14 +6,15 @@ You ask a coding agent for something to read: an architecture explainer, a decis
 
 ## Install
 
-Needs [Bun](https://bun.sh). From a checkout of this repo:
+Needs [Bun](https://bun.sh) or [Node.js](https://nodejs.org) 22.18+ with npm.
 
 ```sh
-bun install
-bun scripts/install.ts   # puts `adhd` on your PATH, links skill/ into ~/.agents/skills/adhd
+curl -fsSL https://raw.githubusercontent.com/iamnumberfourrrr/adhd/main/install.sh | sh
 ```
 
-`--no-bun-link` skips the PATH step; `AGENTS_SKILLS_DIR` links the skill somewhere else.
+It installs adhd into `~/.adhd/app` with Bun if you have it, else with npm, puts the `adhd` command in `~/.local/bin`, and links the agent skill into `~/.agents/skills/adhd`. Re-run it to update. `ADHD_RUNTIME=node` (or `bun`) picks the runtime; the [getting started](docs/getting-started.md#1-install) guide lists every setting.
+
+From a checkout instead: `bun install && bun scripts/install.ts` (`--no-bun-link` skips the PATH step; `AGENTS_SKILLS_DIR` links the skill somewhere else).
 
 ## Use it with an agent
 
@@ -81,4 +82,10 @@ bun test                 # the suite
 bun src/cli/main.ts skill   # regenerate skill/SKILL.md after changing a Component or Recipe
 ```
 
+The CLI runs on Bun and on Node 22.18+ (as TypeScript with erasable syntax only), so keep runtime-specific calls in `src/runtime.ts`.
+
 Vocabulary lives in [`GLOSSARY.md`](GLOSSARY.md).
+
+## License
+
+[MIT](LICENSE)

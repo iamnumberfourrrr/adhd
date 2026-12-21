@@ -12,12 +12,13 @@ import type { Collection, Config } from "../config.ts";
 import type { Diagnostic } from "../diagnostics.ts";
 import { type DocPage, type PageOptions, themeWithFallback } from "../pages.ts";
 import { assertReplaceable, BuildError, type BuildResult, errorsOf, loadPages, MARKER, writeSite } from "./index.ts";
+import { runSync } from "../runtime.ts";
 
 /** The version name of the working tree. */
 export const LATEST = "latest";
 
 function git(args: string[], cwd: string): { ok: boolean; out: string; err: string } {
-  const r = Bun.spawnSync(["git", ...args], { cwd, stdout: "pipe", stderr: "pipe" });
+  const r = runSync(["git", ...args], { cwd, stdout: "pipe", stderr: "pipe" });
   return { ok: r.success, out: r.stdout.toString().trim(), err: r.stderr.toString().trim() };
 }
 
@@ -69,7 +70,7 @@ export async function buildVersions(
         continue;
       }
       mkdirSync(tree);
-      const untar = Bun.spawnSync(["tar", "-xf", tar, "-C", tree], { stdout: "ignore", stderr: "pipe" });
+      const untar = runSync(["tar", "-xf", tar, "-C", tree], { stdout: "ignore", stderr: "pipe" });
       if (!untar.success) throw new BuildError(`could not unpack tag ${tag}: ${untar.stderr.toString().trim()}`);
       const tagged = { name: collection.name, path: tree };
       const tagEntries = listCollectionDocs(tagged);
