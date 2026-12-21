@@ -9,6 +9,7 @@ import { basename, join, resolve } from "node:path";
 import { type BuildResult, buildCollections, buildDoc, MARKER } from "./build/index.ts";
 import type { Registry } from "./component.ts";
 import type { Collection, Config } from "./config.ts";
+import { runSync, which } from "./runtime.ts";
 
 /** A failed step or a missing prerequisite; the CLI prints the message and exits 1. */
 export class PublishError extends Error {}
@@ -76,21 +77,21 @@ export interface PublishOptions {
 const shown = (path: string, cwd: string) => (path.startsWith(`${cwd}/`) ? path.slice(cwd.length + 1) : path);
 
 function run(cmd: string[], cwd: string): string {
-  const p = Bun.spawnSync(cmd, { cwd, stdout: "pipe", stderr: "pipe" });
+  const p = runSync(cmd, { cwd, stdout: "pipe", stderr: "pipe" });
   if (p.exitCode !== 0) throw new PublishError(`${cmd.join(" ")} failed: ${p.stderr.toString().trim() || `exit ${p.exitCode}`}`);
   return p.stdout.toString();
 }
 
 /** The URL of `remote` in the repository at `cwd`, or `undefined` (no repository, or no such remote). */
 function remoteUrl(remote: string, cwd: string): string | undefined {
-  const p = Bun.spawnSync(["git", "remote", "get-url", remote], { cwd, stdout: "pipe", stderr: "pipe" });
+  const p = runSync(["git", "remote", "get-url", remote], { cwd, stdout: "pipe", stderr: "pipe" });
   return p.exitCode === 0 ? p.stdout.toString().trim() : undefined;
 }
 
 /** The steps a publish takes. Reads only local state; nothing runs until a step's `run`. */
 export function planPublish(target: PublishTarget, options: PublishOptions): PublishPlan {
   const { config, registry, cwd } = options;
-  const gh = Bun.which("gh");
+  const gh = which("gh");
   if (target.kind === "doc") {
     const file = join(config.build.out, `${basename(target.path).replace(/\.md$/i, "")}.html`);
     let gistUrl = "";
@@ -149,9 +150,9 @@ export function planPublish(target: PublishTarget, options: PublishOptions): Pub
     steps.push({
       say: `Turn on GitHub Pages for ${slug} from branch ${PAGES_BRANCH} if it is off: gh api -X POST repos/${slug}/pages -f source[branch]=${PAGES_BRANCH} -f source[path]=/`,
       run: async () => {
-        const status = Bun.spawnSync([gh, "api", `repos/${slug}/pages`], { cwd, stdout: "pipe", stderr: "pipe" });
+        const status = runSync([gh, "api", `repos/${slug}/pages`], { cwd, stdout: "pipe", stderr: "pipe" });
         if (status.exitCode === 0) return;
-        const on = Bun.spawnSync([gh, "api", "-X", "POST", `repos/${slug}/pages`, "-f", `source[branch]=${PAGES_BRANCH}`, "-f", "source[path]=/"], { cwd, stdout: "pipe", stderr: "pipe" });
+        const on = runSync([gh, "api", "-X", "POST", `repos/${slug}/pages`, "-f", `source[branch]=${PAGES_BRANCH}`, "-f", "source[path]=/"], { cwd, stdout: "pipe", stderr: "pipe" });
         if (on.exitCode === 0) options.log(`turned on GitHub Pages for ${slug}`);
         else options.log(`could not turn on Pages (${on.stderr.toString().trim()}); do it once in ${slug} → Settings → Pages → Deploy from a branch → ${PAGES_BRANCH}`);
       },
@@ -182,9 +183,9 @@ export function pushSite(site: string, url: string, branch: string, message: str
     // Serve files as they are: no Jekyll processing (it would hide folders starting with `_`).
     writeFileSync(join(work, ".nojekyll"), "");
     git("add", "-A");
-    if (existed && Bun.spawnSync(["git", "diff", "--cached", "--quiet"], { cwd: work }).exitCode === 0) return false;
+    if (existed && runSync(["git", "diff", "--cached", "--quiet"], { cwd: work }).exitCode === 0) return false;
     const identity = ["user.name", "user.email"].flatMap((key) => {
-      const p = Bun.spawnSync(["git", "config", key], { cwd: identityFrom, stdout: "pipe", stderr: "pipe" });
+      const p = runSync(["git", "config", key], { cwd: identityFrom, stdout: "pipe", stderr: "pipe" });
       const value = p.exitCode === 0 ? p.stdout.toString().trim() : "";
       return value ? ["-c", `${key}=${value}`] : [];
     });

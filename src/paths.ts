@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 
 /** Root of the adhd package (holds `themes/`, `recipes/`, `skill/`). */
-export const PACKAGE_ROOT = resolve(import.meta.dir, "..");
+export const PACKAGE_ROOT = resolve(import.meta.dirname, "..");
 export const THEMES_DIR = join(PACKAGE_ROOT, "themes");
 export const RECIPES_DIR = join(PACKAGE_ROOT, "recipes");
 export const SKILL_DIR = join(PACKAGE_ROOT, "skill");

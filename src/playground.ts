@@ -17,7 +17,7 @@ import { familyFontFiles, fontFaceCss } from "./theme/fonts.ts";
 /** Serve route that renders playground source: POST `{ source, theme?, mode? }`, answers `{ page, diagnostics }`. */
 export const RENDER_ROUTE = "/__adhd/render";
 
-const CLIENT = readFileSync(join(import.meta.dir, "playground.client.js"), "utf8");
+const CLIENT = readFileSync(join(import.meta.dirname, "playground.client.js"), "utf8");
 const DEFAULT_COMPONENT = "callout";
 
 export const RenderRequest = z

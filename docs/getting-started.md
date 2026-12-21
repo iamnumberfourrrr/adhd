@@ -8,7 +8,7 @@ status: stable
 # Getting started
 
 <x-tldr>
-Install once with `bun scripts/install.ts`, keep `adhd serve` running, and write Docs as Markdown into the scratch Collection. Run `adhd check` until it exits 0, open the Page, then `promote` what is worth keeping and `build` it. About 10 minutes.
+Install once with the one-line installer, keep `adhd serve` running, and write Docs as Markdown into the scratch Collection. Run `adhd check` until it exits 0, open the Page, then `promote` what is worth keeping and `build` it. About 10 minutes.
 </x-tldr>
 
 <x-callout kind="note" title="Words used here">
@@ -17,13 +17,36 @@ A **Doc** is the Markdown file you write, a **Page** is what the browser shows, 
 
 ## Before you start
 
-- [Bun](https://bun.sh) installed. adhd is a Bun package; its `adhd` bin is `src/cli/main.ts`.
-- A checkout of this repo.
+- [Bun](https://bun.sh), or [Node.js](https://nodejs.org) 22.18 or newer with npm. adhd's `adhd` bin is `src/cli/main.ts`, which both run directly.
 - A git project to write about. adhd names the project after its git root's folder, and that name picks your scratch folder.
 
 ## 1. Install
 
-`scripts/install.ts` does two things: it runs `bun link` in the adhd repo so `adhd` is on your `PATH`, then symlinks `skill/` to `~/.agents/skills/adhd` so agents can find the skill.
+<x-command>
+$ curl -fsSL https://raw.githubusercontent.com/iamnumberfourrrr/adhd/main/install.sh | sh
+adhd: downloading iamnumberfourrrr/adhd@main
+adhd: installing dependencies with bun
+adhd: linked the agent skill: /Users/you/.agents/skills/adhd
+adhd: installed adhd (bun) in /Users/you/.adhd/app
+adhd: run: adhd serve
+</x-command>
+
+The installer downloads adhd into `~/.adhd/app`, installs its dependencies with Bun if it is on your `PATH` and with npm otherwise, writes an `adhd` command to `~/.local/bin`, and symlinks `skill/` to `~/.agents/skills/adhd` so agents can find the skill. Re-run it to update; a failed update leaves the old install in place. If `~/.local/bin` is not on your `PATH`, it says how to add it.
+
+| Variable | Effect |
+| --- | --- |
+| `ADHD_RUNTIME` | `bun` or `node`. Default: `bun` when it is installed, else `node`. |
+| `ADHD_REF` | Branch or tag to install. Default: `main`. |
+| `ADHD_INSTALL_DIR` | Where adhd's files go. Default: `~/.adhd/app`. |
+| `ADHD_BIN_DIR` | Where the `adhd` command goes. Default: `~/.local/bin`. |
+| `AGENTS_SKILLS_DIR` | Where the skill is linked. Default: `~/.agents/skills`. |
+| `ADHD_SOURCE` | A local checkout to install from instead of downloading. |
+
+Pass a variable to `sh`, not to `curl`: `curl -fsSL … \| ADHD_RUNTIME=node sh`. To uninstall, delete `~/.adhd/app`, `~/.local/bin/adhd` and `~/.agents/skills/adhd`.
+
+### From a checkout
+
+If you work on adhd itself, `scripts/install.ts` links your checkout instead: it runs `bun link` so `adhd` is on your `PATH`, then symlinks `skill/` to `~/.agents/skills/adhd`.
 
 <x-command cwd="~/repo/adhd">
 $ bun install

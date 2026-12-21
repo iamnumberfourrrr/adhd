@@ -81,8 +81,8 @@ test("fonts a Component asks for get their own @font-face, outside the swappable
   mkdirSync(join(compDir, "sketchy"), { recursive: true });
   writeFileSync(
     join(compDir, "sketchy", "index.ts"),
-    `import { z } from ${JSON.stringify(Bun.resolveSync("zod", import.meta.dir))};
-import { defineComponent } from ${JSON.stringify(join(import.meta.dir, "../src/component.ts"))};
+    `import { z } from ${JSON.stringify(Bun.resolveSync("zod", import.meta.dirname))};
+import { defineComponent } from ${JSON.stringify(join(import.meta.dirname, "../src/component.ts"))};
 export default defineComponent({
   name: "sketchy", useWhen: "test", props: z.object({}).strict(), children: "markdown", interactive: false,
   example: "<x-sketchy />",

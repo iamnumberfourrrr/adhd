@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { parse } from "yaml";
 import { MODED_TOKENS, SHARED_TOKENS } from "../src/theme/tokens.ts";
 
-const ROOT = join(import.meta.dir, "..");
+const ROOT = join(import.meta.dirname, "..");
 const MODES = ["light", "dark"] as const;
 
 type Mode = (typeof MODES)[number];

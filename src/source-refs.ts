@@ -10,6 +10,7 @@ import { type Entry, parseTree } from "./components/filetree/index.ts";
 import { type Diagnostic, LineIndex } from "./diagnostics.ts";
 import type { RenderedDoc } from "./doc/render.ts";
 import { type ElementNode, inRanges, type Node, type Range } from "./doc/tags.ts";
+import { runSync } from "./runtime.ts";
 
 /** Extensions that make a code span a file name even without a `/`. */
 const EXTENSIONS = new Set(
@@ -35,7 +36,7 @@ interface Project {
 const projects = new Map<string, Project | null>();
 
 function git(cwd: string, args: string[]): { ok: boolean; out: string } {
-  const r = Bun.spawnSync(["git", ...args], { cwd, stdout: "pipe", stderr: "ignore" });
+  const r = runSync(["git", ...args], { cwd, stdout: "pipe", stderr: "ignore" });
   return { ok: r.success, out: r.stdout.toString() };
 }
 
@@ -112,10 +113,9 @@ function lineCount(file: string): number {
 class Checker {
   readonly out: Diagnostic[] = [];
   private readonly docDir: string;
-  constructor(
-    private readonly p: Project,
-    docPath: string,
-  ) {
+  private readonly p: Project;
+  constructor(p: Project, docPath: string) {
+    this.p = p;
     this.docDir = dirname(resolve(docPath));
   }
 

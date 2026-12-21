@@ -15,13 +15,11 @@ adhd, short for Agent Docs, Human Design, is built for this loop: the agent writ
 
 ## Set up once
 
-<x-command cwd="~/repo/adhd">
-$ bun install
-$ bun scripts/install.ts
-Linked /Users/you/.agents/skills/adhd -> /Users/you/repo/adhd/skill
+<x-command>
+$ curl -fsSL https://raw.githubusercontent.com/iamnumberfourrrr/adhd/main/install.sh | sh
 </x-command>
 
-That puts `adhd` on your `PATH` and links the skill where agents look for skills. Agents that read `~/.agents/skills` pick it up in their next session; for others, point them at `skill/SKILL.md`. [Getting started](getting-started.md#1-install) has the details and flags.
+That installs adhd with Bun or Node, puts `adhd` on your `PATH` and links the skill where agents look for skills. Agents that read `~/.agents/skills` pick it up in their next session; for others, point them at `skill/SKILL.md`. [Getting started](getting-started.md#1-install) has the details and flags.
 
 An agent that speaks MCP but reads no skills can use adhd through `adhd mcp`, which serves `adhd_check`, `adhd_render`, `adhd_components` and `adhd_search`. The [CLI reference](cli.md#mcp) shows how to register it.
 

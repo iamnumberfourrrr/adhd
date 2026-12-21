@@ -31,6 +31,7 @@ import { RENDER_ROUTE, RenderRequest, renderPlaygroundPage, renderPreview } from
 import { adhdHome, COMPONENTS_DIR, themeDirs } from "./paths.ts";
 import { listThemes, loadTheme, ThemeError } from "./theme/compile.ts";
 import { fontFileForRoute } from "./theme/fonts.ts";
+import { mimeType, serveHttp } from "./runtime.ts";
 
 const PinRequest = z.object({ theme: z.string().min(1), scope: z.enum(["global", "project"]) }).strict();
 
@@ -196,10 +197,9 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
     }
   };
 
-  const server = Bun.serve({
+  const server = await serveHttp({
     port: options.port ?? config.serve.port,
     hostname: "127.0.0.1",
-    idleTimeout: 0,
     async fetch(req) {
       const url = new URL(req.url);
       if (url.pathname === EVENTS_PATH) {
@@ -232,7 +232,7 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
       }
       const font = fontFileForRoute(url.pathname);
       if (font) {
-        return new Response(Bun.file(font.path), {
+        return new Response(readFileSync(font.path), {
           headers: { "content-type": "font/woff2", "cache-control": "public, max-age=86400" },
         });
       }
@@ -297,7 +297,8 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
           const site = serveSite(collection, { rel: rel.split(sep).join("/"), path: file }, pageOptions, url.search);
           return page(renderDocPage({ path: file, collection: collection.name }, pageOptions, site));
         }
-        return new Response(Bun.file(file));
+        const type = mimeType(file);
+        return new Response(readFileSync(file), type ? { headers: { "content-type": type } } : undefined);
       } catch (err) {
         return errorPage(500, (err as Error).stack ?? String(err));
       }
@@ -306,7 +307,7 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
 
   return {
     url: `http://localhost:${server.port}/`,
-    port: server.port!,
+    port: server.port,
     stop() {
       clearInterval(keepalive);
       clearInterval(retry);
@@ -318,7 +319,7 @@ export async function startServer(options: ServeOptions): Promise<RunningServer>
           c.close();
         } catch {}
       }
-      server.stop(true);
+      server.stop();
     },
   };
 }

@@ -7,7 +7,7 @@ import { checkSourceRefs } from "../src/source-refs.ts";
 import { tempDir } from "./helpers.ts";
 
 const registry = await loadComponents();
-const MAIN = join(import.meta.dir, "..", "src", "cli", "main.ts");
+const MAIN = join(import.meta.dirname, "..", "src", "cli", "main.ts");
 
 /** A git project with src/http.ts (5 lines, defines `retryDelay` and `Client.send`) and docs/. */
 function project(): string {

@@ -329,7 +329,7 @@ Other MCP clients take the same server in their JSON config:
 }
 ```
 
-Both need `adhd` on the `PATH`, as `bun scripts/install.ts` puts it.
+Both need `adhd` on the `PATH`, as the [installer](getting-started.md#1-install) puts it.
 
 ## Related
 
