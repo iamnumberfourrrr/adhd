@@ -240,10 +240,11 @@ function walk(nodes: Node[], fn: (el: ElementNode) => void): void {
  * Warnings for references in `doc` to the project it lives in: missing file paths in inline code,
  * `x-code`/`x-diff` titles and `x-filetree` entries (`source-path`), line numbers past a file's end
  * (`source-line`), and `fn()`/`Class.method` names found nowhere in the code (`source-symbol`).
- * A Doc outside a git work tree gets none.
+ * A Doc outside a git work tree gets none. `projectDir` names the project instead, for Docs kept outside it (the
+ * scratch Collection).
  */
-export function checkSourceRefs(doc: RenderedDoc, docPath: string): Diagnostic[] {
-  const p = project(dirname(resolve(docPath)));
+export function checkSourceRefs(doc: RenderedDoc, docPath: string, projectDir?: string): Diagnostic[] {
+  const p = project(projectDir ?? dirname(resolve(docPath)));
   if (!p) return [];
   const c = new Checker(p, docPath);
   const lines = new LineIndex(doc.body);

@@ -10,7 +10,7 @@ import { defineCommand, UsageError } from "../command.ts";
 
 export default defineCommand({
   summary: "Check Docs for unknown Components, bad props, styling in raw HTML, invalid Status and broken links.",
-  usage: "adhd check [--source] [paths...]   (files or folders; default: every Collection; --source also warns about paths, line numbers and names the Doc's git project no longer has)",
+  usage: "adhd check [--source] [paths...]   (files or folders; default: every Collection; --source also warns about paths, line numbers and names the Doc's git project no longer has; scratch Docs are checked against the current project)",
   async run(argv) {
     const source = argv.includes("--source");
     const args = argv.filter((a) => a !== "--source");
@@ -27,12 +27,17 @@ export default defineCommand({
       }
     }
     const registry = await loadComponents();
+    const config = loadConfig(process.cwd());
+    // Scratch Docs live outside the repo, in ~/.adhd/scratch/<project>; check them against the project they are about.
+    const scratch = config.collections.find((c) => c.name === "scratch");
+    const projectFor = (file: string) =>
+      scratch && !relative(resolve(scratch.path), file).startsWith("..") ? config.project.root : undefined;
     let errors = 0;
     let warnings = 0;
     let failedFiles = 0;
     for (const file of files) {
       const checked = await checkFilePrepared(file, registry, loadConfig(process.cwd()).diagrams);
-      const diagnostics = source ? sortDiagnostics([...checked.diagnostics, ...checkSourceRefs(checked.doc, file)]) : checked.diagnostics;
+      const diagnostics = source ? sortDiagnostics([...checked.diagnostics, ...checkSourceRefs(checked.doc, file, projectFor(file))]) : checked.diagnostics;
       const shown = relative(process.cwd(), file) || file;
       for (const d of diagnostics) {
         console.log(formatDiagnostic(shown.startsWith("..") ? file : shown, d));

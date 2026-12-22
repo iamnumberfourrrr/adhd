@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkSource } from "../src/check.ts";
 import { loadComponents } from "../src/component.ts";
+import { loadConfig } from "../src/config.ts";
 import { checkSourceRefs } from "../src/source-refs.ts";
 import { tempDir } from "./helpers.ts";
 
@@ -99,5 +100,25 @@ describe("adhd check --source", () => {
     expect(source.exitCode).toBe(0);
     expect(source.stdout.toString()).toBe("docs/doc.md:1:5: warning: src/old.ts does not exist in the project [source-path]\n");
     expect(source.stderr.toString()).toContain("1 Doc(s) checked: 0 error(s), 1 warning(s)");
+  });
+
+  test("a scratch Doc, kept outside the repo, is checked against the current project", () => {
+    const dir = project();
+    const home = tempDir();
+    const before = process.env.ADHD_HOME;
+    process.env.ADHD_HOME = home;
+    const scratch = loadConfig(dir).collections.find((c) => c.name === "scratch")!.path;
+    process.env.ADHD_HOME = before;
+    mkdirSync(scratch, { recursive: true });
+    writeFileSync(join(scratch, "notes.md"), "Fine: `src/http.ts`. Gone: `src/old.ts`.\n");
+    const r = Bun.spawnSync(["bun", MAIN, "check", "--source", join(scratch, "notes.md")], {
+      cwd: dir,
+      env: { ...process.env, ADHD_HOME: home },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(r.exitCode).toBe(0);
+    expect(r.stdout.toString()).toContain("src/old.ts does not exist in the project [source-path]");
+    expect(r.stdout.toString()).not.toContain("src/http.ts does not");
   });
 });

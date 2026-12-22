@@ -29,7 +29,8 @@ Constraints:
 ## Options
 
 <!-- One proscons per serious option (two to four). Same order as the compare columns. "+ " lines are pros, "- " lines are cons.
-Under each, one "Evidence:" line naming where the claims come from: a file, config, doc page, benchmark or incident. A claim you cannot point to does not go in. -->
+Under each, one "Evidence:" line naming where the claims come from: a file, config, doc page, benchmark or incident.
+For an option this repo doesn't use yet, its claims can't come from the code: cite its public docs instead, as a link to the page that says it (the official docs, changelog or pricing page). Fill every option's column this way; write "not checked" only for a claim no source covers, and prefer dropping that claim. A claim you cannot point to does not go in. -->
 
 <x-proscons option="Postgres">
 + The team already runs it, with backups and on-call in place
@@ -46,7 +47,7 @@ Evidence: `infra/postgres/` holds the running cluster and its backup jobs; the f
 - A new cluster to run, with no one on the team who has run it before
 </x-proscons>
 
-Evidence: the MongoDB manual's transactions page on performance; the team skills matrix in `docs/team.md`.
+Evidence: the [MongoDB manual on transactions](https://www.mongodb.com/docs/manual/core/transactions/) (performance and limits); the team skills matrix in `docs/team.md`.
 
 <x-proscons option="DynamoDB">
 + Fully managed; scales without our involvement
@@ -54,7 +55,7 @@ Evidence: the MongoDB manual's transactions page on performance; the team skills
 - Every reporting query needs an export to another store
 </x-proscons>
 
-Evidence: the DynamoDB developer guide's limits page (`TransactWriteItems`); the cost row below comes from the AWS pricing calculator at 1k rps.
+Evidence: the [DynamoDB transactions guide](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html) (`TransactWriteItems` limits); the cost row below comes from the [AWS pricing calculator](https://calculator.aws/) at 1k rps.
 
 ## Comparison
 

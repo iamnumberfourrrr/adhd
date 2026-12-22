@@ -13,8 +13,9 @@ You write content only. Appearance comes from the Theme: never write CSS, `<styl
 
 1. Run `adhd search <words>` first. If a Doc already covers the question, point the user to it or update it instead of writing a new one.
 2. Write the Doc (Markdown) in the scratch Collection: `~/.adhd/scratch/<project>/<name>.md` (`$ADHD_HOME/scratch/…` if `ADHD_HOME` is set; `<project>` is the git root's folder name). Write it in the project's `./docs/` only when the user says it is long-lived.
-3. Run `adhd check <file>`. Fix every problem and re-run until it exits 0.
-4. Make sure `adhd serve` is running (start it in the background if not) and give the user the Page URL: `http://localhost:4321/<collection>/<path>.md` (use the port serve prints).
+3. Check the facts: re-read every path, name, number and claim about behaviour against the source (or, for something outside the repo, its public docs, linked). Fix or cut what you can't point to.
+4. Run `adhd check --source <file>`. Fix every error and every source warning (a path, line or name the project doesn't have), and re-run until it exits 0 with none.
+5. Make sure `adhd serve` is running (start it in the background if not) and give the user the Page URL: `http://localhost:4321/<collection>/<path>.md` (use the port serve prints).
 
 ## Writing a Doc
 
@@ -22,6 +23,7 @@ You write content only. Appearance comes from the Theme: never write CSS, `<styl
 - Components are tags: `<x-name prop="value">Markdown</x-name>` or `<x-name />`. Put block Components on their own lines; inline ones (like badge) go mid-sentence.
 - Run `adhd components <name>` for a Component's props and example before using it. Never guess props.
 - State "only", "every", "never", "always" and similar absolutes only after checking each case in the source; otherwise say what you checked.
+- Claims about code name where they come from: a file path, function or config key the reader can open. Claims about things outside the repo link to their source. Prefer a cited source to "not checked", and a cut claim to an unsourced one.
 - Raw HTML only when no Component fits, with no classes except these utilities: `u-muted`, `u-small`, `u-mono`, `u-stack`, `u-row`, `u-grid-2`, `u-grid-3`, `u-box`, `u-center`.
 
 ## Changing the look
