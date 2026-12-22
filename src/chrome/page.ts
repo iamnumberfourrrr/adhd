@@ -303,7 +303,7 @@ ${problems}
 ${raw(input.content)}
 ${footer}
 ${pager}
-${chrome.credit ? raw('<footer class="adhd-credit">Made with adhd</footer>') : null}
+${chrome.credit ? raw('<footer class="adhd-credit">Made with <a href="https://github.com/iamnumberfourrrr/adhd">adhd</a></footer>') : null}
 </main>
 </div>
 ${site ? raw("</div>") : null}

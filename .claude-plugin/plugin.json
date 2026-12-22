@@ -1,6 +1,6 @@
 {
   "name": "adhd",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Agent Docs, Human Design: write documentation as Markdown plus prebuilt Components, checked by adhd check and themed by human-made Themes.",
   "author": { "name": "Four", "url": "https://github.com/iamnumberfourrrr" },
   "license": "MIT",

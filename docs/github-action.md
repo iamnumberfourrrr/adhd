@@ -41,7 +41,7 @@ The artifact holds one folder per Collection, each a static site: download it, u
 
 ## Example: build docs on every pull request
 
-Save this as `.github/workflows/docs.yml` in the repo whose docs you want built. Replace `your-org/adhd@main` with the repository and ref that hold adhd.
+Save this as `.github/workflows/docs.yml` in the repo whose docs you want built. `iamnumberfourrrr/adhd@main` is adhd's own repository; pin a commit or tag instead of `main` if you want builds that never change under you.
 
 <x-code lang="yaml" title=".github/workflows/docs.yml">
 name: Docs
@@ -63,7 +63,7 @@ jobs:
 
       - name: Check and build the docs
         id: adhd
-        uses: your-org/adhd@main
+        uses: iamnumberfourrrr/adhd@main
         with:
           artifact-name: docs-pr-${{ github.event.pull_request.number }}
 

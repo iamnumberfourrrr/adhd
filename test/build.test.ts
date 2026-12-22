@@ -80,15 +80,16 @@ describe("adhd build <doc>", () => {
     expect(result).toEqual({ ok: true, written: [out] });
     const html = readFileSync(out, "utf8");
 
-    // Only the user's link to the web is external; code stays code.
+    // Only the user's link and the credit link are external; code stays code.
     expect([...html.matchAll(/https?:\/\/[^\s"'<>)]+/g)].map((m) => m[0])).toEqual([
       "https://vendor.example/guide",
       "http://inside.code.example/install.sh",
+      "https://github.com/iamnumberfourrrr/adhd",
     ]);
     expect(html.replace(/<[^>]+>/g, "")).toContain("curl http://inside.code.example/install.sh");
     expect(html).not.toContain("/__adhd/");
     for (const ref of refs(html)) {
-      expect(ref.startsWith("data:") || ref.startsWith("#") || ref === "https://vendor.example/guide").toBe(true);
+      expect(ref.startsWith("data:") || ref.startsWith("#") || ref === "https://vendor.example/guide" || ref === "https://github.com/iamnumberfourrrr/adhd").toBe(true);
     }
     expect(html).toContain('src="data:image/png;base64,');
 
@@ -142,16 +143,16 @@ describe("chrome.credit", () => {
     const config = loadConfig(project);
     const out = join(dir, "notes.html");
     await buildDoc(doc, out, config, registry);
-    expect(readFileSync(out, "utf8")).toContain("Made with adhd");
+    expect(readFileSync(out, "utf8")).toContain('<footer class="adhd-credit">');
     await buildCollections(config.collections.filter((c) => c.name === "project"), join(dir, "site"), config, registry);
-    for (const page of ["index.html", "notes.html"]) expect(readFileSync(join(dir, "site", "project", page), "utf8")).toContain("Made with adhd");
+    for (const page of ["index.html", "notes.html"]) expect(readFileSync(join(dir, "site", "project", page), "utf8")).toContain('<footer class="adhd-credit">');
     const preview = { themes: ["paper"] };
-    expect(renderDocPage({ path: doc, collection: "project" }, { config, registry, preview })).not.toContain("Made with adhd");
-    expect(renderIndexPage({ config, registry, preview })).not.toContain("Made with adhd");
+    expect(renderDocPage({ path: doc, collection: "project" }, { config, registry, preview })).not.toContain('<footer class="adhd-credit">');
+    expect(renderIndexPage({ config, registry, preview })).not.toContain('<footer class="adhd-credit">');
 
     write(".adhd.yaml", "theme: familiar\nchrome: { credit: false }\n");
     await buildDoc(doc, out, loadConfig(project), registry);
-    expect(readFileSync(out, "utf8")).not.toContain("Made with adhd");
+    expect(readFileSync(out, "utf8")).not.toContain('<footer class="adhd-credit">');
   }, 20_000);
 });
 

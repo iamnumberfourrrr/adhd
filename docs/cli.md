@@ -12,7 +12,7 @@ status: stable
 </x-tldr>
 
 <x-callout kind="note" title="Exit codes">
-Every command exits `0` on success. `1` means the work failed: check errors, a refused operation, a config error, or a missing Doc. `2` means the arguments were wrong, and the command prints the usage. `adhd`, `adhd help`, `adhd --help` and `-h` print the top-level help and exit `0`. An unknown command prints `adhd: unknown command "<name>"` and exits `2`.
+Every command exits `0` on success. `1` means the work failed: check errors, a refused operation, a config error, or a missing Doc. `2` means the arguments were wrong, and the command prints the usage. `adhd`, `adhd help`, `adhd --help` and `-h` print the top-level help and exit `0`; `adhd --version` and `-v` print the version. An unknown command prints `adhd: unknown command "<name>"` and exits `2`.
 </x-callout>
 
 ## init

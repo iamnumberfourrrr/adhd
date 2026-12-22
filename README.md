@@ -4,6 +4,10 @@ Agents write the docs; the design is made by people, once. So your agent never s
 
 You ask a coding agent for something to read: an architecture explainer, a decision record, a plan, a runbook. It writes Markdown with prebuilt Components (`<x-callout>`, `<x-compare>`, `<x-diagram>` and 26 more), runs `adhd check`, and hands you a URL. A Theme supplies the whole look, so the agent never writes CSS, and a look you don't like is a Theme switch away, not another round of generation.
 
+![On the left, the Markdown an agent writes: a TL;DR, three stats, a sequence diagram and a warning, as x- tags. On the right, the same Doc as a finished Page in the paper Theme.](docs/images/readme-hero.png)
+
+In our [benchmark](docs/benchmark.md), docs written this way took about half the output tokens of raw HTML, and a rebrand of three docs cost $0.13 against $0.37 to $0.48. It also shows where adhd still loses. Read adhd's own docs, built with adhd, at **[iamnumberfourrrr.github.io/adhd](https://iamnumberfourrrr.github.io/adhd/)**.
+
 ## Install
 
 Needs [Bun](https://bun.sh) or [Node.js](https://nodejs.org) 22.18+ with npm.
@@ -27,6 +31,8 @@ adhd serve               # http://localhost:4321/, live-reloads as Docs change
 Then ask your agent in plain words: "explain how a request reaches the database", "write a decision doc: Kafka or SQS". Following `skill/SKILL.md`, it picks a Recipe, writes the Doc to `~/.adhd/scratch/<project>/`, fixes everything `adhd check` reports, and gives you the Page URL. Say "put it in docs" when the Doc should be committed with the code.
 
 To change how Docs look, change settings instead of asking the agent:
+
+![The same Doc in the familiar, paper and terminal Themes.](docs/images/readme-themes.png)
 
 - **Theme:** the switcher on any Page, pinned from `/gallery`. Ten ship with adhd (`familiar`, `paper`, `swiss`, `terminal`, `lamplight`, `blueprint`, `broadsheet`, `riso`, `legible`, `base`); your own go in `~/.adhd/themes/`.
 - **Text width:** `chrome: { textWidth: wide }` makes text as wide as figures.
@@ -85,6 +91,10 @@ bun src/cli/main.ts skill   # regenerate skill/SKILL.md after changing a Compone
 The CLI runs on Bun and on Node 22.18+ (as TypeScript with erasable syntax only), so keep runtime-specific calls in `src/runtime.ts`.
 
 Vocabulary lives in [`GLOSSARY.md`](GLOSSARY.md).
+
+## Contributing
+
+Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md), and the [changelog](CHANGELOG.md) for what changed.
 
 ## License
 
