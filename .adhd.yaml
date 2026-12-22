@@ -1,0 +1,3 @@
+# adhd's own docs: the project Collection is ./docs, published to https://iamnumberfourrrr.github.io/adhd/ by .github/workflows/pages.yml.
+site:
+  editUrl: https://github.com/iamnumberfourrrr/adhd/edit/main/{path}

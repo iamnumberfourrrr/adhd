@@ -19,6 +19,18 @@ export default defineComponent({
 - Schema changes need a migration and a review
 - Sharding past one node is manual work
 </x-proscons>`,
+  markdown: ({ props, children }) => {
+    const pros: string[] = [];
+    const cons: string[] = [];
+    let last: string[] | undefined;
+    for (const line of children.split("\n")) {
+      const item = /^([+-])\s+(.*)$/.exec(line.trim());
+      if (item) (last = item[1] === "+" ? pros : cons).push(item[2]!);
+      else if (last && line.trim() !== "") last[last.length - 1] += ` ${line.trim()}`;
+    }
+    const side = (title: string, items: string[]) => `${title}\n\n${items.length ? items.map((i) => `- ${i}`).join("\n") : "- None"}`;
+    return `**${props.option}**\n\n${side("Pros:", pros)}\n\n${side("Cons:", cons)}`;
+  },
   render: ({ props, children, ctx }) => {
     const pros: string[] = [];
     const cons: string[] = [];

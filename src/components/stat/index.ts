@@ -2,6 +2,7 @@ import { z } from "zod";
 import stats from "../stats/index.ts";
 import { defineComponent } from "../../component.ts";
 import { html, raw } from "../../html.ts";
+import { joinParts } from "../../doc/gfm.ts";
 
 const NUMBER = /^[-+−]?\d+(?:\.\d+)?$/;
 const SPARK_W = 100;
@@ -54,6 +55,7 @@ export default defineComponent({
   children: "markdown",
   interactive: false,
   example: stats.example,
+  markdown: ({ props, children }) => joinParts([`**${props.label}:** ${props.value}`, props.delta && `(${props.delta})`, children], " "),
   render: ({ props, children }) => {
     const dir = props.delta === undefined ? undefined : direction(props.delta);
     const tone = dir === undefined || dir === "flat" ? "neutral" : dir === props.better ? "good" : "bad";

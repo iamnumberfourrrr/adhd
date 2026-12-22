@@ -19,6 +19,7 @@ Moves into the payments monolith in Q3.
 </x-card>
 <x-card title="Search" href="https://github.com/acme/search" />
 </x-cards>`,
+  markdown: ({ ctx }) => ctx.items.map((i) => i.markdown).join("\n\n"),
   render: ({ children }) => {
     if (!children.value.includes('class="x-card') && !children.value.includes("adhd-error")) {
       throw new Error('put one <x-card title="…"> per item inside <x-cards>');

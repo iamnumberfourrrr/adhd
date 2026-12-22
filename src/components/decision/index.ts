@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { defineComponent } from "../../component.ts";
 import { html, raw } from "../../html.ts";
+import { alert, joinParts } from "../../doc/gfm.ts";
 
 const STATUS_LABELS = { proposed: "Proposed", accepted: "Accepted", superseded: "Superseded" } as const;
 /** The body's `Consequences:` line (rendered as its own paragraph) splits rationale from consequences. */
@@ -27,6 +28,8 @@ Consequences:
 - The Mongo cluster is retired once the backfill finishes.
 - Reporting moves to SQL views owned by the data team.
 </x-decision>`,
+  markdown: ({ props, children }) =>
+    alert("IMPORTANT", `${joinParts([`**Decision: ${props.chosen}**`, props.status, props.date])}\n\n${children}`),
   render: ({ props, children }) => {
     const [rationale = "", consequences, extra] = children.value.split(CONSEQUENCES);
     if (extra !== undefined) throw new Error('use one "Consequences:" line; it separates the rationale from the consequences');

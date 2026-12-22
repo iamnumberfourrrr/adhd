@@ -27,6 +27,14 @@ export default defineComponent({
 - [!] Legal sign-off on the new terms
 - [ ] Announce in the changelog
 </x-checklist>`,
+  markdown: ({ props, children }) => {
+    // GitHub's task lists know only [ ] and [x]; the other states become words.
+    const list = children
+      .replace(/^(\s*[-*+] )\[~\] /gm, "$1[ ] *In progress:* ")
+      .replace(/^(\s*[-*+] )\[!\] /gm, "$1[ ] *Blocked:* ")
+      .replace(/^(\s*[-*+] )\[X\] /gm, "$1[x] ");
+    return props.title ? `**${props.title}**\n\n${list}` : list;
+  },
   render: ({ props, children }) => {
     const counts = { done: 0, total: 0 };
     const list = children.value.replace(ITEM, (_, p: string | undefined, mark: string) => {

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { defineComponent } from "../../component.ts";
 import { diagramResult, LOOK_FONT, prepareDiagram } from "../../diagram/index.ts";
 import { escapeHtml, html, raw } from "../../html.ts";
+import { fence } from "../../doc/gfm.ts";
 
 export default defineComponent({
   name: "diagram",
@@ -26,6 +27,7 @@ sequenceDiagram
   prepare: async ({ source, settings }) => {
     await prepareDiagram(source, settings.diagrams);
   },
+  markdown: ({ props, children }) => `${props.caption ? `**${props.caption}**\n\n` : ""}${fence(children, "mermaid")}`,
   render: ({ props, children, ctx }) => {
     const look = ctx.settings.diagrams;
     const result = diagramResult(children, look);

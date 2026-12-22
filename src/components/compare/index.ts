@@ -90,6 +90,8 @@ export default defineComponent({
 | Ops burden       | ~ we run it already | ✗ new cluster   | ✓ fully managed       |
 | Cost at 1k rps   | **$400/mo**         | $650/mo         | $900/mo               |
 </x-compare>`,
+  markdown: ({ props, children }) =>
+    [props.caption && `**${props.caption}**`, children, props.winner && `**Winner:** ${props.winner}`].filter(Boolean).join("\n\n"),
   render: ({ props, children, ctx }) => {
     const table = parseTable(children);
     const win = props.winner === undefined ? -1 : table.options.indexOf(props.winner);

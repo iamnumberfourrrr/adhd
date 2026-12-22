@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { defineComponent } from "../../component.ts";
 import { html, raw } from "../../html.ts";
+import { alert, joinParts } from "../../doc/gfm.ts";
 
 const SEVERITY = z.enum(["critical", "high", "medium", "low", "info"]);
 const LABELS: Record<z.output<typeof SEVERITY>, string> = {
@@ -37,6 +38,10 @@ Evidence:
 Recommendation:
 Issue 12-hour tokens with silent refresh, then revoke every token older than 30 days.
 </x-finding>`,
+  markdown: ({ props, children }) => {
+    const kind = props.severity === "critical" || props.severity === "high" ? "CAUTION" : props.severity === "medium" ? "WARNING" : "NOTE";
+    return alert(kind, `${joinParts([`**${joinParts([props.id, props.title], ": ")}**`, `Severity: ${props.severity}`])}\n\n${children}`);
+  },
   render: ({ props, children }) => {
     const parts = children.value.split(SECTION);
     const summary = parts[0]!;

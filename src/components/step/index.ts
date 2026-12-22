@@ -3,6 +3,7 @@ import steps from "../steps/index.ts";
 import { STATUS, STATUS_LABELS } from "../steps/status.ts";
 import { defineComponent } from "../../component.ts";
 import { html } from "../../html.ts";
+import { joinParts, listItem } from "../../doc/gfm.ts";
 
 export default defineComponent({
   name: "step",
@@ -15,6 +16,8 @@ export default defineComponent({
   children: "markdown",
   interactive: false,
   example: steps.example,
+  markdown: ({ props, children }) =>
+    listItem("-", `[${props.status === "done" ? "x" : " "}] ${joinParts([`**${props.title}**`, STATUS_LABELS[props.status], props.owner])}`, children),
   render: ({ props, children }) => {
     const body = children.value.trim() === "" ? null : html`<div class="x-step-body">${children}</div>`;
     return html`<li class="x-step x-step--${props.status}">

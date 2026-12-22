@@ -2,6 +2,7 @@ import { z } from "zod";
 import { defineComponent } from "../../component.ts";
 import { html } from "../../html.ts";
 import { dedentBlock, highlightLines, langProp } from "../../highlight/index.ts";
+import { fence } from "../../doc/gfm.ts";
 
 interface Block {
   kind: "cmd" | "out";
@@ -43,6 +44,7 @@ $ bun test --filter sessions
  12 pass
  0 fail
 </x-command>`,
+  markdown: ({ props, children }) => [props.cwd && `In \`${props.cwd}\`:`, fence(children, "console")].filter(Boolean).join("\n\n"),
   render: ({ props, children }) => {
     const blocks = parseSession(dedentBlock(children));
     if (blocks.every((b) => b.lines.every((l) => l.trim() === ""))) throw new Error("the command is empty");

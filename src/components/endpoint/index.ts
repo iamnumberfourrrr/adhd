@@ -39,6 +39,8 @@ Invalidates every session of the user and issues a fresh token. Requires the \`s
 | \`404\` | No such user. |
 
 </x-endpoint>`,
+  markdown: ({ props, children }) =>
+    `**\`${props.method} ${props.path}\`**${props.summary ? ` · ${props.summary}` : ""}${children ? `\n\n${children}` : ""}`,
   render: ({ props, children }) => {
     const path = props.path.split(/(\{[^}]+\}|:[A-Za-z_][A-Za-z0-9_]*)/).map((part, i) =>
       i % 2 === 1 ? html`<span class="x-endpoint-param">${part}</span>` : part,

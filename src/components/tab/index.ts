@@ -10,6 +10,7 @@ export default defineComponent({
   children: "markdown",
   interactive: false,
   example: tabs.example,
+  markdown: ({ props, children }) => `**${props.label}**\n\n${children}`,
   render: ({ props, children }) => html`<section class="x-tab" data-label="${props.label}">
 <div class="x-tab-label">${props.label}</div>
 ${children}

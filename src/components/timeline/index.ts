@@ -18,6 +18,7 @@ Docs, pricing page and status page go live together.
 </x-milestone>
 <x-milestone date="Q3 2026" title="Self-hosted edition" />
 </x-timeline>`,
+  markdown: ({ ctx }) => ctx.items.map((i) => i.markdown).join("\n\n"),
   render: ({ children }) => {
     if (!children.value.includes('class="x-milestone') && !children.value.includes("adhd-error")) {
       throw new Error('put one <x-milestone date="…" title="…"> per milestone inside <x-timeline>');

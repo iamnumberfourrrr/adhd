@@ -2,6 +2,7 @@ import { z } from "zod";
 import { defineComponent } from "../../component.ts";
 import { html, raw, type SafeHtml } from "../../html.ts";
 import { dedentBlock, flagProp, highlightLines, langProp, lineSetProp } from "../../highlight/index.ts";
+import { fence } from "../../doc/gfm.ts";
 
 /** A trailing comment holding only `[n]`: `// [1]`, `# [2]`, `-- [3]`, `/* [4] *\/`, `<!-- [5] -->`. */
 const MARKER = /\s*(?:\/\/|#|--|;|\/\*|<!--)\s*\[(\d+)\]\s*(?:\*\/|-->)?\s*$/;
@@ -55,6 +56,13 @@ export async function rotate(store: KeyStore) {
 1. New keys are generated ahead of time, so the swap is instant.
 2. Retiring the old key is what logs everyone out.
 </x-code>`,
+  markdown: ({ props, children }) => {
+    const parts = children.split(NOTES_SEPARATOR);
+    const code = dedentBlock(parts[0] ?? "");
+    const notes = parts[1] ? parseNotes(parts[1]).map((n) => `${n.n}. ${n.text.replace(/\n/g, " ")}`).join("\n") : "";
+    const lang = props.lang === "text" ? "" : props.lang;
+    return [props.title && `**${props.title}**`, fence(code, lang), notes].filter(Boolean).join("\n\n");
+  },
   render: ({ props, children, ctx }) => {
     const sep = NOTES_SEPARATOR.exec(children);
     const codeSrc = dedentBlock(sep ? children.slice(0, sep.index) : children);

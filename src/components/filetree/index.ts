@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { defineComponent, type RenderContext } from "../../component.ts";
 import { html, type SafeHtml } from "../../html.ts";
+import { fence } from "../../doc/gfm.ts";
 
 export interface Entry {
   name: string;
@@ -61,6 +62,7 @@ src/
   render.ts        # Markdown + tags to HTML
 package.json
 </x-filetree>`,
+  markdown: ({ props, children }) => [props.title && `**${props.title}**`, fence(children)].filter(Boolean).join("\n\n"),
   render: ({ props, children, ctx }) => {
     const entries = parseTree(children);
     if (entries.length === 0) throw new Error("the tree is empty; list one path per line, indenting children");

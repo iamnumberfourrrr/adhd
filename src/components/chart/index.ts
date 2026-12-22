@@ -273,6 +273,10 @@ export default defineComponent({
 | Nov 17 | 430 | 520    |
 | Nov 24 | 410 | 470    |
 </x-chart>`,
+  markdown: ({ props, children }) => {
+    const caption = [props.caption, props.unit && `(${props.unit.trim()})`].filter(Boolean).join(" ");
+    return `${caption ? `**${caption}**\n\n` : ""}${children}`;
+  },
   render: ({ props, children, ctx }) => {
     const table = parseTable(children);
     const unit = props.unit;

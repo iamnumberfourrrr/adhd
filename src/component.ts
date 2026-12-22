@@ -38,6 +38,29 @@ export interface RenderArgs<P, C extends ChildrenKind> {
   ctx: RenderContext;
 }
 
+/** A child Component of the one being written as plain Markdown (see `markdown`). */
+export interface MarkdownItem {
+  name: string;
+  /** Validated props; the raw attributes when they don't validate. */
+  props: Record<string, any>;
+  /** The child written as plain Markdown. */
+  markdown: string;
+  /** `markdown` children: the child's own children as plain Markdown. `raw`: its source text. */
+  children: string;
+}
+
+export interface MarkdownArgs<P> {
+  props: P;
+  /** `markdown`: the children written as plain Markdown, dedented and trimmed. `raw`: the source text, dedented. */
+  children: string;
+  ctx: {
+    /** True when the tag sits inside a line of text. */
+    inline: boolean;
+    /** The child Components, in order, for containers that rebuild them (a table of stats, a list of steps). */
+    items: MarkdownItem[];
+  };
+}
+
 export interface ComponentDefinition<S extends z.AnyZodObject = z.AnyZodObject, C extends ChildrenKind = ChildrenKind> {
   /** Tag name without the `x-` prefix; must equal the Component's folder name. */
   name: string;
@@ -61,6 +84,12 @@ export interface ComponentDefinition<S extends z.AnyZodObject = z.AnyZodObject, 
    */
   prepare?(args: PrepareArgs<z.output<S>>): Promise<void>;
   render(args: RenderArgs<z.output<S>, C>): SafeHtml | string;
+  /**
+   * The Component as plain GitHub-flavored Markdown, for `adhd build --markdown`: what GitHub and editors show
+   * without adhd. Keep every fact the reader needs; drop only the look. Without it, `markdown` children pass through
+   * and `raw` children become a code block.
+   */
+  markdown?(args: MarkdownArgs<z.output<S>>): string;
 }
 
 export function defineComponent<S extends z.AnyZodObject, C extends ChildrenKind>(

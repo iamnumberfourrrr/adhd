@@ -3,6 +3,7 @@ import map from "../component-map/index.ts";
 import { defineComponent } from "../../component.ts";
 import { html } from "../../html.ts";
 import { serviceId, usesProp } from "./uses.ts";
+import { joinParts, listItem } from "../../doc/gfm.ts";
 
 export const KINDS = {
   service: "Service",
@@ -31,6 +32,12 @@ export default defineComponent({
   children: "markdown",
   interactive: false,
   example: map.example,
+  markdown: ({ props, children }) => {
+    const uses = (props.uses ?? []).map((u) => (u.label ? `${u.name} (${u.label})` : u.name)).join(", ");
+    const meta = joinParts([props.kind !== "service" && props.kind, props.tech, props.owner && `owner: ${props.owner}`], ", ");
+    const body = joinParts([children, uses && `Uses: ${uses}`], "\n\n");
+    return listItem("-", `**${props.name}**${meta ? ` (${meta})` : ""}`, body);
+  },
   render: ({ props, children }) => {
     const uses = props.uses ?? [];
     // The kind is shown only when it says something: "service" is the default most cards share.
