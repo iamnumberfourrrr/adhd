@@ -278,3 +278,19 @@ describe("adhd check", () => {
     expect(existsSync(join(home, "cache", "diagrams"))).toBe(true);
   });
 });
+
+describe("# in sequence diagrams", () => {
+  test("names and messages that start with # keep their text (Mermaid would read a comment)", async () => {
+    const source = "sequenceDiagram\n  participant R as #run\n  participant Client.#fetch\n  R->>Client.#fetch: #retry() and #35; stays\n";
+    for (const look of ["sketch", "mermaid"] as const) {
+      const result = await prepareDiagram(source, look);
+      expect("svg" in result, look).toBe(true);
+      const svg = (result as { svg: string }).svg;
+      const texts = [...svg.matchAll(/<text[^>]*>([\s\S]*?)<\/text>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, ""));
+      expect(texts, look).toContain("#run");
+      expect(texts, look).toContain("Client.#fetch");
+      expect(texts.some((t) => t.includes("#retry() and # stays")), look).toBe(true);
+      expect(svg).not.toContain("\uE010");
+    }
+  });
+});

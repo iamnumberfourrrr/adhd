@@ -108,7 +108,7 @@ The summary reads `N Doc(s) checked: E error(s), W warning(s)`, and adds ` in K 
 
 ### Checking a Doc against its source
 
-`--source` also compares each Doc with the project it lives in: the git work tree that holds the Doc's folder. A Doc outside a git work tree gets no extra checks. It reports three kinds of warning:
+`--source` also compares each Doc with the project it lives in: the git work tree that holds the Doc's folder. A Doc in the scratch Collection, which lives outside the repo, is compared with the current project, the one its scratch folder is named after. Any other Doc outside a git work tree gets no extra checks. It reports three kinds of warning:
 
 | Code | Meaning |
 | --- | --- |
