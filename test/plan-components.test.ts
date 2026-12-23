@@ -58,8 +58,8 @@ describe("cards", () => {
 });
 
 describe("steps and timeline", () => {
-  test("step status defaults to todo and rejects unknown values", () => {
-    expect(check('<x-steps>\n<x-step title="Plan" />\n</x-steps>').doc.html).toContain('class="x-step x-step--todo"');
+  test("a step has no status unless given one, and unknown values are rejected", () => {
+    expect(check('<x-steps>\n<x-step title="Plan" />\n</x-steps>').doc.html).toContain('class="x-step x-step--plain"');
     expect(codes('<x-steps>\n<x-step title="Plan" status="wip" />\n</x-steps>')).toEqual(["invalid-prop"]);
   });
 

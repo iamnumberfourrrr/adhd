@@ -35,7 +35,7 @@ describe("renderGfm", () => {
     expect(stats).toContain("| Orders | **18** | +2 |");
     const steps = gfm(`<x-steps>\n<x-step title="Ship" status="done">Out.</x-step>\n<x-step title="Tell">Soon.</x-step>\n</x-steps>`);
     expect(steps).toContain("- [x] **Ship** · Done\n\n  Out.");
-    expect(steps).toContain("- [ ] **Tell** · To do");
+    expect(steps).toContain("1. **Tell**");
     const map = gfm(`<x-component-map>\n<x-service name="Web" uses="API (calls)">UI.</x-service>\n<x-service name="API">Logic.</x-service>\n</x-component-map>`);
     expect(map).toContain("```mermaid\nflowchart LR");
     expect(map).toContain('s_web -->|"calls"| s_api');
@@ -110,5 +110,17 @@ describe("adhd build --markdown (CLI)", () => {
     const inside = build("project", "--out", "docs/gh");
     expect(inside.exitCode).toBe(1);
     expect(inside.stderr.toString()).toContain("is inside the project Collection");
+  });
+});
+
+describe("x-step without a status", () => {
+  test("shows no status badge, and is a numbered list item in Markdown", async () => {
+    const { checkSource } = await import("../src/check.ts");
+    const src = `<x-steps>\n<x-step title="Parse options">Merges defaults.</x-step>\n<x-step title="Ship" status="done">Out.</x-step>\n</x-steps>`;
+    const { doc, diagnostics } = checkSource(src, { registry });
+    expect(diagnostics).toEqual([]);
+    expect(doc.html).toContain('class="x-step x-step--plain"');
+    expect(doc.html.match(/x-step-status--/g)?.length).toBe(1);
+    expect(gfm(src)).toContain("1. **Parse options**\n\n   Merges defaults.");
   });
 });

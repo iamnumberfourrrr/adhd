@@ -19,7 +19,7 @@ export type { Look } from "./engine.ts";
 export { LOOK_FONT, MERMAID_VERSION } from "./engine.ts";
 
 /** Bump when anything that shapes the SVG changes (colors, sketch pass, engine config). */
-export const RENDERER_VERSION = "2";
+export const RENDERER_VERSION = "3";
 
 export type DiagramResult = { svg: string } | { error: string };
 
@@ -83,10 +83,27 @@ function mermaidMessage(err: unknown): string {
   return `Mermaid: ${first}`;
 }
 
+/** Stands in for a literal `#` while Mermaid parses a sequence diagram (private use, so Doc text can't collide). */
+const HASH = "\uE010";
+const SEQUENCE = /^(?:\s*(?:%%.*)?\n)*\s*sequenceDiagram\b/;
+
+/**
+ * Mermaid's sequence diagram parser treats `#` as the start of a comment, so `participant #run` or `A->>B: #retry()`
+ * renders blank. Hide every literal `#` (not an entity such as `#35;`) from the parser, and put it back in the SVG.
+ */
+export function protectSequenceHashes(source: string): string {
+  if (!SEQUENCE.test(source)) return source;
+  return source
+    .split("\n")
+    .map((line) => (line.trimStart().startsWith("%%") ? line : line.replace(/#(?!\w+;)/g, HASH)))
+    .join("\n");
+}
+
 async function renderFresh(key: string, source: string, look: Look): Promise<DiagramResult> {
   renders++;
   try {
-    const { svg } = await mermaidSvg(`adhd-${key.slice(0, 12)}`, source, look);
+    const raw = await mermaidSvg(`adhd-${key.slice(0, 12)}`, protectSequenceHashes(source), look);
+    const svg = raw.svg.replaceAll(HASH, "#");
     const themed = tokenizeColors(svg);
     const out = look === "sketch" ? compactPaths(sketchPlainShapes(themed)) : themed;
     writeDisk(key, out);

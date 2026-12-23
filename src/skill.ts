@@ -52,9 +52,10 @@ You write content only. Appearance comes from the Theme: never write CSS, \`<sty
 
 1. Run \`adhd search <words>\` first. If a Doc already covers the question, point the user to it or update it instead of writing a new one.
 2. Write the Doc (Markdown) in the scratch Collection: \`~/.adhd/scratch/<project>/<name>.md\` (\`$ADHD_HOME/scratch/…\` if \`ADHD_HOME\` is set; \`<project>\` is the git root's folder name). Write it in the project's \`./docs/\` only when the user says it is long-lived.
-3. Check the facts: re-read every path, name, number and claim about behaviour against the source (or, for something outside the repo, its public docs, linked). Fix or cut what you can't point to.
-4. Run \`adhd check --source <file>\`. Fix every error and every source warning (a path, line or name the project doesn't have), and re-run until it exits 0 with none.
-5. Make sure \`adhd serve\` is running (start it in the background if not) and give the user the Page URL: \`http://localhost:4321/<collection>/<path>.md\` (use the port serve prints).
+3. Check coverage: list every topic the request names (\"hooks, retries, timeouts and errors\") and make sure each has its own section with the detail the reader asked for. Components carry content; they never replace it.
+4. Check the facts: re-read every path, name, number and claim about behaviour against the source (or, for something outside the repo, its public docs, linked). Fix or cut what you can't point to.
+5. Run \`adhd check --source <file>\`. Fix every error and every source warning (a path, line or name the project doesn't have), and re-run until it exits 0 with none.
+6. Make sure \`adhd serve\` is running (start it in the background if not) and give the user the Page URL: \`http://localhost:4321/<collection>/<path>.md\` (use the port serve prints).
 
 ## Writing a Doc
 
@@ -63,6 +64,7 @@ You write content only. Appearance comes from the Theme: never write CSS, \`<sty
 - Run \`adhd components <name>\` for a Component's props and example before using it. Never guess props.
 - State "only", "every", "never", "always" and similar absolutes only after checking each case in the source; otherwise say what you checked.
 - Claims about code name where they come from: a file path, function or config key the reader can open. Claims about things outside the repo link to their source. Prefer a cited source to "not checked", and a cut claim to an unsourced one.
+- A status on \`x-step\` or \`x-milestone\` means tracked progress. Leave it out when the steps explain how something works.
 - Text about your own code examples is a claim too: say only what the example's lines do, and call a value a default only after checking the docs or source for it. Count carefully: "2 retries" is 3 attempts.
 - Raw HTML only when no Component fits, with no classes except these utilities: ${utilities}.
 

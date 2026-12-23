@@ -5,7 +5,7 @@ import { html } from "../../html.ts";
 export default defineComponent({
   name: "steps",
   useWhen:
-    "Lay out the ordered phases of a plan or rollout, each with a status and owner; use timeline when dates matter more than order, checklist for a flat to-do list.",
+    "Lay out ordered steps: the phases of a plan or rollout with a status and owner, or, without statuses, the stages of a process being explained; use timeline when dates matter more than order, checklist for a flat to-do list.",
   props: z.object({}),
   children: "markdown",
   interactive: false,
