@@ -13,7 +13,7 @@ You write content only. Appearance comes from the Theme: never write CSS, `<styl
 
 1. Run `adhd search <words>` first. If a Doc already covers the question, point the user to it or update it instead of writing a new one.
 2. Write the Doc (Markdown) in the scratch Collection: `~/.adhd/scratch/<project>/<name>.md` (`$ADHD_HOME/scratch/…` if `ADHD_HOME` is set; `<project>` is the git root's folder name). Write it in the project's `./docs/` only when the user says it is long-lived.
-3. Check coverage: list every topic the request names ("login, sessions and logout") and make sure each has its own section with the detail the reader asked for. Components carry content; they never replace it.
+3. Check coverage: list every topic the request names ("login, sessions and logout") and make sure each has its own section with the detail the reader asked for: exact names, defaults, order and exceptions from the source, not a one-line summary. A heading per topic is not coverage on its own. Components carry content; they never replace it.
 4. Check the facts: re-read every path, name, number and claim about behaviour against the source (or, for something outside the repo, its public docs, linked). Fix or cut what you can't point to.
 5. Run `adhd check --source <file>`. Fix every error and every source warning (a path, line or name the project doesn't have), and re-run until it exits 0 with none.
 6. Make sure `adhd serve` is running (start it in the background if not) and give the user the Page URL: `http://localhost:4321/<collection>/<path>.md` (use the port serve prints).
@@ -51,7 +51,7 @@ Start from the Recipe that matches the request: copy its skeleton and use the Co
 | Recipe | Use for | Components |
 | --- | --- | --- |
 | [API reference](recipes/api.md) | Reference for an HTTP API, listing each endpoint with its parameters, request and response bodies, and examples. | `tldr`, `callout`, `endpoint`, `schema`, `code`, `command` |
-| [Architecture](recipes/architecture.md) | Architecture overviews, system design docs, "how does X work" explainers of services, data flow and ownership | `tldr`, `component-map`, `diagram`, `callout` |
+| [Architecture](recipes/architecture.md) | Architecture overviews, system design docs, "how does X work" explainers of services, data flow and ownership | `tldr`, `component-map`, `filetree`, `diagram`, `callout` |
 | [Decision](recipes/decision.md) | Choosing between options, comparing tools or approaches, recording an architecture decision (ADR) | `tldr`, `proscons`, `compare`, `code`, `decision`, `callout` |
 | [Plan](recipes/plan.md) | Project plans, specs, roadmaps and rollout plans; anything with phases, owners, dates and open tasks | `tldr`, `callout`, `steps`, `timeline`, `checklist`, `details`, `cards`, `tabs` |
 | [Report](recipes/report.md) | Status and metrics reports, audits, reviews, incident or performance write-ups; anything with numbers and findings | `tldr`, `stats`, `chart`, `finding`, `callout` |
