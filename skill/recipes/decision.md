@@ -73,7 +73,8 @@ Cells: ✓ (yes), ✗ (no), ~ (partly), optionally followed by a short note; or 
 
 ## What adoption looks like
 
-<!-- A short worked example of the chosen option in this codebase: the config, migration, call site or command that adopting it means. Ten to twenty lines, with the real file path as title. Delete only if the decision touches no code. -->
+<!-- A short worked example of the chosen option in this codebase: the config, migration, call site or command that adopting it means. Ten to twenty lines, with the real file path as title. Delete only if the decision touches no code.
+The sentence under the example says only what the code visibly does. Before you write that it covers a case (a method, an error, a retry), find the line that does it; before you call a value a default, check the option's docs or source for that exact value. Count carefully: "2 retries" is 3 attempts. -->
 
 <x-code lang="sql" title="migrations/0001_orders.sql">
 BEGIN;

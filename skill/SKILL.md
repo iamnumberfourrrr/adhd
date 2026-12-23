@@ -24,6 +24,7 @@ You write content only. Appearance comes from the Theme: never write CSS, `<styl
 - Run `adhd components <name>` for a Component's props and example before using it. Never guess props.
 - State "only", "every", "never", "always" and similar absolutes only after checking each case in the source; otherwise say what you checked.
 - Claims about code name where they come from: a file path, function or config key the reader can open. Claims about things outside the repo link to their source. Prefer a cited source to "not checked", and a cut claim to an unsourced one.
+- Text about your own code examples is a claim too: say only what the example's lines do, and call a value a default only after checking the docs or source for it. Count carefully: "2 retries" is 3 attempts.
 - Raw HTML only when no Component fits, with no classes except these utilities: `u-muted`, `u-small`, `u-mono`, `u-stack`, `u-row`, `u-grid-2`, `u-grid-3`, `u-box`, `u-center`.
 
 ## Changing the look
