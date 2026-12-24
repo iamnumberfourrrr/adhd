@@ -33,10 +33,20 @@ export const componentNames: readonly string[] = [...registry.keys()].sort();
 
 export type { DocMeta };
 
-/** The Doc's valid frontmatter settings. */
-export function docMeta(source: string): DocMeta {
-  return splitFrontmatter(source).meta;
+/**
+ * The Doc's valid frontmatter settings, and its source with LF line ends and the frontmatter blanked out (line numbers
+ * stay the same).
+ */
+export function splitEmbedded(source: string): { meta: DocMeta; body: string } {
+  const { meta, body } = splitFrontmatter(source);
+  return { meta, body };
 }
+
+/**
+ * The id adhd gives a heading with this text. `seen` counts the ids used so far. A host that renders a Doc block by block
+ * needs it: `renderEmbedded` only numbers repeated headings within one call.
+ */
+export { slugify } from "../doc/render.ts";
 
 /** Where a top-level Component tag stands in the source: `[start, end)` offsets. */
 export interface ComponentRange {

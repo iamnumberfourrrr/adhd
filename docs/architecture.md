@@ -216,7 +216,7 @@ That is the whole contract. Every caller awaits `prepareDoc` and then calls the 
 
 `src/embed/` is the renderer for another program's page, such as an editor preview. The [Four Markdown Viewer](https://github.com/iamnumberfourrrr/vscode-markdown-viewer) VS Code extension bundles it. It runs in a browser under a strict CSP: no `node:` modules, WebAssembly or `eval`.
 
-- `adhd/embed` exports `renderEmbedded(source)`, `componentRanges(source)`, `docMeta(source)` and `componentNames`. Diagrams come out as `mermaid` code blocks for the host to draw, and Component scripts are not included.
+- `adhd/embed` exports `renderEmbedded(source)`, `splitEmbedded(source)`, `componentRanges(source)`, `slugify` and `componentNames`. Diagrams come out as `mermaid` code blocks for the host to draw, and Component scripts are not included.
 - `adhd/embed.css` holds the `familiar` Theme and every Component's style, scoped to `.adhd-embed`. The host puts that class on an ancestor of an `.adhd-doc` container, with `data-mode="dark"` for dark Mode.
 - `bun run embed` generates the Component list and the stylesheet. `test/embed.test.ts` fails while either is stale, or when a `node:` import reaches the bundle.
 

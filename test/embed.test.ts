@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { embedFiles } from "../scripts/embed.ts";
 import { prepareDoc, renderDoc } from "../src/doc/render.ts";
-import { componentNames, componentRanges, docMeta, renderEmbedded } from "../src/embed/index.ts";
+import { componentNames, componentRanges, renderEmbedded, splitEmbedded } from "../src/embed/index.ts";
 import { PACKAGE_ROOT } from "../src/paths.ts";
 import { loadComponents } from "../src/registry.ts";
 
@@ -68,6 +68,8 @@ test("componentRanges finds the outermost tags, not tags in code", () => {
   expect(source.slice(ranges[1]!.start, ranges[1]!.end)).toBe("<x-badge>new</x-badge>");
 });
 
-test("docMeta reads the frontmatter", () => {
-  expect(docMeta("---\ntitle: Keys\nstatus: draft\n---\nText").title).toBe("Keys");
+test("splitEmbedded reads the frontmatter and keeps line numbers", () => {
+  const { meta, body } = splitEmbedded("---\r\ntitle: Keys\r\nstatus: draft\r\n---\r\nText");
+  expect(meta.title).toBe("Keys");
+  expect(body).toBe("\n\n\n\nText");
 });
