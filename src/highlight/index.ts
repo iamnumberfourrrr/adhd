@@ -5,6 +5,7 @@
  * so highlighting itself is synchronous.
  */
 import { createHighlighter, type ThemeRegistration } from "shiki";
+import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import { z } from "zod";
 import { escapeHtml, raw, type SafeHtml } from "../html.ts";
 import type { SemanticToken } from "../theme/tokens.ts";
@@ -135,7 +136,13 @@ const LANGS = [
 /** Plain text: escaped, no colors. */
 const PLAIN: Record<string, true> = { text: true, plain: true, plaintext: true, txt: true, console: true, output: true };
 
-const highlighter = await createHighlighter({ themes: [theme], langs: [...LANGS] });
+// The JavaScript engine rather than Shiki's default WebAssembly one: a host with a strict CSP (a VS Code webview) blocks
+// WebAssembly, and every environment should color code the same way.
+const highlighter = await createHighlighter({
+  themes: [theme],
+  langs: [...LANGS],
+  engine: createJavaScriptRegexEngine({ forgiving: true }),
+});
 const loaded = new Set(highlighter.getLoadedLanguages());
 
 export function isSupportedLang(lang: string): boolean {

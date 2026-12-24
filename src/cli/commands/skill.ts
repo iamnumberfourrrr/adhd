@@ -1,5 +1,5 @@
 import { relative } from "node:path";
-import { loadComponents } from "../../component.ts";
+import { loadComponents } from "../../registry.ts";
 import { loadRecipes } from "../../recipes.ts";
 import { generateSkill, writeSkill } from "../../skill.ts";
 import { defineCommand, UsageError } from "../command.ts";

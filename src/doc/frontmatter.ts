@@ -1,7 +1,7 @@
 import { parseDocument } from "yaml";
 import { z } from "zod";
-import { ChromeInput, DiagramsSetting } from "../config.ts";
 import type { Diagnostic } from "../diagnostics.ts";
+import { ChromeInput, DiagramsSetting } from "../settings.ts";
 
 export const STATUSES = ["draft", "review", "stable", "outdated"] as const;
 export type Status = (typeof STATUSES)[number];

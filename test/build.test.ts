@@ -4,7 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { buildCollections, buildDoc } from "../src/build/index.ts";
 import { weightRanges } from "../src/build/fonts.ts";
 import { buildVersions } from "../src/build/versions.ts";
-import { loadComponents } from "../src/component.ts";
+import { loadComponents } from "../src/registry.ts";
 import { loadConfig } from "../src/config.ts";
 import { renderDocPage, renderIndexPage } from "../src/pages.ts";
 import { PACKAGE_ROOT } from "../src/paths.ts";

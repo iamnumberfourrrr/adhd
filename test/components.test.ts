@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { loadComponents } from "../src/component.ts";
+import { loadComponents } from "../src/registry.ts";
 import { checkSource } from "../src/check.ts";
 import { prepareDoc } from "../src/doc/render.ts";
 

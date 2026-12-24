@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { loadComponents } from "../../component.ts";
+import { loadComponents } from "../../registry.ts";
 import { loadConfig } from "../../config.ts";
 import { formatHits, searchDocs } from "../../search.ts";
 import { defineCommand, UsageError } from "../command.ts";

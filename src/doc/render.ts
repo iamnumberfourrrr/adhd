@@ -90,7 +90,7 @@ export function plainText(htmlText: string): string {
     .trim();
 }
 
-function slugify(text: string, slugs: Map<string, number>): string {
+export function slugify(text: string, slugs: Map<string, number>): string {
   const base =
     text
       .toLowerCase()

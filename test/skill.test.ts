@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { loadComponents } from "../src/component.ts";
+import { loadComponents } from "../src/registry.ts";
 import { SKILL_DIR } from "../src/paths.ts";
 import { loadRecipes } from "../src/recipes.ts";
 import { generateSkill } from "../src/skill.ts";

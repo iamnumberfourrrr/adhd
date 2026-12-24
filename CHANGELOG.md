@@ -2,6 +2,11 @@
 
 adhd follows [semantic versioning](https://semver.org). Until 1.0, a minor version may change Components, config keys or commands; the changelog says how to move.
 
+## Unreleased
+
+- **Embedding.** `adhd/embed` renders Docs inside another program's page, with no filesystem or WebAssembly, and `adhd/embed.css` styles them. Four Markdown Viewer, the VS Code extension, uses it.
+- Syntax highlighting uses Shiki's JavaScript engine instead of its WebAssembly one.
+
 ## 0.1.0 (2026-12-22)
 
 The first release.

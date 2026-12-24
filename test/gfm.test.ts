@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { MARKER } from "../src/build/index.ts";
-import { loadComponents } from "../src/component.ts";
+import { loadComponents } from "../src/registry.ts";
 import { fence, renderGfm } from "../src/doc/gfm.ts";
 import { PACKAGE_ROOT } from "../src/paths.ts";
 import { tempDir } from "./helpers.ts";

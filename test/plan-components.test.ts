@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { checkSource } from "../src/check.ts";
-import { loadComponents } from "../src/component.ts";
+import { loadComponents } from "../src/registry.ts";
 
 const registry = await loadComponents();
 const check = (source: string) => checkSource(source, { registry });

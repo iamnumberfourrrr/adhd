@@ -15,7 +15,8 @@ A Component is one folder in `src/components/` with an `index.ts` that default-e
 
 <x-filetree title="A Component folder">
 src/
-  component.ts       # defineComponent and the discovery loader
+  component.ts       # defineComponent and its types
+  registry.ts        # loadComponents, the discovery loader
   components/
     callout/
       index.ts       # the definition: props, children, render
@@ -87,7 +88,10 @@ The example is the first thing `test/components.test.ts` checks. Write it as a r
 <x-command>
 $ bun src/cli/main.ts skill
 Wrote skill/SKILL.md
-$ bun test test/components.test.ts test/style-lint.test.ts test/skill.test.ts
+$ bun run embed
+Wrote src/embed/components.ts
+Wrote src/embed/style.css
+$ bun test test/components.test.ts test/style-lint.test.ts test/skill.test.ts test/embed.test.ts
 </x-command>
 
-`adhd skill` adds the Component's `useWhen` to the catalog in `skill/SKILL.md`, which is how agents learn it exists. `test/skill.test.ts` fails while that file is stale. The other two tests check the example and the CSS. The Gallery picks the Component up on its own, after a `serve` restart.
+`adhd skill` adds the Component's `useWhen` to the catalog in `skill/SKILL.md`, which is how agents learn it exists. `test/skill.test.ts` fails while that file is stale. `bun run embed` does the same for the [embedded renderer](architecture.md#embedding), whose Component list and styles are generated; run it after any change to a Component's CSS too. A Component must not import `node:` modules, because it also runs in a browser. The other two tests check the example and the CSS. The Gallery picks the Component up on its own, after a `serve` restart.

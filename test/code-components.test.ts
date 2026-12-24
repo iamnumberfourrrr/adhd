@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { checkSource } from "../src/check.ts";
-import { loadComponents } from "../src/component.ts";
+import { loadComponents } from "../src/registry.ts";
 import { highlightLines, SUPPORTED_LANGS } from "../src/highlight/index.ts";
 import { MODED_TOKENS } from "../src/theme/tokens.ts";
 

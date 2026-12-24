@@ -142,67 +142,7 @@ html { scrollbar-color: var(--color-border-strong) var(--color-bg); accent-color
 }
 .adhd-toggle:hover { color: var(--color-text); border-color: var(--color-border-strong); }
 
-/* Content typography */
-.adhd-doc h1, .adhd-doc h2, .adhd-doc h3, .adhd-doc h4, .adhd-doc h5, .adhd-doc h6 {
-  color: var(--color-heading);
-  font-family: var(--font-heading);
-  font-weight: var(--font-weight-heading);
-  line-height: var(--line-height-heading);
-  margin: var(--space-6) 0 var(--space-3);
-  scroll-margin-top: var(--space-5);
-}
-.adhd-doc h1 { font-size: var(--text-3xl); }
-.adhd-doc h2 { font-size: var(--text-2xl); padding-bottom: var(--space-2); border-bottom: var(--border-width) solid var(--color-border); }
-.adhd-doc h3 { font-size: var(--text-xl); }
-.adhd-doc h4 { font-size: var(--text-lg); }
-.adhd-doc h5, .adhd-doc h6 { font-size: var(--text-base); }
-.adhd-doc > :first-child { margin-top: 0; }
-.adhd-doc p, .adhd-doc ul, .adhd-doc ol, .adhd-doc blockquote, .adhd-doc table, .adhd-doc pre { margin: 0 0 var(--space-4); }
-.adhd-doc ul, .adhd-doc ol { padding-left: var(--space-5); }
-.adhd-doc li + li { margin-top: var(--space-1); }
-.adhd-doc a { color: var(--color-link); text-underline-offset: 0.2em; }
-.adhd-doc hr { border: 0; border-top: var(--border-width) solid var(--color-border); margin: var(--space-6) 0; }
-.adhd-doc img { max-width: 100%; height: auto; }
-.adhd-doc blockquote {
-  padding: 0 var(--space-4);
-  color: var(--color-text-muted);
-  border-left: calc(var(--border-width) * 3) solid var(--color-border-strong);
-}
-.adhd-doc code, .adhd-doc kbd, .adhd-doc pre { font-family: var(--font-mono); font-size: 0.9em; }
-/* `break-word`, not `anywhere`: a long token still wraps instead of widening the page, but table columns keep their width, so short code in a narrow cell isn't split mid-word. */
-.adhd-doc :not(pre) > code {
-  padding: 0.1em 0.35em;
-  overflow-wrap: break-word;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-sunken);
-}
-.adhd-doc pre {
-  padding: var(--space-3) var(--space-4);
-  overflow-x: auto;
-  line-height: 1.45;
-  border-radius: var(--radius-md);
-  border: var(--border-width) solid var(--color-border);
-  background: var(--color-surface);
-}
-.adhd-doc table { border-collapse: collapse; display: block; overflow-x: auto; max-width: 100%; }
-/* Markdown tables come wrapped: the wrapper scrolls, the table fills it. Raw HTML tables keep the rule above. */
-.adhd-table { overflow-x: auto; margin: 0 0 var(--space-4); }
-.adhd-doc .adhd-table > table { display: table; width: 100%; max-width: none; margin: 0; }
-.adhd-doc th, .adhd-doc td { padding: var(--space-2) var(--space-3); border: var(--border-width) solid var(--color-border); text-align: left; }
-.adhd-doc th { background: var(--color-surface); font-weight: var(--font-weight-heading); }
-
-/* Inline problems (unknown Components, bad props, check errors) */
-.adhd-error {
-  display: block;
-  margin: var(--space-4) 0;
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-width) dashed var(--status-danger);
-  border-radius: var(--radius-md);
-  background: var(--status-danger-soft);
-}
-span.adhd-error { display: inline; margin: 0; padding: 0 var(--space-1); }
-.adhd-error-title { display: block; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--status-danger); }
-span.adhd-error > .adhd-error-title { display: inline; margin-right: var(--space-1); }
+/* Problems list (serve) */
 .adhd-problems { margin-bottom: var(--space-5); }
 .adhd-problems ul { margin: var(--space-2) 0 0; padding-left: var(--space-5); font-family: var(--font-mono); font-size: var(--text-xs); }
 

@@ -1,4 +1,4 @@
-import { loadComponents } from "../../component.ts";
+import { loadComponents } from "../../registry.ts";
 import { componentDetail, componentList, unknownComponent } from "../../describe.ts";
 import { defineCommand, UsageError } from "../command.ts";
 
