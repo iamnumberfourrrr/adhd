@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkFilePrepared, checkSource } from "../src/check.ts";
-import { loadComponents } from "../src/component.ts";
+import { loadComponents } from "../src/registry.ts";
 import { rawColors } from "../src/diagram/colors.ts";
 import { diagramCacheDir, diagramResult, engineRenderCount, prepareDiagram } from "../src/diagram/index.ts";
 import { lintDiagram } from "../src/diagram/lint.ts";

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkSource } from "../src/check.ts";
-import { loadComponents } from "../src/component.ts";
+import { loadComponents } from "../src/registry.ts";
 import { tempDir } from "./helpers.ts";
 
 const registry = await loadComponents();

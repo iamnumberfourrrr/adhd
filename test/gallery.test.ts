@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadComponents } from "../src/component.ts";
+import { loadComponents } from "../src/registry.ts";
 import { themeStylesheet } from "../src/pages.ts";
 import { type RunningServer, startServer } from "../src/serve.ts";
 import { listThemes, loadTheme } from "../src/theme/compile.ts";

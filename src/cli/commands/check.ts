@@ -2,7 +2,7 @@ import { existsSync, statSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { checkFilePrepared } from "../../check.ts";
 import { listCollectionDocs, markdownFiles } from "../../collections.ts";
-import { loadComponents } from "../../component.ts";
+import { loadComponents } from "../../registry.ts";
 import { loadConfig } from "../../config.ts";
 import { formatDiagnostic, sortDiagnostics } from "../../diagnostics.ts";
 import { checkSourceRefs } from "../../source-refs.ts";

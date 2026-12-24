@@ -4,7 +4,7 @@ import { parseArgs } from "node:util";
 import { BuildError, type BuildResult, buildCollections, buildDoc } from "../../build/index.ts";
 import { buildMarkdownCollections, buildMarkdownDoc } from "../../build/markdown.ts";
 import { buildVersions, LATEST } from "../../build/versions.ts";
-import { loadComponents } from "../../component.ts";
+import { loadComponents } from "../../registry.ts";
 import { type Collection, loadConfig } from "../../config.ts";
 import { formatDiagnostic } from "../../diagnostics.ts";
 import { defineCommand, UsageError } from "../command.ts";

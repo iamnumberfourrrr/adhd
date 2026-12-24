@@ -8,10 +8,11 @@ import type { Heading } from "../doc/render.ts";
 import { html, raw, type SafeHtml } from "../html.ts";
 import type { Mode } from "../theme/compile.ts";
 
+const DOC_CSS = readFileSync(join(import.meta.dirname, "doc.css"), "utf8");
 const BASE_CSS = readFileSync(join(import.meta.dirname, "base.css"), "utf8");
 const UTILITIES_CSS = readFileSync(join(import.meta.dirname, "utilities.css"), "utf8");
-/** Base and utility styles every Page carries. */
-export const SHARED_CSS = `${BASE_CSS}\n${UTILITIES_CSS}`;
+/** Base and utility styles every Page carries. `doc.css` comes first: base.css overrides its margins for wide content. */
+export const SHARED_CSS = `${DOC_CSS}\n${BASE_CSS}\n${UTILITIES_CSS}`;
 
 const STATUS_TONES: Record<Status, string> = {
   draft: "neutral",

@@ -17,6 +17,11 @@
   "bin": {
     "adhd": "./src/cli/main.ts"
   },
+  "exports": {
+    "./embed": "./src/embed/index.ts",
+    "./embed.css": "./src/embed/style.css",
+    "./package.json": "./package.json"
+  },
   "files": [
     "src",
     "themes",
@@ -29,6 +34,7 @@
   ],
   "scripts": {
     "check": "tsc --noEmit",
+    "embed": "bun scripts/embed.ts",
     "test": "bun test"
   },
   "dependencies": {

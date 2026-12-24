@@ -159,7 +159,8 @@ export function loadTheme(name: string, dirs: readonly string[] = themeDirs()): 
   return { name, chain, shared: outShared, modes: outModes };
 }
 
-function declarations(values: Record<string, string>, indent: string): string {
+/** `--token: value;` lines. */
+export function declarations(values: Record<string, string>, indent: string): string {
   return Object.entries(values)
     .map(([k, v]) => `${indent}--${k}: ${v};`)
     .join("\n");

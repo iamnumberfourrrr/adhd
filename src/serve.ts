@@ -1,7 +1,7 @@
 import { existsSync, type FSWatcher, mkdirSync, readFileSync, statSync, watch } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { z } from "zod";
-import { loadComponents, reloadComponents } from "./component.ts";
+import { loadComponents, reloadComponents } from "./registry.ts";
 import {
   type Config,
   ConfigError,

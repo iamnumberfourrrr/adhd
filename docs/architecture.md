@@ -54,7 +54,7 @@ Each box is a folder or file under `src/`. The `uses` links follow real imports.
 - `prepareDoc` runs every Component's async `prepare`
 </x-service>
 <x-service name="Components" kind="module" tech="zod, TypeScript" uses="Diagram (the diagram Component), Highlight (the code Component)">
-`src/component.ts` and `src/components/<name>/`.
+`src/component.ts`, `src/registry.ts` and `src/components/<name>/`.
 
 - `defineComponent` is the contract; `loadComponents` discovers one folder per Component and memoizes by directory
 - Each folder holds `index.ts`, an optional `style.css` and an optional `client.js`
@@ -75,6 +75,7 @@ Each box is a folder or file under `src/`. The `uses` links follow real imports.
 `src/highlight/index.ts`.
 
 - Loads the Shiki highlighter once at module load, so highlighting is synchronous
+- Uses Shiki's JavaScript regex engine, because pages with a strict CSP block its WebAssembly one
 - Colors are `var(--syntax-*)` Tokens, so a Theme or Mode switch needs no re-render
 </x-service>
 <x-service name="Theme" kind="module" tech="yaml, zod">
@@ -210,6 +211,18 @@ That is the whole contract. Every caller awaits `prepareDoc` and then calls the 
 - **Component registry.** `loadComponents` memoizes discovery per directory, and `serve` loads it once at startup. A new Component needs a restart of `serve`.
 - **Highlighter.** Shiki loads once when `src/highlight/index.ts` is first imported.
 - **Not cached.** Pages and the CSS and JSON routes are `no-store`. Bundled font files are served with `max-age=86400`.
+
+## Embedding
+
+`src/embed/` is the renderer for another program's page, such as an editor preview. The [Four Markdown Viewer](https://github.com/iamnumberfourrrr/vscode-markdown-viewer) VS Code extension bundles it. It runs in a browser under a strict CSP: no `node:` modules, WebAssembly or `eval`.
+
+- `adhd/embed` exports `renderEmbedded(source)`, `componentRanges(source)`, `docMeta(source)` and `componentNames`. Diagrams come out as `mermaid` code blocks for the host to draw, and Component scripts are not included.
+- `adhd/embed.css` holds the `familiar` Theme and every Component's style, scoped to `.adhd-embed`. The host puts that class on an ancestor of an `.adhd-doc` container, with `data-mode="dark"` for dark Mode.
+- `bun run embed` generates the Component list and the stylesheet. `test/embed.test.ts` fails while either is stale, or when a `node:` import reaches the bundle.
+
+<x-callout kind="warning" title="The HTML is not sanitized">
+A Doc may hold raw HTML, and it passes through. A host that opens files it doesn't trust must sanitize the output.
+</x-callout>
 
 ## Where to go next
 

@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { loadComponents } from "../../component.ts";
+import { loadComponents } from "../../registry.ts";
 import { loadConfig } from "../../config.ts";
 import { BuildError } from "../../build/index.ts";
 import { planPublish, PublishError, resolvePublishTarget } from "../../publish.ts";

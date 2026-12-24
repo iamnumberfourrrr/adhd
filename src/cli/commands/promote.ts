@@ -1,5 +1,5 @@
 import { relative } from "node:path";
-import { loadComponents } from "../../component.ts";
+import { loadComponents } from "../../registry.ts";
 import { loadConfig } from "../../config.ts";
 import { formatDiagnostic } from "../../diagnostics.ts";
 import {
